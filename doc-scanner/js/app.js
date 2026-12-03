@@ -85,13 +85,26 @@
     canvas.toBlob(b => (b ? res(b) : rej(new Error('Encoding failed'))), type, q));
 
   let toastTimer = 0;
-  function toast(msg, ms) {
+  function toast(msg, ms, action) {
     const t = $('#toast');
     t.textContent = msg;
+    t.classList.toggle('has-action', !!action);
+    if (action) {
+      const b = document.createElement('button');
+      b.className = 'toast-action';
+      b.textContent = action.label;
+      b.addEventListener('click', () => { t.classList.remove('show'); action.fn(); });
+      t.appendChild(b);
+    }
     t.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove('show'), ms || 2600);
+    toastTimer = setTimeout(() => t.classList.remove('show'), ms || (action ? 5000 : 2600));
   }
+
+  // When embedded (e.g. a sandboxed preview frame) live camera, downloads and
+  // dialogs may be blocked: use the native camera picker and host save API.
+  const embedded = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+  let hostDownloads = null;
 
   function setBusyText(text) { $('#busy-text').textContent = text; }
   async function withBusy(text, fn) {
@@ -270,7 +283,7 @@
   const video = $('#cam-video');
 
   async function openCamera() {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    if (embedded || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       $('#camera-input').click();
       return;
     }
@@ -745,11 +758,12 @@
     });
 
     $('#edit-delete').addEventListener('click', () => {
-      if (!confirm('Delete this page?')) return;
-      state.pages.splice(state.current, 1);
-      if (!state.pages.length) { goHome(); toast('Page deleted'); return; }
-      openEdit(Math.min(state.current, state.pages.length - 1));
-      toast('Page deleted');
+      const idx = state.current;
+      const [removed] = state.pages.splice(idx, 1);
+      const undo = { label: 'Undo', fn: () => { state.pages.splice(idx, 0, removed); openEdit(idx); } };
+      if (!state.pages.length) goHome();
+      else openEdit(Math.min(idx, state.pages.length - 1));
+      toast('Page deleted', 0, undo);
     });
 
     // swipe between pages
@@ -774,6 +788,7 @@
   /* ================= export ================= */
 
   function canShareFiles() {
+    if (embedded) return false;
     try {
       return !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] }));
     } catch (e) { return false; }
@@ -874,8 +889,16 @@
       try {
         const files = await withBusy('Preparing…', buildExportFiles);
         for (let i = 0; i < files.length; i++) {
-          download(files[i]);
-          if (i < files.length - 1) await new Promise(r => setTimeout(r, 300));
+          if (hostDownloads) {
+            try { await hostDownloads.save({ filename: files[i].name, data: files[i] }); }
+            catch (err) {
+              if (err && err.code === 'declined') { toast('Save cancelled'); return; }
+              throw new Error(err && err.message || 'could not save');
+            }
+          } else {
+            download(files[i]);
+            if (i < files.length - 1) await new Promise(r => setTimeout(r, 300));
+          }
         }
         closeExport();
         toast(files.length > 1 ? `Saved ${files.length} files ✓` : `Saved ${files[0].name} ✓`);
@@ -953,7 +976,10 @@
       if (document.hidden && activeScreen() === 'screen-camera') { stopCamera(); goHome(); }
     });
 
-    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    if (window.claude && typeof window.claude.use === 'function') {
+      window.claude.use('downloads').then(d => { hostDownloads = d; }).catch(() => {});
+    }
+    if (!embedded && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
       navigator.serviceWorker.register('sw.js').catch(() => {});
     }
     renderHome();

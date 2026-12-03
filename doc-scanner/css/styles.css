@@ -396,3 +396,6 @@ input { font: inherit; color: inherit; }
   .empty { padding-top: 48px; }
   .empty-actions { grid-template-columns: 1fr 1fr; }
 }
+
+.toast.has-action { pointer-events: auto; display: flex; align-items: center; gap: 14px; }
+.toast-action { color: #a5b4fc; font-weight: 700; padding: 2px 4px; }
