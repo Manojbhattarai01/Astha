@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="description" content="Scan documents with your camera: automatic edge detection, perspective correction, smart filters and PDF export.">
+  <title>ClearScan — Document Scanner</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <!-- Icon sprite -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+      <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+      <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+      <symbol id="i-crop" viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></symbol>
+      <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+      <symbol id="i-share" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13"/></symbol>
+      <symbol id="i-expand" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/></symbol>
+      <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 17v4M17 19h4"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+      <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+      <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+      <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></symbol>
+      <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- ============ HOME / DOCUMENT ============ -->
+  <section class="screen active" id="screen-home">
+    <header class="topbar">
+      <div class="brand">
+        <img src="icons/icon.svg" alt="" width="32" height="32">
+        <span>ClearScan</span>
+      </div>
+      <button class="btn btn-primary btn-sm" id="btn-export" hidden>
+        <svg class="ic"><use href="#i-download"/></svg><span>Export</span>
+      </button>
+    </header>
+
+    <main class="home-main">
+      <!-- Empty state -->
+      <div class="empty" id="empty-state">
+        <div class="hero-art" aria-hidden="true">
+          <div class="hero-sheet">
+            <span></span><span></span><span class="short"></span><span></span><span class="short"></span>
+          </div>
+          <div class="hero-corners"><i></i><i></i><i></i><i></i></div>
+          <div class="hero-beam"></div>
+        </div>
+        <h1>Scan documents in seconds</h1>
+        <p class="lead">Point your camera at any page. ClearScan finds the edges, flattens it and makes it look like it came out of a scanner.</p>
+        <div class="empty-actions">
+          <button class="btn btn-primary btn-lg" data-action="camera">
+            <svg class="ic"><use href="#i-camera"/></svg>Scan with camera
+          </button>
+          <button class="btn btn-soft btn-lg" data-action="import">
+            <svg class="ic"><use href="#i-image"/></svg>Import photos
+          </button>
+        </div>
+        <ul class="features">
+          <li><span class="f-ic"><svg class="ic"><use href="#i-scan"/></svg></span><div><b>Auto edge detection</b><small>Finds the 4 corners for you</small></div></li>
+          <li><span class="f-ic"><svg class="ic"><use href="#i-sparkle"/></svg></span><div><b>Smart filters</b><small>Color, B&amp;W, enhanced text</small></div></li>
+          <li><span class="f-ic"><svg class="ic"><use href="#i-file"/></svg></span><div><b>PDF &amp; image export</b><small>Multi-page, saved on device</small></div></li>
+        </ul>
+        <p class="privacy">All processing happens on your device. Nothing is uploaded.</p>
+      </div>
+
+      <!-- Document view -->
+      <div class="doc" id="doc-view" hidden>
+        <div class="doc-head">
+          <input id="doc-name" class="doc-name" spellcheck="false" aria-label="Document name">
+          <span class="doc-count" id="page-count"></span>
+        </div>
+        <div class="page-grid" id="page-grid"></div>
+      </div>
+    </main>
+
+    <div class="dock" id="dock" hidden>
+      <button class="dock-btn" data-action="import" aria-label="Import photos">
+        <svg class="ic"><use href="#i-image"/></svg><span>Import</span>
+      </button>
+      <button class="dock-main" data-action="camera" aria-label="Scan with camera">
+        <svg class="ic"><use href="#i-camera"/></svg>
+      </button>
+      <button class="dock-btn" data-action="export" aria-label="Export">
+        <svg class="ic"><use href="#i-download"/></svg><span>Export</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ============ CAMERA ============ -->
+  <section class="screen dark" id="screen-camera">
+    <div class="cam-stage" id="cam-stage">
+      <video id="cam-video" playsinline muted autoplay></video>
+      <canvas id="cam-overlay"></canvas>
+      <div class="cam-flash" id="cam-flash"></div>
+    </div>
+    <div class="cam-top">
+      <button class="icon-btn glass" id="cam-close" aria-label="Close camera"><svg class="ic"><use href="#i-x"/></svg></button>
+      <div class="cam-hint" id="cam-hint">Point at a document</div>
+      <button class="chip-toggle glass" id="cam-auto" aria-pressed="false"><svg class="ic"><use href="#i-bolt"/></svg>Auto</button>
+    </div>
+    <div class="cam-bottom">
+      <button class="icon-btn glass lg" id="cam-gallery" aria-label="Choose from gallery"><svg class="ic"><use href="#i-image"/></svg></button>
+      <button class="shutter" id="cam-shutter" aria-label="Capture"><span></span></button>
+      <span class="cam-spacer"></span>
+    </div>
+  </section>
+
+  <!-- ============ CROP ============ -->
+  <section class="screen dark" id="screen-crop">
+    <header class="topbar dark">
+      <button class="icon-btn" id="crop-back" aria-label="Back"><svg class="ic"><use href="#i-back"/></svg></button>
+      <div class="topbar-title">Adjust corners</div>
+      <button class="btn btn-primary btn-sm" id="crop-next"><span>Next</span><svg class="ic"><use href="#i-check"/></svg></button>
+    </header>
+    <div class="crop-stage" id="crop-stage">
+      <canvas id="crop-canvas"></canvas>
+      <svg id="crop-svg"></svg>
+      <canvas id="crop-loupe" class="loupe" width="260" height="260"></canvas>
+      <div class="crop-badge" id="crop-badge"></div>
+    </div>
+    <div class="toolbar dark">
+      <button class="tool" id="crop-auto"><svg class="ic"><use href="#i-sparkle"/></svg><span>Auto detect</span></button>
+      <button class="tool" id="crop-full"><svg class="ic"><use href="#i-expand"/></svg><span>Full image</span></button>
+      <button class="tool" id="crop-rotate"><svg class="ic"><use href="#i-rotate"/></svg><span>Rotate</span></button>
+    </div>
+  </section>
+
+  <!-- ============ EDIT ============ -->
+  <section class="screen" id="screen-edit">
+    <header class="topbar">
+      <button class="icon-btn" id="edit-back" aria-label="Back to document"><svg class="ic"><use href="#i-back"/></svg></button>
+      <div class="topbar-title" id="edit-title">Page 1</div>
+      <button class="btn btn-primary btn-sm" id="edit-done"><span>Done</span><svg class="ic"><use href="#i-check"/></svg></button>
+    </header>
+    <div class="edit-stage" id="edit-stage">
+      <button class="nav-arrow left" id="edit-prev" aria-label="Previous page"><svg class="ic"><use href="#i-left"/></svg></button>
+      <div class="paper-wrap"><canvas id="edit-canvas"></canvas></div>
+      <button class="nav-arrow right" id="edit-next" aria-label="Next page"><svg class="ic"><use href="#i-right"/></svg></button>
+      <div class="stage-spinner" id="edit-spinner"><div class="spinner"></div></div>
+    </div>
+
+    <div class="adjust-panel" id="adjust-panel" hidden>
+      <label class="slider">
+        <span>Brightness</span>
+        <input type="range" id="adj-brightness" min="-50" max="50" value="0">
+        <output id="adj-brightness-v">0</output>
+      </label>
+      <label class="slider">
+        <span>Contrast</span>
+        <input type="range" id="adj-contrast" min="-50" max="50" value="0">
+        <output id="adj-contrast-v">0</output>
+      </label>
+      <button class="link-btn" id="adj-reset">Reset</button>
+    </div>
+
+    <div class="filters" id="filter-strip" role="radiogroup" aria-label="Filters"></div>
+
+    <div class="toolbar">
+      <button class="tool" id="edit-crop"><svg class="ic"><use href="#i-crop"/></svg><span>Crop</span></button>
+      <button class="tool" id="edit-rotate"><svg class="ic"><use href="#i-rotate"/></svg><span>Rotate</span></button>
+      <button class="tool" id="edit-adjust"><svg class="ic"><use href="#i-sliders"/></svg><span>Adjust</span></button>
+      <button class="tool" id="edit-apply-all"><svg class="ic"><use href="#i-copy"/></svg><span>Apply to all</span></button>
+      <button class="tool danger" id="edit-delete"><svg class="ic"><use href="#i-trash"/></svg><span>Delete</span></button>
+    </div>
+  </section>
+
+  <!-- ============ EXPORT SHEET ============ -->
+  <div class="sheet-backdrop" id="export-sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="export-title">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h2 id="export-title">Save document</h2>
+        <button class="icon-btn" id="export-close" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+
+      <label class="field">
+        <span>File name</span>
+        <input id="export-name" spellcheck="false">
+      </label>
+
+      <div class="field">
+        <span>Format</span>
+        <div class="seg" id="export-format">
+          <button data-v="pdf" class="on"><svg class="ic"><use href="#i-file"/></svg>PDF</button>
+          <button data-v="jpg"><svg class="ic"><use href="#i-image"/></svg>JPG</button>
+          <button data-v="png"><svg class="ic"><use href="#i-image"/></svg>PNG</button>
+        </div>
+      </div>
+
+      <div class="field" id="export-size-field">
+        <span>Page size</span>
+        <div class="seg" id="export-size">
+          <button data-v="auto" class="on">Fit to scan</button>
+          <button data-v="a4">A4</button>
+          <button data-v="letter">Letter</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span>Quality</span>
+        <div class="seg" id="export-quality">
+          <button data-v="standard" class="on">Standard</button>
+          <button data-v="high">High</button>
+        </div>
+      </div>
+
+      <p class="export-summary" id="export-summary"></p>
+
+      <div class="sheet-actions">
+        <button class="btn btn-soft btn-lg" id="export-share" hidden><svg class="ic"><use href="#i-share"/></svg>Share</button>
+        <button class="btn btn-primary btn-lg" id="export-save"><svg class="ic"><use href="#i-download"/></svg>Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="busy" id="busy" hidden><div class="busy-card"><div class="spinner"></div><span id="busy-text">Working…</span></div></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <input type="file" id="file-input" accept="image/*" multiple hidden>
+  <input type="file" id="camera-input" accept="image/*" capture="environment" hidden>
+
+  <script src="js/detect.js"></script>
+  <script src="js/warp.js"></script>
+  <script src="js/filters.js"></script>
+  <script src="js/pdf.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
