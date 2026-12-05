@@ -38,10 +38,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 .stage{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0}
 .board-wrap{position:relative;width:min(100%,calc(100vh - 250px));min-width:300px;aspect-ratio:1}
 #board{width:100%;height:100%;display:block;filter:drop-shadow(0 30px 60px rgba(0,0,0,.55))}
-#center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;width:22%}
-#center .who{font-size:clamp(9px,1.4vw,12px);color:var(--muted);text-align:center;white-space:nowrap}
-#center .card{width:clamp(44px,8.5vw,74px);height:clamp(62px,12vw,104px);cursor:default;animation:drop .35s ease}
-@keyframes drop{from{transform:translateY(-14px) scale(1.15) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
+#center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:26.6%;height:26.6%;pointer-events:none}
+#center .card{position:absolute;left:30%;top:12%;width:40%;height:58%;cursor:default;transform:translate(var(--x),var(--y)) rotate(var(--r));box-shadow:0 3px 8px rgba(0,0,0,.35)}
+#center .card.newest{animation:drop .35s ease}
+@keyframes drop{from{scale:1.35;opacity:0}to{scale:1;opacity:1}}
+#center .who{position:absolute;left:50%;transform:translateX(-50%);bottom:3%;font-size:clamp(8px,1.15vw,12px);font-weight:700;white-space:nowrap;color:#fff;background:rgba(12,13,20,.85);padding:2px 9px;border-radius:999px}
+#center .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:rgba(70,48,16,.6);font-weight:900;letter-spacing:.18em;font-size:clamp(8px,1.3vw,13px)}
 #toast{position:absolute;left:50%;top:8%;transform:translateX(-50%);background:rgba(10,12,26,.92);border:1px solid var(--line);
   padding:8px 14px;border-radius:12px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;z-index:5}
 #toast.show{opacity:1}
@@ -65,6 +67,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .card .fx{position:absolute;left:4px;right:4px;bottom:7px;text-align:center;font-size:9.5px;font-weight:700;letter-spacing:.03em;color:#6a7090;text-transform:uppercase}
 #center .card .mid{font-size:clamp(16px,3.2vw,26px)}#center .card .mid span{font-size:clamp(12px,2.4vw,19px)}
 #center .card .corner,#center .card .fx{display:none}
+#center .card .mid{padding-bottom:0}
 #hand .card.playable:hover{transform:translateY(-10px) rotate(-1deg);box-shadow:0 16px 28px rgba(0,0,0,.5)}
 #hand .card.dead{opacity:.42;filter:saturate(.5)}
 #hand .card.burn{outline:2px dashed #ff7a59;outline-offset:3px}
@@ -106,7 +109,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .marble{cursor:default;transition:transform var(--step) ease-in-out}
 .marble .body{transition:transform .15s}
 .marble.moving .body{transform:scale(1.22)}
-.marble .halo{fill:none;stroke:transparent;stroke-width:3}
+.marble .halo{fill:rgba(0,0,0,0);stroke:transparent;stroke-width:3}
 .marble.can{cursor:pointer}
 .marble.can .halo{stroke:#fff;animation:pulse 1s ease-in-out infinite}
 .marble.pick .halo{stroke:var(--accent);stroke-width:4;animation:none}
@@ -114,12 +117,17 @@ button{font:inherit;color:inherit;cursor:pointer}
 .marble.tgt .halo{stroke:#ff6b6b;stroke-dasharray:4 3;animation:spin 2s linear infinite}
 @keyframes pulse{50%{stroke-opacity:.15}}
 @keyframes spin{to{stroke-dashoffset:-28}}
-.ghost{fill:none;stroke:var(--accent);stroke-width:3;stroke-dasharray:5 4;animation:spin 1.4s linear infinite}
-.plabel text{font-weight:800;font-size:17px;letter-spacing:.12em;fill:rgba(255,255,255,.55)}
-.plabel.active text{fill:#fff}
-.plabel .cb{fill:rgba(255,255,255,.85);stroke:rgba(0,0,0,.3)}
-.turnring{fill:none;stroke-width:5;opacity:0;transition:opacity .3s}
-.turnring.on{opacity:1;animation:pulse 1.4s ease-in-out infinite}
+.ghost{fill:rgba(255,201,77,.22);stroke:var(--accent);stroke-width:3;stroke-dasharray:5 4;animation:spin 1.4s linear infinite;cursor:pointer}
+.ghost:hover{fill:rgba(255,201,77,.5)}
+.prev{fill:none;stroke:#fff;stroke-width:3;stroke-dasharray:4 4;animation:spin 1.4s linear infinite;pointer-events:none}
+.tag .bgp{fill:rgba(12,13,20,.86);stroke-width:2.5}
+.tag .tn{font-weight:800;font-size:15px;fill:#fff}
+.tag .ts{font-size:10px;font-weight:700;fill:#a9aec8;letter-spacing:.08em}
+.tag .cb{fill:#f4f4f8;stroke:rgba(0,0,0,.4)}
+.tag.active .bgp{fill:rgba(30,26,10,.92);animation:tagpulse 1s ease-in-out infinite}
+@keyframes tagpulse{50%{stroke-opacity:.3}}
+.basecap{opacity:.22;transition:opacity .3s}
+.basecap.on{opacity:.6;animation:pulse 1.2s ease-in-out infinite}
 
 /* modal */
 .modal{position:fixed;inset:0;background:rgba(5,6,14,.72);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
@@ -166,7 +174,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <main class="app">
   <section class="stage">
     <div class="board-wrap">
-      <svg id="board" viewBox="0 0 800 800" aria-label="Jakaroo board"></svg>
+      <svg id="board" viewBox="0 0 900 900" aria-label="Jakaroo board"></svg>
       <div id="center"></div>
       <div id="toast"></div>
     </div>
@@ -190,9 +198,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 <div class="modal show" id="introModal">
   <div class="dialog">
     <h1>JAKAROO</h1>
-    <p>A race of marbles driven by playing cards. You (<b style="color:var(--c0)">Rose</b>) team up with <b style="color:var(--c2)">Amber</b>
-      against <b style="color:var(--c1)">Azure</b> &amp; <b style="color:var(--c3)">Jade</b>. Get all <b>8</b> of your team's marbles into the home lanes first.</p>
-    <p>Every game is fully random: the deck is shuffled with a cryptographic random source, the first dealer is drawn at random, and each computer player gets a random personality.</p>
+    <p>A race of marbles driven by playing cards. You play <b style="color:var(--c0)">red</b> at the bottom and team up with the <b style="color:var(--c2)">yellow</b> bot across the board,
+      against the <b style="color:var(--c1)">blue</b> &amp; <b style="color:var(--c3)">green</b> bots. Get all <b>8</b> of your team's marbles into the home lanes first.</p>
+    <p>Every game is fully random: the deck is shuffled with a cryptographic random source, the first dealer is drawn at random, and each bot gets a random name and personality.</p>
     <div class="row">
       <button class="btn primary" id="btnStart">Deal me in</button>
       <button class="btn" id="btnRules2">How to play</button>
@@ -220,7 +228,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       <li>Marbles travel clockwise all the way around, then enter their 4-hole home lane. You can't jump over marbles in the home lane.</li>
       <li>Once all 4 of your marbles are home, you play your cards to move your partner's marbles.</li>
     </ul>
-    <p><b>Controls:</b> tap a card, then tap a glowing marble. When a move has choices, pick one from the buttons. Press <b>Esc</b> to cancel.</p>
+    <p><b>Controls:</b> tap a card, tap a glowing marble, then tap the <b>yellow spot</b> where it should go (or use the buttons). Press <b>Esc</b> to cancel.</p>
     <div class="row"><button class="btn primary" id="btnCloseRules">Got it</button></div>
   </div>
 </div>
@@ -237,14 +245,14 @@ button{font:inherit;color:inherit;cursor:pointer}
 (()=>{
 "use strict";
 /* ---------- constants ---------- */
-const T=76, SEG=19, C=400, R=300;
+const T=76, SEG=19, C=450;
 const RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 const SUITS=['♠','♥','♦','♣'];
 const COLORS=['#ff5a7a','#3fb6ff','#ffc94d','#45d98a'];
 const LIGHT=['#ffc2cf','#c4e9ff','#fff0c4','#c6f7dc'];
 const DARK=['#a3163a','#0f5d99','#a86b00','#13774a'];
-const CN=['Rose','Azure','Amber','Jade'];
-const PN=['You','Azure','Amber','Jade'];
+const BOT_NAMES=['Nova','Falcon','Zara','Orion','Luna','Rex','Kai','Maya','Leo','Sami','Noor','Faris','Lina','Omar','Rumi','Hana','Tariq','Yara','Zayn','Dana','Bolt','Pixel','Echo','Blaze'];
+let NAMES=['You','Bot 1','Bot 2','Bot 3'];
 const FX={A:'Out · 1 · 11',K:'Out · 13',Q:'12',J:'Swap','10':'10','9':'9','8':'8','7':'Split 7','6':'6','5':'Any · 5','4':'Back 4','3':'3','2':'2'};
 const COST={A:5,K:5,J:4,'7':3,'4':2,'5':2};
 const PERSONAS=[{n:'Cautious',danger:16,noise:2,greed:1},{n:'Aggressive',danger:6,noise:4,greed:1.6},{n:'Wild',danger:9,noise:14,greed:1.2},{n:'Calculated',danger:12,noise:1,greed:1.3},{n:'Sneaky',danger:13,noise:6,greed:1.1}];
@@ -340,8 +348,8 @@ function genMoves(P,p,card){
 }
 
 /* ---------- text helpers ---------- */
-const L=id=>`<span class="lb" style="color:${COLORS[ownerOf(id)]}">${CN[ownerOf(id)]} ${id%4+1}</span>`;
-const PL=p=>`<span class="lb" style="color:${COLORS[p]}">${PN[p]}</span>`;
+const L=id=>`<span class="lb" style="color:${COLORS[ownerOf(id)]}">${NAMES[ownerOf(id)]} #${id%4+1}</span>`;
+const PL=p=>`<span class="lb" style="color:${COLORS[p]}">${NAMES[p]}</span>`;
 const miniCard=c=>`<span class="mini ${(c.s==='♥'||c.s==='♦')?'red':''}">${c.r}${c.s}</span>`;
 function describe(P,mv){
   const txt=mv.parts.map(pt=>{
@@ -392,71 +400,98 @@ function aiBurn(p){let best=null,bv=Infinity;for(const c of G.hands[p]){const v=
 const SVGNS='http://www.w3.org/2000/svg';
 const svg=document.getElementById('board');
 function el(tag,attrs,parent){const e=document.createElementNS(SVGNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
-const ang=i=>(90+i*360/T)*Math.PI/180;
-function trackXY(i){const a=ang(i);return [C+R*Math.cos(a),C+R*Math.sin(a)];}
-function homeXY(o,k){const a=ang(startOf(o)-0.5);const r=R-42*(k+1);return [C+r*Math.cos(a),C+r*Math.sin(a)];}
-function baseCenter(o){const a=(90+o*90-45)*Math.PI/180;return [C+388*Math.cos(a),C+388*Math.sin(a)];}
-function baseXY(o,k){const [x,y]=baseCenter(o);return [x+(k%2?17:-17),y+(k<2?-17:17)];}
+const SIDE=320;
+const QUAD=[[0,SIDE],[-160,SIDE],[-200,200],[-SIDE,160],[-SIDE,0]];
+function rot(pt,p){const a=p*Math.PI/2,c=Math.round(Math.cos(a)),s=Math.round(Math.sin(a));return [pt[0]*c-pt[1]*s,pt[0]*s+pt[1]*c];}
+function rel(pt,p){const [x,y]=rot(pt,p);return [C+x,C+y];}
+const TRACK=(()=>{
+  const seg=[];let Ln=0;
+  for(let i=0;i<QUAD.length-1;i++){const [x1,y1]=QUAD[i],[x2,y2]=QUAD[i+1];const l=Math.hypot(x2-x1,y2-y1);seg.push({x1,y1,x2,y2,l,s:Ln});Ln+=l;}
+  const d=Ln/SEG,pts=[];
+  for(let k=0;k<SEG;k++){const s=(k+.5)*d;const g=seg.find(g=>s<=g.s+g.l)||seg[seg.length-1];const t=(s-g.s)/g.l;pts.push([g.x1+(g.x2-g.x1)*t,g.y1+(g.y2-g.y1)*t]);}
+  const all=[];for(let p=0;p<4;p++)for(const pt of pts)all.push(rel(pt,p));return all;
+})();
+function trackXY(i){return TRACK[((i%T)+T)%T];}
+function homeXY(o,k){return rel([0,SIDE-44*(k+1)],o);}
+const BASE_T=[226,256,286,316];
+function baseXY(o,k){const t=BASE_T[k];return rel([-t,t],o);}
 function posXY(v,id){if(v<0)return baseXY(ownerOf(id),id%4);if(isHome(v))return homeXY(homeOwner(v),homeIdx(v));return trackXY(v);}
 
-let marbleLayer,ghostLayer,labels=[],turnRings=[];const M=[];
+let marbleLayer,ghostLayer,prevLayer,tags=[],baseCaps=[];const M=[];
+function hole(x,y,parent,fill){
+  el('circle',{cx:x,cy:y+1.5,r:11,fill:'rgba(255,255,255,.08)'},parent);
+  el('circle',{cx:x,cy:y,r:10.5,fill:fill||'#e4c28d',stroke:'rgba(0,0,0,.45)','stroke-width':1.5},parent);
+  el('circle',{cx:x,cy:y,r:10.5,fill:'url(#holeShade)'},parent);
+}
 function drawBoard(){
   svg.innerHTML='';
   const defs=el('defs',{},svg);
-  const bg=el('radialGradient',{id:'bgG',cx:'50%',cy:'45%',r:'75%'},defs);
-  el('stop',{offset:'0%','stop-color':'#2a3166'},bg);el('stop',{offset:'60%','stop-color':'#171b3a'},bg);el('stop',{offset:'100%','stop-color':'#0e1128'},bg);
-  const rim=el('linearGradient',{id:'rimG',x1:0,y1:0,x2:1,y2:1},defs);
-  el('stop',{offset:'0%','stop-color':'#4a5290'},rim);el('stop',{offset:'100%','stop-color':'#1a1e3f'},rim);
+  const wood=el('linearGradient',{id:'woodG',x1:0,y1:0,x2:1,y2:1},defs);
+  el('stop',{offset:'0%','stop-color':'#e8c48e'},wood);el('stop',{offset:'50%','stop-color':'#c99a5b'},wood);el('stop',{offset:'100%','stop-color':'#a8773f'},wood);
+  const tray=el('radialGradient',{id:'trayG',cx:'50%',cy:'45%',r:'70%'},defs);
+  el('stop',{offset:'0%','stop-color':'#e9c993'},tray);el('stop',{offset:'100%','stop-color':'#c4955a'},tray);
+  const top=el('radialGradient',{id:'topG',cx:'45%',cy:'35%',r:'80%'},defs);
+  el('stop',{offset:'0%','stop-color':'#4a4b52'},top);el('stop',{offset:'100%','stop-color':'#2a2b30'},top);
+  const hs=el('radialGradient',{id:'holeShade',cx:'50%',cy:'35%',r:'65%'},defs);
+  el('stop',{offset:'0%','stop-color':'#000','stop-opacity':0},hs);el('stop',{offset:'75%','stop-color':'#000','stop-opacity':0},hs);el('stop',{offset:'100%','stop-color':'#000','stop-opacity':.35},hs);
   for(let p=0;p<4;p++){
     const g=el('radialGradient',{id:'mg'+p,cx:'35%',cy:'30%',r:'70%'},defs);
     el('stop',{offset:'0%','stop-color':LIGHT[p]},g);el('stop',{offset:'45%','stop-color':COLORS[p]},g);el('stop',{offset:'100%','stop-color':DARK[p]},g);
   }
   const sh=el('filter',{id:'msh',x:'-50%',y:'-50%',width:'200%',height:'200%'},defs);
   el('feDropShadow',{dx:0,dy:3,stdDeviation:2.5,'flood-color':'#000','flood-opacity':.55},sh);
-  const glow=el('filter',{id:'glow',x:'-50%',y:'-50%',width:'200%',height:'200%'},defs);
-  el('feGaussianBlur',{stdDeviation:6},glow);
+  const noise=el('filter',{id:'speck',x:0,y:0,width:'100%',height:'100%'},defs);
+  el('feTurbulence',{type:'fractalNoise',baseFrequency:.9,numOctaves:2,seed:7,result:'n'},noise);
+  el('feColorMatrix',{in:'n',type:'matrix',values:'0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 -.22'},noise);
+  el('feComposite',{in2:'SourceGraphic',operator:'in'},noise);
 
-  el('rect',{x:4,y:4,width:792,height:792,rx:48,fill:'url(#rimG)'},svg);
-  el('rect',{x:14,y:14,width:772,height:772,rx:40,fill:'url(#bgG)'},svg);
-  // decorative pattern
-  for(let i=0;i<24;i++){const a=i*Math.PI/12;el('line',{x1:C+130*Math.cos(a),y1:C+130*Math.sin(a),x2:C+250*Math.cos(a),y2:C+250*Math.sin(a),stroke:'rgba(255,255,255,.025)','stroke-width':2},svg);}
-  el('circle',{cx:C,cy:C,r:122,fill:'rgba(0,0,0,.22)',stroke:'rgba(255,255,255,.07)','stroke-width':2},svg);
-  el('circle',{cx:C,cy:C,r:R,fill:'none',stroke:'rgba(0,0,0,.28)','stroke-width':40},svg);
-  el('circle',{cx:C,cy:C,r:R+20,fill:'none',stroke:'rgba(255,255,255,.06)','stroke-width':1.5},svg);
-  el('circle',{cx:C,cy:C,r:R-20,fill:'none',stroke:'rgba(255,255,255,.06)','stroke-width':1.5},svg);
+  // wooden rim + speckled charcoal top
+  el('rect',{x:6,y:6,width:888,height:888,rx:78,fill:'url(#woodG)'},svg);
+  el('rect',{x:18,y:18,width:864,height:864,rx:68,fill:'url(#topG)'},svg);
+  el('rect',{x:18,y:18,width:864,height:864,rx:68,fill:'#fff',filter:'url(#speck)',opacity:.12},svg);
+  el('line',{x1:C,y1:18,x2:C,y2:882,stroke:'rgba(0,0,0,.35)','stroke-width':2},svg); // fold line
+  el('line',{x1:C+2,y1:18,x2:C+2,y2:882,stroke:'rgba(255,255,255,.05)','stroke-width':1},svg);
+  // side handles (cut-outs)
+  for(const sx of [-1,1]){const x=C+sx*412;
+    el('rect',{x:x-12,y:C-52,width:24,height:104,rx:12,fill:'#0d0e14',stroke:'#c99a5b','stroke-width':3},svg);}
+  // suits engraved on each side
+  const SIDE_SUITS=[['♣','♦','♠','♥'],['♥','♠'],['♠','♠','♦','♣'],['♦','♣']];
+  for(let p=0;p<4;p++){
+    const list=(p%2===0)?SIDE_SUITS[p]:SIDE_SUITS[p];const xs=list.length===4?[-150,-60,60,150]:[-120,120];
+    list.forEach((su,i)=>{const [x,y]=rel([xs[i],395],p);
+      const t=el('text',{x,y,'text-anchor':'middle','dominant-baseline':'central','font-size':30,fill:'none',stroke:'rgba(255,255,255,.28)','stroke-width':1.2,transform:`rotate(${p*90} ${x} ${y})`},svg);t.textContent=su;});
+  }
+  // center card tray
+  el('rect',{x:C-120,y:C-120,width:240,height:240,rx:22,fill:'#7d5a2c'},svg);
+  el('rect',{x:C-114,y:C-114,width:228,height:228,rx:18,fill:'url(#trayG)'},svg);
 
   for(let p=0;p<4;p++){
-    // turn ring around base
-    const [bx,by]=baseCenter(p);
-    turnRings[p]=el('circle',{cx:bx,cy:by,r:52,class:'turnring',stroke:COLORS[p]},svg);
-    el('circle',{cx:bx,cy:by,r:44,fill:COLORS[p],'fill-opacity':.12,stroke:COLORS[p],'stroke-opacity':.5,'stroke-width':2},svg);
-    for(let k=0;k<4;k++){const [x,y]=baseXY(p,k);el('circle',{cx:x,cy:y,r:10,class:'hole'},svg);}
-    // home lane
-    const [h0x,h0y]=homeXY(p,0),[h3x,h3y]=homeXY(p,3);
-    el('line',{x1:h0x,y1:h0y,x2:h3x,y2:h3y,stroke:COLORS[p],'stroke-opacity':.18,'stroke-width':30,'stroke-linecap':'round'},svg);
-    for(let k=0;k<4;k++){const [x,y]=homeXY(p,k);el('circle',{cx:x,cy:y,r:10,fill:COLORS[p],'fill-opacity':.22,stroke:COLORS[p],'stroke-opacity':.6,'stroke-width':1.5},svg);}
+    // base: diagonal row of coloured holes in the player's corner
+    const [a1,b1]=baseXY(p,0),[a2,b2]=baseXY(p,3);
+    baseCaps[p]=el('line',{x1:a1,y1:b1,x2:a2,y2:b2,stroke:COLORS[p],'stroke-width':34,'stroke-linecap':'round',class:'basecap'},svg);
+    for(let k=0;k<4;k++){const [x,y]=baseXY(p,k);hole(x,y,svg,COLORS[p]);}
+    // home lane: coloured holes pointing to the centre
+    for(let k=0;k<4;k++){const [x,y]=homeXY(p,k);hole(x,y,svg,COLORS[p]);}
   }
   for(let i=0;i<T;i++){
-    const [x,y]=trackXY(i);
-    const sp=i%SEG===0?i/SEG:-1;
-    if(sp>=0){
-      el('circle',{cx:x,cy:y,r:16,fill:COLORS[sp],'fill-opacity':.25,stroke:COLORS[sp],'stroke-width':3},svg);
-      // arrow into home lane
-      const [ax,ay]=homeXY(sp,0);const [tx,ty]=trackXY(i-1);
-      el('path',{d:`M${(tx+x)/2} ${(ty+y)/2} L${ax} ${ay}`,stroke:COLORS[sp],'stroke-opacity':.35,'stroke-width':2,'stroke-dasharray':'3 4'},svg);
-    }
-    el('circle',{cx:x,cy:y,r:9.5,class:'hole'},svg);
+    const [x,y]=trackXY(i);const sp=i%SEG===0?i/SEG:-1;
+    if(sp>=0){el('circle',{cx:x,cy:y,r:16,fill:'none',stroke:COLORS[sp],'stroke-width':4},svg);}
+    hole(x,y,svg);
+    if(sp>=0){const [hx,hy]=homeXY(sp,0);const [px,py]=trackXY(i-1);
+      el('path',{d:`M${(px+x)/2} ${(py+y)/2} L${hx} ${hy}`,stroke:COLORS[sp],'stroke-width':2.5,'stroke-dasharray':'2 4',opacity:.8},svg);}
   }
-  // center emblem
-  const t=el('text',{x:C,y:C+5,'text-anchor':'middle','font-size':15,'font-weight':900,'letter-spacing':6,fill:'rgba(255,255,255,.06)'},svg);t.textContent='JAKAROO';
-  // player labels
-  const LP=[[C,768,0],[34,C,-90],[C,34,0],[766,C,90]];
-  labels=LP.map(([x,y,rot],p)=>{
-    const g=el('g',{class:'plabel',transform:`translate(${x} ${y}) rotate(${rot})`},svg);
-    const tx=el('text',{x:-12,y:6,'text-anchor':'end'},g);tx.textContent=(p===0?'YOU':CN[p].toUpperCase());tx.style.fill=COLORS[p];
-    const cards=[];for(let k=0;k<4;k++)cards.push(el('rect',{x:-2+k*13,y:-9,width:10,height:15,rx:2,class:'cb'},g));
-    return {g,cards};
+  // corner name tags
+  tags=[0,1,2,3].map(p=>{
+    const [cx,cy]=rel([-352,364],p);
+    const g=el('g',{class:'tag',transform:`translate(${cx} ${cy})`},svg);
+    el('rect',{x:-54,y:-23,width:108,height:46,rx:14,class:'bgp',stroke:COLORS[p]},g);
+    el('circle',{cx:-37,cy:0,r:9,fill:`url(#mg${p})`},g);
+    const tn=el('text',{x:-22,y:-3,class:'tn'},g);
+    const ts=el('text',{x:-22,y:13,class:'ts'},g);
+    const cards=[];for(let k=0;k<4;k++)cards.push(el('rect',{x:20+k*7,y:4,width:6,height:10,rx:1.5,class:'cb'},g));
+    return {g,tn,ts,cards};
   });
+  prevLayer=el('g',{},svg);
   ghostLayer=el('g',{},svg);
   marbleLayer=el('g',{},svg);
   for(let id=0;id<16;id++){
@@ -464,11 +499,12 @@ function drawBoard(){
     const g=el('g',{class:'marble','data-id':id},marbleLayer);
     el('circle',{r:17,class:'halo'},g);
     const body=el('g',{class:'body'},g);
-    el('circle',{r:11.5,fill:`url(#mg${o})`,filter:'url(#msh)'},body);
-    el('circle',{cx:-3.8,cy:-4.2,r:3.2,fill:'#fff','fill-opacity':.75},body);
+    el('circle',{r:12,fill:`url(#mg${o})`,filter:'url(#msh)'},body);
+    el('circle',{cx:-4,cy:-4.4,r:3.4,fill:'#fff','fill-opacity':.8},body);
     g.addEventListener('click',()=>onMarble(id));
     M[id]=g;
   }
+  ghostLayer.parentNode.appendChild(ghostLayer); // ghosts above marbles so they are tappable
 }
 function placeMarble(id,instant){
   const [x,y]=posXY(G.P[id],id);setXY(id,x,y,instant);
@@ -506,10 +542,11 @@ function newGame(){
   const gen=(G?G.gen:0)+1;
   const pers=shuffle(PERSONAS.slice());
   G={gen,P:Array(16).fill(-1),hands:[[],[],[],[]],deck:newDeck(),round:0,over:false,busy:false,sel:null,last:null,hmoves:{},
-     ai:[0,1,2,3].map(i=>Object.assign({},pers[i])),dealer:rnd(4)};
+     ai:[0,1,2,3].map(i=>Object.assign({},pers[i])),dealer:rnd(4),pile:[]};
+  const bn=shuffle(BOT_NAMES.slice());NAMES=['You',bn[0],bn[1],bn[2]];
   G.turn=(G.dealer+1)%4;
   document.getElementById('log').innerHTML='';
-  document.getElementById('center').innerHTML='';
+  renderPile();
   document.getElementById('overModal').classList.remove('show');
   for(let id=0;id<16;id++)placeMarble(id,true);
   log(`New game! ${PL(G.dealer)} deals; ${PL(G.turn)} starts.`);
@@ -540,8 +577,16 @@ async function loop(gen){
 function endTurn(){if(G.over)return;G.turn=(G.turn+1)%4;loop(G.gen);}
 function removeCard(p,card){const h=G.hands[p];h.splice(h.findIndex(c=>c.id===card.id),1);}
 function showLast(p,card,text){
-  G.last={p,card};
-  document.getElementById('center').innerHTML=cardHTML(card,'')+`<div class="who">${PL(p)} ${text}</div>`;
+  G.last={p,card,text};
+  G.pile.push({card,r:(rf()*50-25).toFixed(1)+'deg',x:(rf()*30-15).toFixed(1)+'%',y:(rf()*16-8).toFixed(1)+'%'});
+  if(G.pile.length>6)G.pile.shift();
+  renderPile();
+}
+function renderPile(){
+  const c=document.getElementById('center');
+  if(!G.pile||!G.pile.length){c.innerHTML='<div class="empty">PLAY<br>CARDS<br>HERE</div>';return;}
+  c.innerHTML=G.pile.map((e,i)=>cardHTML(e.card,i===G.pile.length-1?'newest':'').replace('class="card','style="--r:'+e.r+';--x:'+e.x+';--y:'+e.y+'" class="card')).join('')+
+    (G.last?`<div class="who">${PL(G.last.p)} ${G.last.text}</div>`:'');
 }
 async function burn(p,card){
   const gen=G.gen;G.busy=true;removeCard(p,card);sfx.card();
@@ -592,7 +637,7 @@ function gameOver(t){
   document.getElementById('overTitle').textContent=won?'Victory!':'Defeat';
   document.getElementById('overText').innerHTML=won?`You and ${PL(2)} brought all 8 marbles home in ${G.round} rounds. Brilliant!`
     :`${PL(1)} &amp; ${PL(3)} got home first after ${G.round} rounds. Deal again for revenge!`;
-  log(`<b>${won?'Your team wins!':'Azure & Jade win.'}</b>`);
+  log(`<b>${won?'Your team wins!':NAMES[1]+' & '+NAMES[3]+' win.'}</b>`);
   setTimeout(()=>document.getElementById('overModal').classList.add('show'),TURBO?0:700);
   if(won){sfx.win();confetti();}
   window.__lastWinner=t;
@@ -620,7 +665,9 @@ function onCard(c){
   const mv=G.hmoves[c.id]||[];
   if(!mv.length){toast('That card has no legal move right now');return;}
   if(G.sel&&G.sel.card.id===c.id){clearSel();startHuman();return;}
-  G.sel={card:c,moves:mv,primary:null,sec:null};
+  G.sel={card:c,moves:mv,primary:null,sec:null,grp:null};
+  const prim=new Set(mv.map(m=>m.parts[0].m));
+  if(prim.size===1)G.sel.primary=[...prim][0];
   updateSel();
 }
 const secOf=m=>m.parts[0].kind==='swap'?m.parts[0].t:(m.parts[1]?m.parts[1].m:null);
@@ -628,6 +675,7 @@ function filtered(){
   const s=G.sel;let f=s.moves;
   if(s.primary!==null)f=f.filter(m=>m.parts[0].m===s.primary);
   if(s.sec!==null)f=f.filter(m=>secOf(m)===s.sec);
+  if(s.grp)f=f.filter(m=>s.grp.includes(m));
   return f;
 }
 function updateSel(){
@@ -641,7 +689,8 @@ function updateSel(){
     M[s.primary].classList.add('pick');
     const secs=new Set(f.map(secOf).filter(x=>x!==null));
     secs.forEach(id=>{if(id!==s.primary)M[id].classList.add('tgt');});
-    setHint(secs.size?`Tap a red-ringed marble or choose an option`:'Choose an option');
+    drawTargets(f);
+    setHint(secs.size?`Playing ${miniCard(s.card)} — tap a <b>yellow spot</b>, a red-ringed marble, or a button`:`Playing ${miniCard(s.card)} — tap a <b>yellow spot</b> to move there`);
   }
   renderHand();renderOptions();
 }
@@ -655,15 +704,32 @@ function onMarble(id){
   const f=s.moves.filter(m=>m.parts[0].m===id);
   if(!f.length)return;
   if(f.length===1){commit(f[0]);return;}
-  s.primary=id;s.sec=null;updateSel();
+  s.primary=id;s.sec=null;s.grp=null;updateSel();
+}
+function drawTargets(f){
+  clearGhost();
+  const groups=new Map();
+  for(const mv of f){
+    const pt=mv.parts[0];
+    const r=simulate(G.P,{parts:[pt]});
+    const [x,y]=posXY(r.P[pt.m],pt.m);const key=Math.round(x)+','+Math.round(y);
+    if(!groups.has(key))groups.set(key,{x,y,moves:[]});groups.get(key).moves.push(mv);
+  }
+  for(const g of groups.values()){
+    const c=el('circle',{cx:g.x,cy:g.y,r:15,class:'ghost'},ghostLayer);
+    c.addEventListener('click',e=>{e.stopPropagation();
+      if(g.moves.length===1){commit(g.moves[0]);return;}
+      G.sel.grp=g.moves;updateSel();setHint('Now pick how to use the rest of the 7');});
+  }
 }
 function commit(mv){clearGhost();perform(0,mv);}
 function clearSel(){if(G)G.sel=null;clearMarbleMarks();clearGhost();document.getElementById('options').innerHTML='';}
 function clearMarbleMarks(){M.forEach(g=>g.classList.remove('can','pick','tgt'));}
-function clearGhost(){if(ghostLayer)ghostLayer.innerHTML='';}
+function clearGhost(){if(ghostLayer)ghostLayer.innerHTML='';clearPrev();}
+function clearPrev(){if(prevLayer)prevLayer.innerHTML='';}
 function ghost(mv){
-  clearGhost();const r=simulate(G.P,mv);
-  for(const pt of mv.parts){for(const id of [pt.m,pt.t]){if(id===undefined)continue;const [x,y]=posXY(r.P[id],id);el('circle',{cx:x,cy:y,r:16,class:'ghost'},ghostLayer);}}
+  clearPrev();const r=simulate(G.P,mv);
+  for(const pt of mv.parts){for(const id of [pt.m,pt.t]){if(id===undefined)continue;const [x,y]=posXY(r.P[id],id);el('circle',{cx:x,cy:y,r:19,class:'prev'},prevLayer);}}
 }
 function renderOptions(){
   const box=document.getElementById('options');box.innerHTML='';
@@ -672,10 +738,12 @@ function renderOptions(){
   const show=s.primary!==null||f.length<=10;
   if(show)for(const mv of f.slice(0,40)){
     const b=document.createElement('button');b.className='opt';b.innerHTML=mv.desc;
-    b.onclick=()=>commit(mv);b.onmouseenter=()=>ghost(mv);b.onmouseleave=clearGhost;
+    b.onclick=()=>commit(mv);b.onmouseenter=()=>ghost(mv);b.onmouseleave=clearPrev;
     box.appendChild(b);
   }
   const c=document.createElement('button');c.className='opt cancel';c.textContent='Cancel';c.onclick=()=>{clearSel();startHuman();};box.appendChild(c);
+  if(s.primary!==null&&new Set(s.moves.map(m=>m.parts[0].m)).size>1){const b=document.createElement('button');b.className='opt cancel';b.textContent='Other marble';
+    b.onclick=()=>{s.primary=null;s.sec=null;s.grp=null;clearGhost();updateSel();};box.insertBefore(b,c);}
 }
 
 /* ---------- rendering ---------- */
@@ -701,21 +769,23 @@ function render(){
     const home=[0,1,2,3].filter(k=>isHome(G.P[p*4+k])).length;
     const out=[0,1,2,3].filter(k=>G.P[p*4+k]>=0&&!isHome(G.P[p*4+k])).length;
     const homes=[0,1,2,3].map(k=>`<i style="${k<home?'background:'+COLORS[p]:''}"></i>`).join('');
-    const sub=p===0?'Team Sun · you':`Team ${teamOf(p)===0?'Sun':'Moon'} · ${G.ai[p].n}`;
+    const sub=p===0?'Human · your team':`Bot · ${G.ai[p].n} · ${teamOf(p)===0?'partner':'rival'}`;
     return `<div class="prow ${G.turn===p&&!G.over?'active':''}"><div class="dot" style="background:${COLORS[p]}"></div>
-      <div class="grow"><div class="nm">${PN[p]}</div><div class="sub">${sub} · ${out} on track</div></div>
+      <div class="grow"><div class="nm">${NAMES[p]}${p?' 🤖':''}</div><div class="sub">${sub} · ${out} on track</div></div>
       <div class="homes">${homes}</div><div class="cards">🂠 ${G.hands[p].length}</div></div>`;
   }).join('');
   document.getElementById('players').innerHTML=rows;
   const th=t=>[t,t+2].reduce((a,p)=>a+[0,1,2,3].filter(k=>isHome(G.P[p*4+k])).length,0);
   const t0=th(0),t1=th(1);
   document.getElementById('teams').innerHTML=
-    `<div class="team">☀ Sun (You + Amber)<b>${t0}/8</b><div class="bar"><i style="width:${t0/8*100}%;background:linear-gradient(90deg,${COLORS[0]},${COLORS[2]})"></i></div></div>`+
-    `<div class="team">☾ Moon (Azure + Jade)<b>${t1}/8</b><div class="bar"><i style="width:${t1/8*100}%;background:linear-gradient(90deg,${COLORS[1]},${COLORS[3]})"></i></div></div>`;
+    `<div class="team">☀ You + ${NAMES[2]}<b>${t0}/8</b><div class="bar"><i style="width:${t0/8*100}%;background:linear-gradient(90deg,${COLORS[0]},${COLORS[2]})"></i></div></div>`+
+    `<div class="team">☾ ${NAMES[1]} + ${NAMES[3]}<b>${t1}/8</b><div class="bar"><i style="width:${t1/8*100}%;background:linear-gradient(90deg,${COLORS[1]},${COLORS[3]})"></i></div></div>`;
   document.getElementById('roundInfo').textContent=`Round ${G.round}`;
   document.getElementById('deckInfo').textContent=`Deck ${G.deck.length}`;
-  labels.forEach((l,p)=>{l.g.classList.toggle('active',G.turn===p&&!G.over);l.cards.forEach((r,k)=>r.style.opacity=k<G.hands[p].length?1:.08);});
-  turnRings.forEach((r,p)=>r.classList.toggle('on',G.turn===p&&!G.over));
+  tags.forEach((t,p)=>{const on=G.turn===p&&!G.over;t.g.classList.toggle('active',on);
+    t.tn.textContent=NAMES[p];t.ts.textContent=p===0?'YOU':'BOT';
+    t.cards.forEach((r,k)=>r.style.opacity=k<G.hands[p].length?1:.12);});
+  baseCaps.forEach((b,p)=>b.classList.toggle('on',G.turn===p&&!G.over));
   renderHand();
 }
 function setHint(h){document.getElementById('hint').innerHTML=h;}
@@ -737,7 +807,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&G&&G.sel){clearSel(
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m&&m.id==='rulesModal')m.classList.remove('show');}));
 
 drawBoard();
-G={gen:0,P:Array(16).fill(-1),hands:[[],[],[],[]],deck:[],round:0,turn:-1,over:false,ai:PERSONAS.slice(0,4)};
+G={gen:0,P:Array(16).fill(-1),hands:[[],[],[],[]],deck:[],round:0,turn:-1,over:false,ai:PERSONAS.slice(0,4),pile:[]};
+renderPile();
 for(let id=0;id<16;id++)placeMarble(id,true);
 render();
 if(params.has('autoplay')){auto=true;$('btnAuto').click();$('btnAuto').click();$('introModal').classList.remove('show');newGame();}
