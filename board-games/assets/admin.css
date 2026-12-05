@@ -148,4 +148,7 @@ form.inline { display: inline; }
   .menu-btn { display: block; }
   .who { display: none; }
   .row3 { grid-template-columns: 1fr 1fr; }
+  .table { min-width: 620px; }
+  .table small { display: none; }
+  .card { padding: 18px; }
 }
