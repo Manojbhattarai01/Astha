@@ -38,10 +38,44 @@
   });
 })();
 
+// Fullscreen: real fullscreen where the browser allows it (Android, desktop, iPad),
+// otherwise (iPhone Safari) the game is stretched over the whole screen.
+function bgFrame() { return document.getElementById('game-frame'); }
+function bgIsNative() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+function bgPseudo(on) {
+  document.body.classList.toggle('pseudo-full', on);
+  if (on) { window.scrollTo(0, 0); history.pushState({ bgfs: 1 }, ''); }
+}
 function bgFullscreen() {
-  var el = document.getElementById('game-frame');
+  var el = bgFrame();
   if (!el) return;
-  if (document.fullscreenElement) document.exitFullscreen();
-  else if (el.requestFullscreen) el.requestFullscreen();
-  else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+  if (bgIsNative()) {
+    (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    return;
+  }
+  if (document.body.classList.contains('pseudo-full')) {
+    if (history.state && history.state.bgfs) history.back(); else bgPseudo(false);
+    return;
+  }
+  var req = el.requestFullscreen || el.webkitRequestFullscreen;
+  var allowed = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+  if (req && allowed) {
+    try {
+      var p = req.call(el);
+      if (p && p.catch) p.catch(function () { bgPseudo(true); });
+      if (screen.orientation && screen.orientation.lock) { screen.orientation.lock('any').catch(function () {}); }
+    } catch (e) { bgPseudo(true); }
+  } else {
+    bgPseudo(true);
+  }
+}
+window.addEventListener('popstate', function () {
+  if (document.body.classList.contains('pseudo-full')) bgPseudo(false);
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && document.body.classList.contains('pseudo-full')) bgFullscreen();
+});
+function bgRestart() {
+  var f = document.querySelector('#game-frame iframe');
+  if (f) f.src = f.src;
 }

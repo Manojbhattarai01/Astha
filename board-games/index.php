@@ -8,7 +8,23 @@ $categories = array_values(array_unique(array_filter(array_map(fn($g) => trim($g
 $every = max(0, (int) $s['ads']['grid_every']);
 $gridAd = ad_block('grid', 'ad-grid');
 
-page_head($s['site']['name'] . ' — ' . $s['site']['tagline'], '', 'home');
+$listItems = [];
+foreach ($games as $i => $g) {
+    $listItems[] = ['@type' => 'ListItem', 'position' => $i + 1, 'url' => abs_url(game_url($g['slug'])), 'name' => $g['title']];
+}
+page_head($s['site']['seo_title'] ?: $s['site']['name'], $s['site']['meta_description'], 'home', [
+    'canonical' => base_url(),
+    'jsonld'    => [
+        [
+            '@context'    => 'https://schema.org',
+            '@type'       => 'WebSite',
+            'name'        => $s['site']['name'],
+            'url'         => abs_url(base_url()),
+            'description' => $s['site']['meta_description'],
+        ],
+        ['@context' => 'https://schema.org', '@type' => 'ItemList', 'name' => $home['grid_title'], 'itemListElement' => $listItems],
+    ],
+]);
 ?>
 <main>
 <?php if (!empty($home['hero_show'])): ?>
@@ -26,6 +42,8 @@ page_head($s['site']['name'] . ' — ' . $s['site']['tagline'], '', 'home');
       </div>
     </div>
   </section>
+<?php else: ?>
+  <h1 class="sr-only"><?= e($s['site']['seo_title'] ?: $s['site']['name']) ?></h1>
 <?php endif; ?>
 
   <section class="wrap section" id="games">
@@ -57,15 +75,15 @@ page_head($s['site']['name'] . ' — ' . $s['site']['tagline'], '', 'home');
           $thumb = thumb_url($g);
           $color = hex_color($g['color'] ?? '', '#7b61ff');
           ?>
-        <a class="game-card" href="play.php?g=<?= e(urlencode($g['slug'])) ?>"
+        <a class="game-card" href="<?= e(game_url($g['slug'])) ?>"
            data-title="<?= e(strtolower($g['title'] . ' ' . $g['description'])) ?>"
            data-cat="<?= e(strtolower(trim($g['category']))) ?>"
            style="--c:<?= e($color) ?>">
           <div class="game-thumb">
             <?php if ($thumb): ?>
-              <img src="<?= e($thumb) ?>" alt="<?= e($g['title']) ?>" loading="lazy">
+              <img src="<?= e($thumb) ?>" alt="<?= e($g['title']) ?> online game" loading="lazy" width="400" height="300">
             <?php else: ?>
-              <span class="game-emoji"><?= e($g['emoji'] ?: '🎮') ?></span>
+              <span class="game-emoji" aria-hidden="true"><?= e($g['emoji'] ?: '🎮') ?></span>
             <?php endif; ?>
             <?php if (!empty($g['featured'])): ?><span class="tag-hot">Featured</span><?php endif; ?>
             <span class="play-btn" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span>
@@ -87,42 +105,11 @@ page_head($s['site']['name'] . ' — ' . $s['site']['tagline'], '', 'home');
     <p class="empty" id="no-results" hidden>No games match your search.</p>
   </section>
 
-<?php if (!empty($home['contact_show'])): ?>
-  <section class="wrap section" id="contact">
-    <div class="panel contact">
-      <div class="contact-info">
-        <h2><?= e($home['contact_title']) ?></h2>
-        <div class="prose"><?= rich($home['contact_text']) ?></div>
-        <ul class="contact-list">
-          <?php if ($home['contact_email']): ?><li><span>✉️</span><a href="mailto:<?= e($home['contact_email']) ?>"><?= e($home['contact_email']) ?></a></li><?php endif; ?>
-          <?php if ($home['contact_phone']): ?><li><span>📞</span><a href="tel:<?= e(preg_replace('/[^0-9+]/', '', $home['contact_phone'])) ?>"><?= e($home['contact_phone']) ?></a></li><?php endif; ?>
-          <?php if ($home['contact_address']): ?><li><span>📍</span><?= e($home['contact_address']) ?></li><?php endif; ?>
-        </ul>
-      </div>
-      <?php if (!empty($home['contact_form'])): ?>
-        <form class="contact-form" method="post" action="contact.php">
-          <?= csrf_field() ?>
-          <?php foreach (flash() as [$type, $msg]): ?>
-            <div class="notice <?= e($type) ?>"><?= e($msg) ?></div>
-          <?php endforeach; ?>
-          <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-          <div class="row2">
-            <label>Name<input name="name" required maxlength="80"></label>
-            <label>Email<input type="email" name="email" required maxlength="120"></label>
-          </div>
-          <label>Message<textarea name="message" rows="4" required maxlength="3000"></textarea></label>
-          <button class="btn btn-primary" type="submit">Send message</button>
-        </form>
-      <?php endif; ?>
-    </div>
-  </section>
-<?php endif; ?>
-
-<?php if (!empty($home['disclaimer_show'])): ?>
-  <section class="wrap section" id="disclaimer">
-    <div class="panel disclaimer">
-      <h2><?= e($home['disclaimer_title']) ?></h2>
-      <div class="prose"><?= rich($home['disclaimer_text']) ?></div>
+<?php if (!empty($home['about_show']) && trim($home['about_text']) !== ''): ?>
+  <section class="wrap section" id="about">
+    <div class="panel about">
+      <h2><?= e($home['about_title']) ?></h2>
+      <div class="prose"><?= rich(fill_vars($home['about_text'])) ?></div>
     </div>
   </section>
 <?php endif; ?>

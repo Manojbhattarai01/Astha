@@ -261,10 +261,25 @@ h1, h2, h3 { font-family: var(--display); line-height: 1.15; margin: 0 0 .5em; l
 /* ---------- play page ---------- */
 .play-head { display: flex; align-items: center; gap: 18px; margin-bottom: 8px; flex-wrap: wrap; }
 .play-head h1 { font-size: clamp(26px, 4vw, 38px); margin: 0 0 4px; }
-.back {
-  text-decoration: none; padding: 9px 14px; border-radius: 12px;
-  background: var(--card); border: 1px solid var(--line); font-weight: 600; font-size: 14px;
-}
+.crumbs { font-size: 14px; color: var(--muted); margin-bottom: 10px; }
+.crumbs a { color: var(--muted); text-decoration: none; }
+.crumbs a:hover { color: var(--primary); }
+.crumbs span { margin: 0 6px; opacity: .6; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.game-about { margin-top: 24px; }
+.game-about h2 { font-size: 26px; }
+.game-about h3 { font-size: 19px; margin-top: 1.2em; }
+.prose ul { padding-left: 20px; margin: 0 0 12px; }
+.prose li { margin-bottom: 6px; }
+.prose b, .prose strong { color: var(--text); }
+.facts { list-style: none; padding: 0; margin: 20px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.facts li { background: var(--card2); border-radius: 12px; padding: 10px 14px; font-size: 14px; color: var(--muted); }
+.facts b { display: block; color: var(--text); font-size: 12px; text-transform: uppercase; letter-spacing: .6px; }
+.side-title { font-size: 20px; }
+.page-body { max-width: 900px; }
+.page-body.contact { max-width: none; }
+.page-body h1 { font-size: clamp(28px, 4vw, 40px); }
+.about h2 { font-size: 26px; }
 .play-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; margin-top: 16px; }
 .game-frame {
   position: relative; aspect-ratio: 4 / 3; max-height: 78vh; width: 100%;
@@ -272,7 +287,24 @@ h1, h2, h3 { font-family: var(--display); line-height: 1.15; margin: 0 0 .5em; l
   border: 1px solid var(--line); box-shadow: var(--shadow);
 }
 .game-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-.game-frame:fullscreen { max-height: none; border-radius: 0; }
+.game-frame:fullscreen { max-height: none; aspect-ratio: auto; width: 100%; height: 100%; border-radius: 0; border: 0; }
+.game-frame:-webkit-full-screen { max-height: none; aspect-ratio: auto; width: 100%; height: 100%; border-radius: 0; border: 0; }
+.fs-close {
+  display: none; position: absolute; z-index: 2;
+  top: calc(10px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right));
+  width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  background: rgba(0, 0, 0, .6); color: #fff; font: 700 17px var(--font);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.game-frame:fullscreen .fs-close, .game-frame:-webkit-full-screen .fs-close, .pseudo-full .fs-close { display: block; }
+body.pseudo-full { overflow: hidden; }
+.pseudo-full .game-frame {
+  position: fixed; inset: 0; z-index: 1000; width: 100vw; height: 100vh; height: 100dvh;
+  max-height: none; aspect-ratio: auto; border-radius: 0; border: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: #0a0b16;
+}
+.pseudo-full .game-frame iframe { position: static; width: 100%; height: 100%; }
 .play-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 14px 0; flex-wrap: wrap; }
 .play-bar p { margin: 0; color: var(--muted); flex: 1; min-width: 220px; }
 .play-actions { display: flex; gap: 10px; }
@@ -327,7 +359,7 @@ h1, h2, h3 { font-family: var(--display); line-height: 1.15; margin: 0 0 .5em; l
   .game-body h3 { font-size: 17px; }
   .game-emoji { font-size: 54px; }
   .play-btn { opacity: 1; transform: none; width: 38px; height: 38px; }
-  .game-frame { aspect-ratio: 3 / 4; max-height: 80vh; }
+  .game-frame { aspect-ratio: auto; height: min(78vh, 640px); height: min(78svh, 640px); max-height: none; }
   .row2 { grid-template-columns: 1fr; }
   .hero { padding: 44px 0 36px; }
   .ad-banner, .ad-banner.ad-empty { min-height: 60px; height: auto; }

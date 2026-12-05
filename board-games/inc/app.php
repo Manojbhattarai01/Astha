@@ -57,8 +57,11 @@ function default_settings(): array
     return [
         'site' => [
             'name'             => 'Board Games',
+            'seo_title'        => 'Board Games — Play Free Online Board Games',
             'tagline'          => 'Classic board games, free to play in your browser',
-            'meta_description' => 'Play free online board games: Tic Tac Toe, Four in a Row, Reversi, Memory Match and more. No download needed.',
+            'meta_description' => 'Play free online board games in your browser: Tic Tac Toe, Four in a Row, Reversi, Snakes & Ladders, Memory Match and more. No download, works on mobile.',
+            'url'              => '',
+            'pretty_urls'      => 'auto',
             'logo'             => '',
             'logo_emoji'       => '🎲',
             'primary'          => '#f6b73c',
@@ -73,37 +76,32 @@ function default_settings(): array
             'nav'          => [
                 ['label' => 'Home', 'url' => './'],
                 ['label' => 'Games', 'url' => './#games'],
-                ['label' => 'Contact', 'url' => './#contact'],
-                ['label' => 'Disclaimer', 'url' => './#disclaimer'],
+                ['label' => 'About', 'url' => './about-us'],
+                ['label' => 'Contact', 'url' => './contact'],
             ],
         ],
         'home' => [
-            'hero_show'        => true,
-            'hero_badge'       => 'Free • No download • Mobile friendly',
-            'hero_title'       => 'Pick a board. Make your move.',
-            'hero_subtitle'    => 'A hand-picked collection of classic board and puzzle games. Choose any game from the grid and start playing instantly.',
-            'hero_button'      => 'Browse games',
-            'grid_title'       => 'All games',
-            'show_categories'  => true,
-            'contact_show'     => true,
-            'contact_title'    => 'Contact us',
-            'contact_text'     => 'Have a question, found a bug, or want your game featured here? Send us a message and we will get back to you.',
-            'contact_email'    => 'contact@example.com',
-            'contact_phone'    => '',
-            'contact_address'  => 'Kathmandu, Nepal',
-            'contact_form'     => true,
-            'disclaimer_show'  => true,
-            'disclaimer_title' => 'Disclaimer',
-            'disclaimer_text'  => "All games on this website are provided for entertainment purposes only. Games are free to play and do not involve real money or gambling.\n\nSome games may be developed by third parties; all trademarks and copyrights belong to their respective owners. This website displays advertisements to keep the games free. We are not responsible for the content of external websites linked through ads.\n\nIf you believe any content here infringes your rights, please contact us and we will remove it promptly.",
+            'hero_show'       => true,
+            'hero_badge'      => 'Free • No download • Mobile friendly',
+            'hero_title'      => 'Pick a board. Make your move.',
+            'hero_subtitle'   => 'A hand-picked collection of classic board and puzzle games. Choose any game from the grid and start playing instantly.',
+            'hero_button'     => 'Browse games',
+            'grid_title'      => 'All games',
+            'show_categories' => true,
+            'about_show'      => true,
+            'about_title'     => 'Free online board games for everyone',
+            'about_text'      => "Board Games is a free collection of classic board and puzzle games you can play right in your web browser. There is nothing to download or install, and every game works on phones, tablets and computers.\n\nChallenge the computer at Tic Tac Toe, Four in a Row and Reversi, play Snakes & Ladders with a friend on the same device, or train your brain with Memory Match and the Sliding Puzzle. New games are added regularly.",
+            // used on the Contact page
+            'contact_email'   => 'contact@example.com',
+            'contact_phone'   => '',
+            'contact_address' => 'Kathmandu, Nepal',
+            'contact_form'    => true,
         ],
         'footer' => [
             'about'     => 'Free online board games for everyone. Play on desktop, tablet or phone.',
             'copyright' => '© {year} Board Games. All rights reserved.',
             'developer' => 'Developed by Manoj & Astha',
-            'links'     => [
-                ['label' => 'Contact', 'url' => './#contact'],
-                ['label' => 'Disclaimer', 'url' => './#disclaimer'],
-            ],
+            'links'     => [],
         ],
         'ads' => [
             'header'            => '',
@@ -140,33 +138,53 @@ function settings(): array
     return $cache;
 }
 
+/* --------------------------------------------------------------- games */
+
+/** SEO text ("how to play") for the built-in games. */
+function builtin_game_content(string $slug): string
+{
+    $c = [
+        'tic-tac-toe' => "<h2>How to play Tic Tac Toe</h2><p>Tic Tac Toe (also called Noughts and Crosses or X and O) is played on a 3×3 grid. You are X and the computer is O. Take turns placing your mark in an empty square. The first player to get three marks in a row — across, down or diagonally — wins. If all nine squares are filled with no line of three, the game is a draw.</p><h3>Game modes</h3><ul><li><b>Easy</b> — the computer sometimes makes mistakes, great for kids and beginners.</li><li><b>Hard</b> — the computer plays perfectly. Can you force a draw?</li><li><b>2 Players</b> — play against a friend on the same phone or computer.</li></ul><h3>Tips to win</h3><p>Start in the centre or a corner, always block your opponent's two-in-a-row, and try to create a “fork”: a move that makes two winning threats at once.</p>",
+        'four-in-a-row' => "<h2>How to play Four in a Row</h2><p>Four in a Row is a classic connect-four style strategy game on a 7-column, 6-row board. You play red and the computer plays yellow. Tap a column to drop your disc; it falls to the lowest empty space. The first player to line up four discs in a row — horizontally, vertically or diagonally — wins.</p><h3>Strategy tips</h3><ul><li>Control the centre column: it is part of the most possible lines.</li><li>Watch for diagonal threats, they are the easiest to miss.</li><li>Try to build two threats at once so your opponent can only block one.</li></ul><p>Play against the computer or switch to <b>2 Players</b> mode to challenge a friend on the same device.</p>",
+        'reversi' => "<h2>How to play Reversi</h2><p>Reversi is a two-player strategy board game played on an 8×8 board. You play black and the computer plays white. Place a disc so that it traps one or more of your opponent's discs in a straight line (across, down or diagonal) between your new disc and another of your discs. All trapped discs flip to your colour.</p><p>If you have no legal move you must pass. The game ends when neither player can move, and the player with the most discs wins.</p><h3>Tips to win</h3><ul><li>Corners can never be flipped — grab them whenever you can.</li><li>Avoid the squares next to corners early in the game.</li><li>Having fewer discs in the middle game often means more moves later.</li></ul><p>Turn on <b>Hints</b> to see every legal move as a small dot.</p>",
+        'memory-match' => "<h2>How to play Memory Match</h2><p>Memory Match is a card matching game that trains your concentration and short-term memory. All cards start face down. Flip two cards per turn: if they show the same picture they stay open, otherwise they turn back over. Remember where each picture is and find every pair.</p><p>Try to finish in as few moves and as little time as possible. Choose <b>Easy 4×4</b> (8 pairs) or <b>Hard 6×6</b> (18 pairs). Your best score is saved on your device.</p><p>Memory games are great for kids and adults alike — a quick brain workout you can play anywhere, on mobile or desktop.</p>",
+        'snakes-and-ladders' => "<h2>How to play Snakes &amp; Ladders</h2><p>Snakes and Ladders is a classic dice board game for all ages. Both players start off the board. Roll the dice and move your token forward by that number of squares. Land at the bottom of a ladder and you climb straight up; land on a snake's head and you slide down to its tail.</p><p>The first player to reach square 100 wins — but you need the exact number to land on 100.</p><p>Play against the computer, or choose <b>2 Players</b> to play with a friend or family member on the same phone, tablet or computer.</p>",
+        'sliding-puzzle' => "<h2>How to play the Sliding Puzzle</h2><p>The Sliding Puzzle (also known as the 15 Puzzle) is a classic logic puzzle. Numbered tiles are mixed up on a grid with one empty space. Tap or click a tile next to the gap to slide it. Put all the tiles back in order — 1, 2, 3 … — with the gap in the bottom-right corner.</p><p>Choose 3×3 for a quick game, 4×4 for the classic 15 Puzzle, or 5×5 for a real challenge. On a computer you can also use the arrow keys.</p><h3>Tip</h3><p>Solve the puzzle row by row: finish the top row first, then the next, and solve the last two rows together.</p>",
+    ];
+    return $c[$slug] ?? '';
+}
+
 function default_games(): array
 {
     $list = [
-        ['tic-tac-toe', 'Tic Tac Toe', 'Strategy', '❌', '#ff6b6b', 'Get three in a row before the computer does. Easy and unbeatable modes.'],
-        ['four-in-a-row', 'Four in a Row', 'Strategy', '🔴', '#4dabf7', 'Drop discs and line up four — across, down or diagonal.'],
-        ['reversi', 'Reversi', 'Strategy', '⚫', '#51cf66', 'Outflank and flip your opponent\'s discs to own the board.'],
-        ['memory-match', 'Memory Match', 'Puzzle', '🃏', '#cc5de8', 'Flip the cards and find every matching pair in as few moves as you can.'],
-        ['snakes-and-ladders', 'Snakes & Ladders', 'Dice', '🎲', '#fcc419', 'Roll the dice, climb the ladders and dodge the snakes to reach 100.'],
-        ['sliding-puzzle', 'Sliding Puzzle', 'Puzzle', '🧩', '#20c997', 'Slide the tiles back into order from 1 to 15.'],
+        ['tic-tac-toe', 'Tic Tac Toe', 'Strategy', '❌', '#ff6b6b', 'Get three in a row before the computer does. Easy and unbeatable modes.', 'Tic Tac Toe — Play Free Online vs Computer or 2 Players', 'Play Tic Tac Toe (X and O) online for free. Beat the computer on easy or hard, or play with a friend. No download, works on mobile.'],
+        ['four-in-a-row', 'Four in a Row', 'Strategy', '🔴', '#4dabf7', 'Drop discs and line up four — across, down or diagonal.', 'Four in a Row — Free Online Connect 4 Game', 'Play Four in a Row online for free against the computer or a friend. Drop your discs and connect four to win. No download needed.'],
+        ['reversi', 'Reversi', 'Strategy', '⚫', '#51cf66', 'Outflank and flip your opponent\'s discs to own the board.', 'Reversi — Play Free Online Against the Computer', 'Play Reversi online for free. Flip your opponent\'s discs, grab the corners and win the board. Works on phone, tablet and computer.'],
+        ['memory-match', 'Memory Match', 'Puzzle', '🃏', '#cc5de8', 'Flip the cards and find every matching pair in as few moves as you can.', 'Memory Match — Free Online Card Matching Game', 'Play Memory Match online for free. Flip the cards, find all the pairs and train your brain. Easy 4×4 and hard 6×6 modes.'],
+        ['snakes-and-ladders', 'Snakes & Ladders', 'Dice', '🎲', '#fcc419', 'Roll the dice, climb the ladders and dodge the snakes to reach 100.', 'Snakes and Ladders — Play Free Online Dice Game', 'Play Snakes and Ladders online for free against the computer or with a friend. Roll the dice, climb ladders, avoid snakes and reach 100.'],
+        ['sliding-puzzle', 'Sliding Puzzle', 'Puzzle', '🧩', '#20c997', 'Slide the tiles back into order from 1 to 15.', 'Sliding Puzzle (15 Puzzle) — Play Free Online', 'Play the classic Sliding Puzzle / 15 Puzzle online for free. 3×3, 4×4 and 5×5 boards. Works on mobile and desktop.'],
     ];
     $games = [];
-    foreach ($list as $i => [$slug, $title, $cat, $emoji, $color, $desc]) {
+    foreach ($list as $i => [$slug, $title, $cat, $emoji, $color, $desc, $seoTitle, $seoDesc]) {
         $games[] = [
-            'id'          => $slug,
-            'slug'        => $slug,
-            'title'       => $title,
-            'category'    => $cat,
-            'description' => $desc,
-            'emoji'       => $emoji,
-            'color'       => $color,
-            'thumb'       => '',
-            'entry'       => 'index.html',
-            'enabled'     => true,
-            'featured'    => $i < 2,
-            'order'       => ($i + 1) * 10,
-            'plays'       => 0,
-            'created'     => date('c'),
+            'id'              => $slug,
+            'slug'            => $slug,
+            'title'           => $title,
+            'category'        => $cat,
+            'description'     => $desc,
+            'seo_title'       => $seoTitle,
+            'seo_description' => $seoDesc,
+            'content'         => builtin_game_content($slug),
+            'emoji'           => $emoji,
+            'color'           => $color,
+            'thumb'           => '',
+            'entry'           => 'index.html',
+            'enabled'         => true,
+            'featured'        => $i < 2,
+            'order'           => ($i + 1) * 10,
+            'plays'           => 0,
+            'created'         => date('c'),
+            'updated'         => date('c'),
         ];
     }
     return $games;
@@ -177,6 +195,23 @@ function games_all(): array
     $games = store_load('games', null);
     if ($games === null) {
         $games = default_games();
+        store_save('games', $games);
+    }
+    // Upgrade games saved by an older version: add the SEO fields.
+    $changed = false;
+    $defaults = array_column(default_games(), null, 'slug');
+    foreach ($games as &$g) {
+        if (!array_key_exists('content', $g)) {
+            $d = $defaults[$g['slug']] ?? null;
+            $g['content'] = $d['content'] ?? '';
+            $g['seo_title'] = $d['seo_title'] ?? '';
+            $g['seo_description'] = $d['seo_description'] ?? '';
+            $g['updated'] = $g['updated'] ?? ($g['created'] ?? date('c'));
+            $changed = true;
+        }
+    }
+    unset($g);
+    if ($changed) {
         store_save('games', $games);
     }
     usort($games, fn($a, $b) => ($a['order'] <=> $b['order']) ?: strcmp($a['title'], $b['title']));
@@ -198,6 +233,63 @@ function game_find(string $slug): ?array
     return null;
 }
 
+/* --------------------------------------------------------------- pages */
+
+function default_pages(): array
+{
+    // Carry over text from older versions where contact/disclaimer lived on the homepage.
+    $old = store_load('settings', [])['home'] ?? [];
+    $contactIntro = $old['contact_text'] ?? 'Have a question, found a bug, or want your game featured here? Send us a message using the form below and we will get back to you as soon as possible.';
+    $disclaimer = $old['disclaimer_text'] ?? "All games on {site} are provided for entertainment purposes only. The games are free to play and do not involve real money or gambling.\n\nSome games may be developed by third parties; all trademarks and copyrights belong to their respective owners. This website displays advertisements to keep the games free. We are not responsible for the content of external websites linked through ads.\n\nIf you believe any content here infringes your rights, please contact us and we will remove it promptly.";
+
+    $p = fn($slug, $title, $desc, $content, $type = 'text') => [
+        'slug' => $slug, 'title' => $title, 'description' => $desc, 'content' => $content,
+        'type' => $type, 'footer' => true, 'enabled' => true, 'updated' => date('c'),
+    ];
+    return [
+        $p('about-us', 'About Us', 'Learn about {site}, a free collection of online board games you can play in your browser.',
+            "{site} is a free website where you can play classic board and puzzle games directly in your web browser — no downloads, no sign-ups.\n\nOur goal is simple: bring the board games everyone loves to every phone, tablet and computer, with clean design and fair computer opponents.\n\n{site} is developed by Manoj & Astha. We add new games regularly. If you have an idea for a game, we would love to hear it on our contact page."),
+        $p('contact', 'Contact Us', 'Get in touch with the {site} team. Questions, bug reports and game suggestions are welcome.', $contactIntro, 'contact'),
+        $p('privacy-policy', 'Privacy Policy', 'Read the privacy policy of {site}: what data we collect, how cookies and advertising work, and your choices.',
+            "Last updated: {date}\n\nThis Privacy Policy explains how {site} (“we”, “us”) handles information when you use our website.\n\n<b>Information we collect.</b> We do not require you to create an account. If you send us a message through the contact form, we store your name, email address and message so we can reply. Like most websites, our server may log basic technical information such as your IP address, browser type and the pages you visit.\n\n<b>Cookies.</b> We use cookies to keep the website working (for example, game counters and form security). Some games save your best score in your browser's local storage.\n\n<b>Advertising.</b> We use Google AdSense to show ads. Google and its partners use cookies to serve ads based on your previous visits to this and other websites. Google's use of advertising cookies enables it and its partners to serve ads to you based on your visits to our site and/or other sites on the Internet. You can opt out of personalised advertising by visiting Google Ads Settings (https://www.google.com/settings/ads). You can learn more at https://policies.google.com/technologies/ads.\n\n<b>Children.</b> Our games are suitable for all ages, but we do not knowingly collect personal information from children under 13.\n\n<b>Your choices.</b> You can block or delete cookies in your browser settings. To ask us to delete a message you sent, contact us.\n\n<b>Contact.</b> If you have questions about this policy, please use our contact page or email {email}."),
+        $p('terms-and-conditions', 'Terms and Conditions', 'The terms and conditions for using {site} and its free online games.',
+            "Last updated: {date}\n\nBy using {site} you agree to these Terms and Conditions. If you do not agree, please do not use the website.\n\n<b>Use of the website.</b> All games are free to play for personal, non-commercial entertainment. You agree not to misuse the website, attempt to break its security, or copy its content for commercial use without permission.\n\n<b>Intellectual property.</b> The website design, text and original games belong to {site}. Third-party games and trademarks belong to their respective owners.\n\n<b>No warranty.</b> The website and games are provided “as is”. We do our best to keep everything working but do not guarantee that the website will always be available or error-free.\n\n<b>Limitation of liability.</b> {site} is not liable for any loss or damage arising from the use of this website.\n\n<b>Advertising and external links.</b> The website shows advertisements and may link to other websites. We are not responsible for their content or practices.\n\n<b>Changes.</b> We may update these terms at any time. The latest version is always on this page.\n\n<b>Contact.</b> Questions about these terms? Contact us at {email}."),
+        $p('disclaimer', 'Disclaimer', 'Disclaimer for {site}: games are for entertainment only and involve no real money.', $disclaimer),
+    ];
+}
+
+function pages_all(): array
+{
+    $pages = store_load('pages', null);
+    if ($pages === null) {
+        $pages = default_pages();
+        store_save('pages', $pages);
+    }
+    return $pages;
+}
+
+function page_find(string $slug): ?array
+{
+    foreach (pages_all() as $p) {
+        if ($p['slug'] === $slug) {
+            return $p;
+        }
+    }
+    return null;
+}
+
+/** Fill {site}, {email}, {year}, {date} placeholders in page text. */
+function fill_vars(string $s): string
+{
+    $set = settings();
+    return strtr($s, [
+        '{site}'  => $set['site']['name'],
+        '{email}' => $set['home']['contact_email'],
+        '{year}'  => date('Y'),
+        '{date}'  => date('j F Y'),
+    ]);
+}
+
 function admin_account(): array
 {
     $acc = store_load('admin', []);
@@ -206,6 +298,75 @@ function admin_account(): array
         store_save('admin', $acc);
     }
     return $acc;
+}
+
+/* ---------------------------------------------------------------- URLs */
+
+/** Clean URLs (/game/tic-tac-toe) work when the .htaccess rewrite rules are active. */
+function pretty_urls(): bool
+{
+    $mode = settings()['site']['pretty_urls'];
+    if ($mode === 'on') {
+        return true;
+    }
+    if ($mode === 'off') {
+        return false;
+    }
+    foreach (['BG_PRETTY', 'REDIRECT_BG_PRETTY', 'REDIRECT_REDIRECT_BG_PRETTY'] as $k) {
+        if (!empty($_SERVER[$k]) || getenv($k)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function site_origin(): string
+{
+    $url = rtrim(trim(settings()['site']['url']), '/');
+    if (preg_match('#^https?://[^/]+#', $url, $m)) {
+        return $m[0];
+    }
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+        || (($_SERVER['SERVER_PORT'] ?? '') == 443);
+    $host = preg_replace('/[^a-z0-9.:\-\[\]]/i', '', $_SERVER['HTTP_HOST'] ?? 'localhost');
+    return ($https ? 'https' : 'http') . '://' . $host;
+}
+
+function abs_url(string $path): string
+{
+    return preg_match('#^https?://#', $path) ? $path : site_origin() . $path;
+}
+
+function game_url(string $slug): string
+{
+    return pretty_urls() ? base_url() . 'game/' . rawurlencode($slug) : base_url() . 'play.php?g=' . rawurlencode($slug);
+}
+
+function page_url(string $slug): string
+{
+    return pretty_urls() ? base_url() . rawurlencode($slug) : base_url() . 'page.php?p=' . rawurlencode($slug);
+}
+
+/** Turn a menu link typed in the admin into a working URL. */
+function link_url(string $u): string
+{
+    $u = trim($u);
+    $legacy = ['./#contact' => 'contact', '#contact' => 'contact', './#disclaimer' => 'disclaimer', '#disclaimer' => 'disclaimer'];
+    if (isset($legacy[$u])) {
+        return page_url($legacy[$u]);
+    }
+    if (str_starts_with($u, './')) {
+        $rest = substr($u, 2);
+        if (preg_match('/^[a-z0-9-]+$/', $rest) && page_find($rest)) {
+            return page_url($rest);
+        }
+        return base_url() . $rest;
+    }
+    if (str_starts_with($u, '#')) {
+        return base_url() . $u;
+    }
+    return $u;
 }
 
 /* ------------------------------------------------------------------ helpers */
@@ -218,11 +379,18 @@ function e($s): string
 /** Admin-written text: plain text gets paragraphs/line breaks, HTML is kept as-is. */
 function rich(string $s): string
 {
-    if ($s === strip_tags($s)) {
+    // Paragraphs are made from blank lines unless the text already uses block HTML.
+    if (!preg_match('/<(p|div|h[1-6]|ul|ol|table|section|br)\b/i', $s)) {
         $paras = preg_split('/\n\s*\n/', trim($s));
-        return implode('', array_map(fn($p) => '<p>' . nl2br(e($p)) . '</p>', $paras));
+        return implode('', array_map(fn($p) => '<p>' . nl2br($p === strip_tags($p) ? e($p) : $p) . '</p>', $paras));
     }
     return $s;
+}
+
+function plain(string $s, int $len = 160): string
+{
+    $t = trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($s), ENT_QUOTES, 'UTF-8')));
+    return mb_strlen($t) > $len ? rtrim(mb_substr($t, 0, $len - 1)) . '…' : $t;
 }
 
 function slugify(string $s): string
@@ -288,9 +456,9 @@ function flash(?string $msg = null, string $type = 'ok')
     return $out;
 }
 
-function redirect(string $url): void
+function redirect(string $url, int $code = 302): void
 {
-    header('Location: ' . $url);
+    header('Location: ' . $url, true, $code);
     exit;
 }
 
@@ -303,6 +471,33 @@ function thumb_url(array $g): string
         return $g['thumb'];
     }
     return base_url() . ltrim($g['thumb'], '/');
+}
+
+/** Picture for Google / social sharing: card picture, else the game's cover.png, else the logo. */
+function share_image(?array $g = null): string
+{
+    if ($g) {
+        if ($t = thumb_url($g)) {
+            return abs_url($t);
+        }
+        foreach (['cover.jpg', 'cover.png', 'thumbnail.png', 'thumbnail.jpg'] as $f) {
+            if (is_file(GAMES_DIR . '/' . $g['slug'] . '/' . $f)) {
+                return abs_url(base_url() . 'games/' . rawurlencode($g['slug']) . '/' . $f);
+            }
+        }
+    }
+    $logo = settings()['site']['logo'];
+    if ($logo) {
+        return abs_url(base_url() . ltrim($logo, '/'));
+    }
+    if ($g === null) {
+        foreach (games_all() as $first) {
+            if (!empty($first['enabled']) && ($img = share_image($first))) {
+                return $img;
+            }
+        }
+    }
+    return '';
 }
 
 /* --------------------------------------------------------------- ad blocks */
@@ -322,29 +517,53 @@ function ad_block(string $slot, string $class = ''): string
 
 /* ---------------------------------------------------------------- layout */
 
-function page_head(string $title, string $description = '', string $bodyClass = ''): void
+/**
+ * $seo: canonical (path or URL), image, type (website|article), jsonld (list of arrays), noindex (bool)
+ */
+function page_head(string $title, string $description = '', string $bodyClass = '', array $seo = []): void
 {
     $s = settings();
     $site = $s['site'];
     $primary = hex_color($site['primary'], '#f6b73c');
     $accent = hex_color($site['accent'], '#7b61ff');
     $theme = $site['theme'] === 'light' ? 'light' : 'dark';
-    $description = $description ?: $site['meta_description'];
+    $description = plain($description ?: $site['meta_description'], 300);
+    $canonical = isset($seo['canonical']) ? abs_url($seo['canonical']) : '';
+    $image = $seo['image'] ?? share_image();
     ?>
 <!DOCTYPE html>
 <html lang="en" data-theme="<?= $theme ?>">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title><?= e($title) ?></title>
 <meta name="description" content="<?= e($description) ?>">
+<?php if (!empty($seo['noindex'])): ?><meta name="robots" content="noindex, follow">
+<?php else: ?><meta name="robots" content="index, follow, max-image-preview:large">
+<?php endif; ?>
+<?php if ($canonical): ?><link rel="canonical" href="<?= e($canonical) ?>">
+<meta property="og:url" content="<?= e($canonical) ?>">
+<?php endif; ?>
+<meta property="og:site_name" content="<?= e($site['name']) ?>">
+<meta property="og:type" content="<?= e($seo['type'] ?? 'website') ?>">
 <meta property="og:title" content="<?= e($title) ?>">
 <meta property="og:description" content="<?= e($description) ?>">
+<?php if ($image): ?><meta property="og:image" content="<?= e($image) ?>">
+<meta name="twitter:image" content="<?= e($image) ?>">
+<?php endif; ?>
+<meta name="twitter:card" content="<?= $image ? 'summary_large_image' : 'summary' ?>">
+<meta name="twitter:title" content="<?= e($title) ?>">
+<meta name="twitter:description" content="<?= e($description) ?>">
+<meta name="theme-color" content="<?= $theme === 'light' ? '#f6f4ef' : '#0e1020' ?>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'><?= rawurlencode($site['logo_emoji'] ?: '🎲') ?></text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="<?= e(asset('assets/style.css')) ?>">
 <style>:root{--primary:<?= $primary ?>;--accent:<?= $accent ?>}</style>
+<?php foreach ($seo['jsonld'] ?? [] as $ld): ?>
+<script type="application/ld+json"><?= json_encode($ld, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?></script>
+<?php endforeach; ?>
 <?= $site['head_code'] /* AdSense auto-ads / verification code, entered by the admin */ ?>
 </head>
 <body class="<?= e($bodyClass) ?>">
@@ -357,11 +576,11 @@ function page_head(string $title, string $description = '', string $bodyClass = 
 <?php endif; ?>
 <header class="site-header">
   <div class="wrap header-row">
-    <a class="brand" href="<?= e(base_url()) ?>">
+    <a class="brand" href="<?= e(base_url()) ?>" aria-label="<?= e($site['name']) ?> home">
       <?php if ($logo): ?>
-        <img src="<?= e($logo) ?>" alt="" class="brand-logo">
+        <img src="<?= e($logo) ?>" alt="<?= e($site['name']) ?>" class="brand-logo">
       <?php else: ?>
-        <span class="brand-mark"><?= e($site['logo_emoji']) ?></span>
+        <span class="brand-mark" aria-hidden="true"><?= e($site['logo_emoji']) ?></span>
       <?php endif; ?>
       <span class="brand-text">
         <span class="brand-title"><?= e($h['title']) ?></span>
@@ -369,9 +588,9 @@ function page_head(string $title, string $description = '', string $bodyClass = 
       </span>
     </a>
     <button class="nav-toggle" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')"><span></span><span></span><span></span></button>
-    <nav class="main-nav">
-      <?php foreach ($h['nav'] as $n): ?>
-        <a href="<?= e($n['url']) ?>"><?= e($n['label']) ?></a>
+    <nav class="main-nav" aria-label="Main">
+      <?php foreach ($h['nav'] as $n): if (in_array(trim($n['url']), ['./#disclaimer', '#disclaimer'], true)) { continue; } // legacy: now a footer page ?>
+        <a href="<?= e(link_url($n['url'])) ?>"><?= e($n['label']) ?></a>
       <?php endforeach; ?>
     </nav>
   </div>
@@ -385,16 +604,29 @@ function page_foot(): void
     $s = settings();
     $f = $s['footer'];
     $copy = str_replace('{year}', date('Y'), $f['copyright']);
+    $links = [];
+    foreach (pages_all() as $p) {
+        if (!empty($p['enabled']) && !empty($p['footer'])) {
+            $links[] = ['label' => $p['title'], 'url' => page_url($p['slug'])];
+        }
+    }
+    foreach ($f['links'] as $l) {
+        // links to the old homepage sections are now pages (already listed above)
+        if (in_array(trim($l['url']), ['./#contact', '#contact', './#disclaimer', '#disclaimer'], true)) {
+            continue;
+        }
+        $links[] = ['label' => $l['label'], 'url' => link_url($l['url'])];
+    }
     ?>
 <footer class="site-footer">
   <div class="wrap"><?= ad_block('footer', 'ad-banner') ?></div>
   <div class="wrap footer-grid">
     <div>
-      <div class="footer-brand"><span class="brand-mark sm"><?= e($s['site']['logo_emoji']) ?></span> <?= e($s['header']['title']) ?></div>
+      <div class="footer-brand"><span class="brand-mark sm" aria-hidden="true"><?= e($s['site']['logo_emoji']) ?></span> <?= e($s['header']['title']) ?></div>
       <?php if ($f['about']): ?><p class="muted"><?= e($f['about']) ?></p><?php endif; ?>
     </div>
-    <nav class="footer-links">
-      <?php foreach ($f['links'] as $l): ?>
+    <nav class="footer-links" aria-label="Footer">
+      <?php foreach ($links as $l): ?>
         <a href="<?= e($l['url']) ?>"><?= e($l['label']) ?></a>
       <?php endforeach; ?>
     </nav>

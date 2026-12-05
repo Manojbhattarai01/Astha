@@ -29,11 +29,28 @@ To try it on your own computer: `cd board-games && php -S localhost:8000`, then 
 | Ads | Paste AdSense code into each block: header, footer, in-grid (every N games), game page top/side/bottom. Edit `ads.txt` |
 | Site & Branding | Site name, tagline, logo, colours, dark/light theme, `<head>` code (AdSense auto-ads / verification) |
 | Header | Header title, menu links, announcement bar, search box |
-| Homepage | Hero banner text and button, grid title, category filter |
-| Contact & Disclaimer | Contact text, email, phone, address, contact form, disclaimer text |
-| Footer | About text, copyright line, developer credit, footer links |
+| Homepage | Hero banner text and button, grid title, category filter, intro text block |
+| Pages | About Us, Contact Us, Privacy Policy, Terms and Conditions, Disclaimer (all editable, linked in the footer) and any new page you add |
+| Contact details | Email, phone, address and contact form shown on the Contact page |
+| Google / SEO | Step-by-step Google Search Console setup, sitemap link and an SEO checklist |
+| Footer | About text, copyright line, developer credit, extra footer links |
 | Messages | Messages sent from the contact form |
 | Login & Password | Change username and password |
+
+## SEO (Google)
+- Every game has its own clean address, e.g. `yourdomain.com/game/tic-tac-toe`, with its own Google title,
+  description, "How to play" text, share picture and structured data (schema.org `VideoGame`).
+- Pages have clean addresses too: `/contact`, `/privacy-policy`, `/terms-and-conditions`, `/disclaimer`, `/about-us`.
+- `yourdomain.com/sitemap.xml` lists every game and page and updates itself. `robots.txt` is generated too.
+- Old links (`play.php?g=…`) redirect permanently to the clean address.
+- Clean addresses need the `.htaccess` file (Apache or LiteSpeed hosting, which is most shared hosting).
+  If your host doesn't support it, set **Site & Branding → Clean game links** to *Off*.
+- See the **Google / SEO** tab in the admin panel for how to submit your site to Google Search Console.
+
+## Fullscreen
+The Fullscreen button uses real fullscreen where the browser allows it (Android, computers, iPad).
+iPhone Safari doesn't allow web pages to go fullscreen, so there the game fills the whole screen instead;
+tap ✕ or the back button to leave.
 
 ## Game zip format
 Zip a folder that contains an `index.html` (any HTML5/JavaScript game):
@@ -52,10 +69,16 @@ raise `upload_max_filesize` and `post_max_size` in the hosting control panel.
 
 ## Built-in games
 Tic Tac Toe, Four in a Row, Reversi, Memory Match, Snakes & Ladders, Sliding Puzzle. They are in `games/`
-and can be edited or deleted from the admin panel like any uploaded game.
+and can be edited or deleted from the admin panel like any uploaded game. Each comes with "How to play" text
+and a share picture (`cover.jpg`).
+
+## Updating an existing site
+Upload the new files over the old ones. The `data/` folder is not in the zip, so your settings, games, password
+and messages are kept. Your old contact and disclaimer text moves onto the new Contact and Disclaimer pages automatically.
 
 ## Files
-- `index.php` homepage · `play.php` game page · `contact.php` contact form handler
+- `index.php` homepage · `play.php` game page · `page.php` info pages · `contact.php` contact form handler
+- `sitemap.php`, `robots.php` (served as `/sitemap.xml` and `/robots.txt`)
 - `inc/app.php` settings, storage, header/footer layout
 - `admin/` admin panel · `assets/` CSS and JS
 - `data/` settings, games list, admin login, messages (created automatically, blocked from the web)

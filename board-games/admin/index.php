@@ -6,9 +6,12 @@ require_login();
 // Each settings tab: [section.key, label, type, help]
 $SCHEMA = [
     'site' => [
-        ['site.name', 'Website name', 'text', 'Used in the browser tab title.'],
+        ['site.name', 'Website name', 'text', 'Used in page titles, e.g. “Tic Tac Toe — Play Free Online | <b>Board Games</b>”.'],
+        ['site.seo_title', 'Homepage title for Google', 'text', 'The blue headline Google shows for your homepage. Keep it under 60 characters.'],
         ['site.tagline', 'Tagline', 'text', 'Small line under the header title.'],
-        ['site.meta_description', 'SEO description', 'textarea', 'Shown by Google under your site name.'],
+        ['site.meta_description', 'Homepage description for Google', 'textarea', 'The text Google shows under your homepage title. 120–160 characters works best.'],
+        ['site.url', 'Website address', 'text', 'Optional, e.g. <code>https://boardgamess.com</code>. Used in the sitemap and Google links. Leave empty to detect it automatically.'],
+        ['site.pretty_urls', 'Clean game links', 'select:auto=Automatic (recommended),on=Always on,off=Off', 'Clean links look like <code>/game/tic-tac-toe</code> instead of <code>/play.php?g=tic-tac-toe</code>. They need the included <code>.htaccess</code> file (Apache / LiteSpeed hosting).'],
         ['site.logo_emoji', 'Logo emoji', 'text', 'Used when no logo image is uploaded.'],
         ['site.logo', 'Logo image', 'image', 'Optional. PNG/JPG/WEBP, about 200×200 or a wide logo.'],
         ['site.primary', 'Primary colour', 'color', 'Buttons and highlights.'],
@@ -20,7 +23,7 @@ $SCHEMA = [
         ['header.title', 'Header title', 'text', 'The big title in the header.'],
         ['header.announcement', 'Announcement bar', 'textarea', 'Optional coloured strip above the header. Leave empty to hide. HTML allowed.'],
         ['header.show_search', 'Show game search box', 'bool', ''],
-        ['header.nav', 'Menu links', 'links', 'One link per line: <code>Label | URL</code>. Use <code>./#games</code>, <code>./#contact</code>, <code>./#disclaimer</code> for page sections.'],
+        ['header.nav', 'Menu links', 'links', 'One link per line: <code>Label | URL</code>. Use <code>./</code> for home, <code>./#games</code> for the game grid, and <code>./contact</code>, <code>./about-us</code> etc. for your <a href="?tab=pages">pages</a>.'],
     ],
     'home' => [
         ['home.hero_show', 'Show the hero banner', 'bool', ''],
@@ -30,24 +33,21 @@ $SCHEMA = [
         ['home.hero_button', 'Hero button label', 'text', 'Leave empty to hide the button.'],
         ['home.grid_title', 'Game grid title', 'text', ''],
         ['home.show_categories', 'Show category filter buttons', 'bool', 'Built from the categories of your games.'],
+        ['home.about_show', 'Show the text block below the games', 'bool', 'A short introduction helps Google understand your site.'],
+        ['home.about_title', 'Text block title', 'text', ''],
+        ['home.about_text', 'Text block', 'textarea-lg', 'Plain text (blank line = new paragraph) or HTML. Mention the games you have — people search for them by name.'],
     ],
     'contact' => [
-        ['home.contact_show', 'Show the Contact section', 'bool', ''],
-        ['home.contact_title', 'Contact title', 'text', ''],
-        ['home.contact_text', 'Contact text', 'textarea', 'Plain text or HTML.'],
-        ['home.contact_email', 'Email', 'text', ''],
+        ['home.contact_email', 'Email', 'text', 'Shown on the Contact page.'],
         ['home.contact_phone', 'Phone', 'text', ''],
         ['home.contact_address', 'Address', 'text', ''],
-        ['home.contact_form', 'Show contact form', 'bool', 'Messages arrive in the <a href="?tab=messages">Messages</a> tab.'],
-        ['home.disclaimer_show', 'Show the Disclaimer section', 'bool', ''],
-        ['home.disclaimer_title', 'Disclaimer title', 'text', ''],
-        ['home.disclaimer_text', 'Disclaimer text', 'textarea-lg', 'Plain text (blank line = new paragraph) or HTML.'],
+        ['home.contact_form', 'Show contact form on the Contact page', 'bool', 'Messages arrive in the <a href="?tab=messages">Messages</a> tab. The Contact page text is edited under <a href="?tab=pages">Pages</a>.'],
     ],
     'footer' => [
         ['footer.about', 'Footer about text', 'textarea', ''],
         ['footer.copyright', 'Copyright line', 'text', '<code>{year}</code> becomes the current year.'],
         ['footer.developer', 'Developer credit', 'text', ''],
-        ['footer.links', 'Footer links', 'links', 'One per line: <code>Label | URL</code>'],
+        ['footer.links', 'Extra footer links', 'links', 'Your <a href="?tab=pages">pages</a> (About, Contact, Privacy Policy, Terms and Conditions, Disclaimer) are linked in the footer automatically. Add any other links here, one per line: <code>Label | URL</code>'],
     ],
     'ads' => [
         ['ads.show_placeholders', 'Show “Advertisement” placeholder boxes when a slot is empty', 'bool', 'Turn this off once your ads are live.'],
@@ -154,7 +154,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     while (game_find($slug) || is_dir(GAMES_DIR . '/' . $slug)) {
                         $slug = $base . '-' . $n++;
                     }
-                    $game = ['id' => $slug, 'slug' => $slug, 'plays' => 0, 'created' => date('c'), 'thumb' => '', 'entry' => ''];
+                    $game = ['id' => $slug, 'slug' => $slug, 'plays' => 0, 'created' => date('c'), 'thumb' => '', 'entry' => '', 'content' => ''];
                 } else {
                     $game = $games[$idx];
                     $slug = $game['slug'];
@@ -163,6 +163,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $game['title'] = mb_substr($title, 0, 80);
                 $game['category'] = mb_substr(trim((string) ($_POST['category'] ?? '')), 0, 40);
                 $game['description'] = mb_substr(trim((string) ($_POST['description'] ?? '')), 0, 300);
+                $game['seo_title'] = mb_substr(trim((string) ($_POST['seo_title'] ?? '')), 0, 120);
+                $game['seo_description'] = mb_substr(trim((string) ($_POST['seo_description'] ?? '')), 0, 320);
+                $game['content'] = str_replace("\r\n", "\n", trim((string) ($_POST['content'] ?? '')));
+                $game['updated'] = date('c');
                 $game['emoji'] = mb_substr(trim((string) ($_POST['emoji'] ?? '')), 0, 8);
                 $game['color'] = hex_color((string) ($_POST['color'] ?? ''), '#7b61ff');
                 $game['order'] = (int) ($_POST['order'] ?? 100);
@@ -259,6 +263,55 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 games_save($games);
                 redirect('?tab=games');
 
+            case 'page_save':
+                $pages = pages_all();
+                $orig = (string) ($_POST['orig_slug'] ?? '');
+                $idx = null;
+                foreach ($pages as $i => $p) {
+                    if ($p['slug'] === $orig) {
+                        $idx = $i;
+                    }
+                }
+                $title = trim((string) ($_POST['title'] ?? ''));
+                if ($title === '') {
+                    throw new RuntimeException('Please give the page a title.');
+                }
+                $slug = slugify((string) ($_POST['slug'] ?? '') ?: $title);
+                $reserved = ['admin', 'assets', 'data', 'games', 'game', 'uploads', 'inc', 'index', 'play', 'page', 'contact-php', 'sitemap', 'robots'];
+                if (in_array($slug, $reserved, true)) {
+                    throw new RuntimeException('“' . $slug . '” is reserved. Please choose another web address.');
+                }
+                foreach ($pages as $i => $p) {
+                    if ($p['slug'] === $slug && $i !== $idx) {
+                        throw new RuntimeException('Another page already uses the address “' . $slug . '”.');
+                    }
+                }
+                $page = $idx !== null ? $pages[$idx] : ['type' => 'text'];
+                if (($page['type'] ?? '') === 'contact') {
+                    $slug = 'contact'; // the contact form posts back to this page
+                }
+                $page['slug'] = $slug;
+                $page['title'] = mb_substr($title, 0, 100);
+                $page['description'] = mb_substr(trim((string) ($_POST['description'] ?? '')), 0, 320);
+                $page['content'] = str_replace("\r\n", "\n", (string) ($_POST['content'] ?? ''));
+                $page['footer'] = !empty($_POST['footer']);
+                $page['enabled'] = !empty($_POST['enabled']);
+                $page['updated'] = date('c');
+                if ($idx === null) {
+                    $pages[] = $page;
+                } else {
+                    $pages[$idx] = $page;
+                }
+                store_save('pages', array_values($pages));
+                flash('Page saved.');
+                redirect('?tab=pages');
+
+            case 'page_delete':
+                $slug = (string) ($_POST['slug'] ?? '');
+                store_save('pages', array_values(array_filter(pages_all(), fn($p) => $p['slug'] !== $slug || ($p['type'] ?? '') === 'contact')));
+                flash('Page deleted.');
+                redirect('?tab=pages');
+
             case 'msg_delete':
                 $id = (string) ($_POST['id'] ?? '');
                 store_save('messages', array_values(array_filter(store_load('messages', []), fn($m) => $m['id'] !== $id)));
@@ -296,6 +349,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['game_form'] = $_POST;
             redirect('?tab=games&edit=' . urlencode((string) ($_POST['orig_slug'] ?? '')) . (($_POST['orig_slug'] ?? '') === '' ? '&new=1' : ''));
         }
+        if ($action === 'page_save') {
+            $_SESSION['page_form'] = $_POST;
+            redirect('?tab=pages&edit=' . urlencode((string) ($_POST['orig_slug'] ?? '')) . (($_POST['orig_slug'] ?? '') === '' ? '&new=1' : ''));
+        }
     }
     redirect('?tab=' . urlencode($tab));
 }
@@ -321,7 +378,9 @@ $TABS = [
     'site'      => ['🎨', 'Site & Branding'],
     'header'    => ['🔝', 'Header'],
     'home'      => ['📄', 'Homepage'],
-    'contact'   => ['✉️', 'Contact & Disclaimer'],
+    'pages'     => ['📑', 'Pages'],
+    'contact'   => ['✉️', 'Contact details'],
+    'seo'       => ['🔎', 'Google / SEO'],
     'footer'    => ['🔚', 'Footer'],
     'messages'  => ['💬', 'Messages'],
     'account'   => ['🔐', 'Login & Password'],
@@ -439,10 +498,10 @@ $siteUrl = '../';
             <?php endforeach; ?>
             <a href="?tab=games&new=1" class="blk game add">＋</a>
           </div>
-          <?php if ($s['home']['contact_show']): ?><a href="?tab=contact" class="blk">Contact</a><?php endif; ?>
-          <?php if ($s['home']['disclaimer_show']): ?><a href="?tab=contact" class="blk">Disclaimer</a><?php endif; ?>
+          <?php if ($s['home']['about_show']): ?><a href="?tab=home" class="blk">Text block — <?= e($s['home']['about_title']) ?></a><?php endif; ?>
           <a href="?tab=ads" class="blk ad <?= trim($s['ads']['footer']) ? 'on' : '' ?>">📢 Footer ad</a>
           <a href="?tab=footer" class="blk">Footer — © &amp; developer credit</a>
+          <a href="?tab=pages" class="blk">Footer links — <?= e(implode(' · ', array_map(fn($p) => $p['title'], array_filter(pages_all(), fn($p) => !empty($p['enabled']) && !empty($p['footer']))))) ?></a>
         </div>
       </section>
       <section class="card">
@@ -451,7 +510,8 @@ $siteUrl = '../';
           <li><a href="?tab=games&new=1">Upload a game</a> as a .zip with an <code>index.html</code> inside.</li>
           <li>Paste your AdSense code into the <a href="?tab=ads">ad slots</a>, and your auto-ads script into <a href="?tab=site">Site → head code</a>.</li>
           <li>Add your publisher line to <a href="?tab=ads#adstxt">ads.txt</a>.</li>
-          <li>Edit the <a href="?tab=contact">contact &amp; disclaimer</a> text.</li>
+          <li>Check your <a href="?tab=pages">pages</a> (About, Contact, Privacy Policy, Terms, Disclaimer) and <a href="?tab=contact">contact email</a>.</li>
+          <li>Submit your sitemap to Google — see <a href="?tab=seo">Google / SEO</a>.</li>
           <li><a href="?tab=account">Change your password</a> from the default.</li>
         </ol>
         <?php if (password_verify('12345', admin_account()['password'])): ?>
@@ -466,9 +526,9 @@ $siteUrl = '../';
         $editing = isset($_GET['edit']) && $_GET['edit'] !== '' ? game_find((string) $_GET['edit']) : null;
         $form = $_SESSION['game_form'] ?? null;
         unset($_SESSION['game_form']);
-        $g = $editing ?? ['slug' => '', 'title' => '', 'category' => '', 'description' => '', 'emoji' => '🎮', 'color' => '#7b61ff', 'order' => (count($games) + 1) * 10, 'enabled' => true, 'featured' => false, 'thumb' => '', 'entry' => ''];
+        $g = $editing ?? ['slug' => '', 'title' => '', 'seo_title' => '', 'seo_description' => '', 'content' => '', 'category' => '', 'description' => '', 'emoji' => '🎮', 'color' => '#7b61ff', 'order' => (count($games) + 1) * 10, 'enabled' => true, 'featured' => false, 'thumb' => '', 'entry' => ''];
         if ($form) {
-            foreach (['title', 'category', 'description', 'emoji', 'color', 'order'] as $k) {
+            foreach (['title', 'category', 'description', 'emoji', 'color', 'order', 'seo_title', 'seo_description', 'content'] as $k) {
                 $g[$k] = $form[$k] ?? $g[$k];
             }
         }
@@ -484,13 +544,13 @@ $siteUrl = '../';
           <div>
             <div class="field"><label class="lbl">Title *</label><input name="title" required maxlength="80" value="<?= e($g['title']) ?>"></div>
             <?php if (!$editing): ?>
-              <div class="field"><label class="lbl">Web address (optional)</label><input name="slug" placeholder="auto from title, e.g. chess-master" pattern="[a-zA-Z0-9- ]*"><p class="help">The game will open at <code>play.php?g=<i>this-name</i></code></p></div>
+              <div class="field"><label class="lbl">Web address (optional)</label><input name="slug" placeholder="auto from title, e.g. chess-master" pattern="[a-zA-Z0-9- ]*"><p class="help">The game will open at <code><?= e(abs_url(base_url())) ?>game/<i>this-name</i></code>. Use the words people search for, e.g. <code>chess-online</code>.</p></div>
             <?php else: ?>
-              <div class="field"><label class="lbl">Web address</label><input value="play.php?g=<?= e($g['slug']) ?>" readonly></div>
+              <div class="field"><label class="lbl">Web address</label><input value="<?= e(abs_url(game_url($g['slug']))) ?>" readonly></div>
             <?php endif; ?>
             <div class="field"><label class="lbl">Category</label><input name="category" list="cats" maxlength="40" value="<?= e($g['category']) ?>" placeholder="e.g. Strategy, Puzzle, Cards">
               <datalist id="cats"><?php foreach ($cats as $c): ?><option value="<?= e($c) ?>"><?php endforeach; ?></datalist></div>
-            <div class="field"><label class="lbl">Short description</label><textarea name="description" rows="3" maxlength="300"><?= e($g['description']) ?></textarea></div>
+            <div class="field"><label class="lbl">Short description</label><textarea name="description" rows="3" maxlength="300"><?= e($g['description']) ?></textarea><p class="help">Shown on the game card.</p></div>
             <div class="row3">
               <div class="field"><label class="lbl">Icon emoji</label><input name="emoji" maxlength="8" value="<?= e($g['emoji']) ?>"></div>
               <div class="field"><label class="lbl">Card colour</label><input type="color" name="color" value="<?= e(hex_color((string) $g['color'], '#7b61ff')) ?>"></div>
@@ -504,7 +564,7 @@ $siteUrl = '../';
               <label class="lbl">Game files (.zip) <?= $editing ? '— upload only to replace' : '*' ?></label>
               <input type="file" name="zip" accept=".zip,application/zip" <?= $editing ? '' : 'required' ?>>
               <p class="help">Zip your game folder. It must contain an <code>index.html</code> (HTML5 / JavaScript game). Images, sounds, JS and CSS files are all fine. Include <code>thumbnail.png</code> to use it as the card picture automatically. Max upload size on this server: <b><?= e(ini_get('upload_max_filesize')) ?></b>.</p>
-              <?php if ($editing): ?><p class="help">Current start page: <code><?= e($g['entry']) ?></code> · <a href="../play.php?g=<?= e(urlencode($g['slug'])) ?>" target="_blank">Open game ↗</a></p><?php endif; ?>
+              <?php if ($editing): ?><p class="help">Current start page: <code><?= e($g['entry']) ?></code> · <a href="<?= e(game_url($g['slug'])) ?>" target="_blank">Open game ↗</a></p><?php endif; ?>
             </div>
             <div class="field">
               <label class="lbl">Card picture (optional)</label>
@@ -515,6 +575,16 @@ $siteUrl = '../';
               <input name="thumb_url" placeholder="…or paste an image URL (https://…)" style="margin-top:8px">
               <p class="help">Best size 800×600. Without a picture the card shows the emoji on the colour.</p>
             </div>
+          </div>
+        </div>
+        <h3 class="sub">Google / SEO</h3>
+        <div class="cols">
+          <div>
+            <div class="field"><label class="lbl">Google title</label><input name="seo_title" maxlength="120" value="<?= e($g['seo_title'] ?? '') ?>" placeholder="e.g. Chess — Play Free Online vs Computer"><p class="help">Leave empty for “<i>Title</i> — Play Free Online”. The site name is added automatically.</p></div>
+            <div class="field"><label class="lbl">Google description</label><textarea name="seo_description" rows="3" maxlength="320" placeholder="Play … online for free. …"><?= e($g['seo_description'] ?? '') ?></textarea><p class="help">The text under the title in Google results. 120–160 characters.</p></div>
+          </div>
+          <div>
+            <div class="field"><label class="lbl">About / How to play (shown below the game)</label><textarea name="content" rows="8"><?= e($g['content'] ?? '') ?></textarea><p class="help">Explain the rules and tips in your own words — this text is what helps people find the game on Google. Plain text (blank line = new paragraph) or HTML such as <code>&lt;h2&gt;How to play&lt;/h2&gt;</code>.</p></div>
           </div>
         </div>
         <div class="actions">
@@ -549,7 +619,7 @@ $siteUrl = '../';
               <?php endforeach; ?>
             </td>
             <td class="nowrap right">
-              <a class="btn sm" href="../play.php?g=<?= e(urlencode($g['slug'])) ?>" target="_blank">Play</a>
+              <a class="btn sm" href="<?= e(game_url($g['slug'])) ?>" target="_blank">Play</a>
               <a class="btn sm" href="?tab=games&edit=<?= e(urlencode($g['slug'])) ?>">Edit</a>
               <form method="post" class="inline" onsubmit="return confirm('Delete “<?= e(addslashes($g['title'])) ?>” and all its files?')"><?= csrf_field() ?><input type="hidden" name="action" value="game_delete"><input type="hidden" name="slug" value="<?= e($g['slug']) ?>">
                 <button class="btn sm danger">Delete</button></form>
@@ -588,6 +658,97 @@ $siteUrl = '../';
       </form>
     </section>
     <?php endif; ?>
+
+<?php elseif ($tab === 'pages'):
+    $pages = pages_all();
+    if (isset($_GET['new']) || isset($_GET['edit'])) {
+        $editing = isset($_GET['edit']) && $_GET['edit'] !== '' ? page_find((string) $_GET['edit']) : null;
+        $pg = $editing ?? ['slug' => '', 'title' => '', 'description' => '', 'content' => '', 'footer' => true, 'enabled' => true, 'type' => 'text'];
+        if (!empty($_SESSION['page_form'])) {
+            foreach (['slug', 'title', 'description', 'content'] as $k) {
+                $pg[$k] = $_SESSION['page_form'][$k] ?? $pg[$k];
+            }
+            unset($_SESSION['page_form']);
+        }
+        ?>
+    <section class="card">
+      <h2><?= $editing ? 'Edit “' . e($editing['title']) . '”' : 'New page' ?></h2>
+      <form method="post" class="form">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="page_save">
+        <input type="hidden" name="orig_slug" value="<?= e($editing['slug'] ?? '') ?>">
+        <div class="cols">
+          <div class="field"><label class="lbl">Title *</label><input name="title" required maxlength="100" value="<?= e($pg['title']) ?>"></div>
+          <div class="field"><label class="lbl">Web address</label>
+            <?php if (($pg['type'] ?? '') === 'contact'): ?>
+              <input value="<?= e(abs_url(page_url('contact'))) ?>" readonly><input type="hidden" name="slug" value="contact">
+            <?php else: ?>
+              <input name="slug" value="<?= e($pg['slug']) ?>" placeholder="auto from title, e.g. cookie-policy" pattern="[a-zA-Z0-9- ]*">
+            <?php endif; ?>
+            <p class="help">Page opens at <code><?= e(abs_url(base_url())) ?><i>web-address</i></code></p></div>
+        </div>
+        <div class="field"><label class="lbl">Google description</label><textarea name="description" rows="2" maxlength="320"><?= e($pg['description']) ?></textarea><p class="help">Short summary shown in Google results.</p></div>
+        <div class="field"><label class="lbl">Page text</label><textarea name="content" rows="16"><?= e($pg['content']) ?></textarea>
+          <p class="help">Plain text: a blank line starts a new paragraph. HTML is allowed (e.g. <code>&lt;b&gt;bold&lt;/b&gt;</code>, <code>&lt;h2&gt;Heading&lt;/h2&gt;</code>). Placeholders: <code>{site}</code> site name, <code>{email}</code> contact email, <code>{date}</code> today's date, <code>{year}</code>.<?= ($pg['type'] ?? '') === 'contact' ? ' Your email, phone, address and the contact form are added below this text automatically.' : '' ?></p></div>
+        <div class="field"><label class="switch"><input type="checkbox" name="enabled" value="1" <?= !empty($pg['enabled']) ? 'checked' : '' ?>><span></span>Published</label></div>
+        <div class="field"><label class="switch"><input type="checkbox" name="footer" value="1" <?= !empty($pg['footer']) ? 'checked' : '' ?>><span></span>Show link in footer</label></div>
+        <div class="actions"><button class="btn primary" type="submit">Save page</button><a class="btn" href="?tab=pages">Cancel</a>
+          <?php if ($editing): ?><a class="btn" href="<?= e(page_url($editing['slug'])) ?>" target="_blank">View page ↗</a><?php endif; ?></div>
+      </form>
+    </section>
+    <?php } else { ?>
+    <div class="toolbar">
+      <p class="help">Pages are linked in the footer. Google AdSense expects About, Contact and Privacy Policy pages.</p>
+      <a class="btn primary" href="?tab=pages&new=1">＋ Add page</a>
+    </div>
+    <section class="card flush">
+      <table class="table">
+        <thead><tr><th>Page</th><th>Address</th><th>Footer</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        <?php foreach ($pages as $p): ?>
+          <tr>
+            <td><b><?= e($p['title']) ?></b></td>
+            <td><code>/<?= e($p['slug']) ?></code></td>
+            <td><?= !empty($p['footer']) ? '✓' : '–' ?></td>
+            <td><span class="status <?= !empty($p['enabled']) ? 'on' : 'off' ?>"><?= !empty($p['enabled']) ? 'Published' : 'Hidden' ?></span></td>
+            <td class="nowrap right">
+              <a class="btn sm" href="<?= e(page_url($p['slug'])) ?>" target="_blank">View</a>
+              <a class="btn sm" href="?tab=pages&edit=<?= e(urlencode($p['slug'])) ?>">Edit</a>
+              <?php if (($p['type'] ?? '') !== 'contact'): ?>
+              <form method="post" class="inline" onsubmit="return confirm('Delete this page?')"><?= csrf_field() ?><input type="hidden" name="action" value="page_delete"><input type="hidden" name="slug" value="<?= e($p['slug']) ?>"><button class="btn sm danger">Delete</button></form>
+              <?php endif; ?>
+            </td>
+          </tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table>
+    </section>
+    <?php } ?>
+
+<?php elseif ($tab === 'seo'):
+    $sitemap = abs_url(base_url() . (pretty_urls() ? 'sitemap.xml' : 'sitemap.php'));
+    $missing = array_filter($games, fn($g) => !empty($g['enabled']) && trim($g['content'] ?? '') === '');
+    ?>
+    <section class="card">
+      <h2>Get your games on Google</h2>
+      <ol class="steps">
+        <li>Open <a href="https://search.google.com/search-console" target="_blank" rel="noopener">Google Search Console</a> and add your website (choose “URL prefix” and enter <code><?= e(abs_url(base_url())) ?></code>).</li>
+        <li>Choose the <b>HTML tag</b> verification method, copy the <code>&lt;meta name="google-site-verification" …&gt;</code> tag and paste it into <a href="?tab=site">Site &amp; Branding → Code inside &lt;head&gt;</a>. Save, then click Verify in Search Console.</li>
+        <li>In Search Console go to <b>Sitemaps</b> and submit: <code><?= e($sitemap) ?></code></li>
+        <li>Google usually starts showing new pages within a few days to a few weeks. Each game has its own page with its own title, description and how-to-play text.</li>
+      </ol>
+    </section>
+    <section class="card">
+      <h2>Status</h2>
+      <ul class="checks">
+        <li class="<?= pretty_urls() ? 'ok' : 'warn' ?>"><?= pretty_urls() ? '✓ Clean game links are on, e.g. <code>' . e(abs_url(game_url($games[0]['slug'] ?? 'tic-tac-toe'))) . '</code>' : '! Clean links are off. Make sure the <code>.htaccess</code> file was uploaded (it is a hidden file), or set “Clean game links” to “Always on” in Site &amp; Branding if your host supports rewrites.' ?></li>
+        <li class="ok">✓ Sitemap: <a href="<?= e($sitemap) ?>" target="_blank"><?= e($sitemap) ?></a></li>
+        <li class="ok">✓ robots.txt: <a href="<?= e(abs_url(base_url() . (pretty_urls() ? 'robots.txt' : 'robots.php'))) ?>" target="_blank">view</a></li>
+        <li class="ok">✓ Each game page has its own title, description, Google “VideoGame” data and share picture.</li>
+        <li class="<?= $missing ? 'warn' : 'ok' ?>"><?= $missing ? '! These games have no “How to play” text yet (Google likes it): ' . implode(', ', array_map(fn($g) => '<a href="?tab=games&edit=' . e(urlencode($g['slug'])) . '">' . e($g['title']) . '</a>', $missing)) : '✓ Every game has “How to play” text.' ?></li>
+        <li class="<?= trim($s['site']['head_code']) !== '' ? 'ok' : 'warn' ?>"><?= trim($s['site']['head_code']) !== '' ? '✓ &lt;head&gt; code is set (verification / AdSense).' : '! No verification or AdSense code in <a href="?tab=site">&lt;head&gt; code</a> yet.' ?></li>
+      </ul>
+    </section>
 
 <?php elseif ($tab === 'messages'): ?>
     <?php if (!$messages): ?>

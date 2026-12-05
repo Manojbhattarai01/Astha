@@ -152,3 +152,8 @@ form.inline { display: inline; }
   .table small { display: none; }
   .card { padding: 18px; }
 }
+h3.sub { margin: 10px 0 14px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 16px; }
+.checks { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 10px; }
+.checks li { padding: 10px 14px; border-radius: 10px; }
+.checks li.ok { background: #e6f7ea; color: #1f5f2c; }
+.checks li.warn { background: #fff4d6; color: #7a5200; }

@@ -2,11 +2,11 @@
 require __DIR__ . '/inc/app.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    redirect(base_url() . '#contact');
+    redirect(page_url('contact'));
 }
 csrf_check();
 
-$back = base_url() . '#contact';
+$back = page_url('contact');
 
 // Honeypot: bots fill the hidden "website" field.
 if (!empty($_POST['website'])) {

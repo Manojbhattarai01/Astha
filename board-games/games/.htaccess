@@ -11,3 +11,10 @@ Options -Indexes -ExecCGI
 <IfModule mod_php.c>
   php_flag engine off
 </IfModule>
+
+# The game files themselves are shown inside the game page; keep Google on the game page instead.
+<IfModule mod_headers.c>
+  <FilesMatch "\.html?$">
+    Header set X-Robots-Tag "noindex"
+  </FilesMatch>
+</IfModule>

@@ -3,13 +3,19 @@ require __DIR__ . '/inc/app.php';
 
 $slug = (string) ($_GET['g'] ?? '');
 $game = $slug !== '' ? game_find($slug) : null;
+$s = settings();
 
 if (!$game || empty($game['enabled']) || !is_file(GAMES_DIR . '/' . $game['slug'] . '/' . $game['entry'])) {
     http_response_code(404);
-    page_head('Game not found — ' . settings()['site']['name']);
+    page_head('Game not found — ' . $s['site']['name'], '', '', ['noindex' => true]);
     echo '<main class="wrap section"><div class="panel center"><h1>Game not found</h1><p class="muted">This game is not available right now.</p><a class="btn btn-primary" href="' . e(base_url()) . '">Back to all games</a></div></main>';
     page_foot();
     exit;
+}
+
+// Old-style link (play.php?g=…) → clean URL, so Google only sees one address per game.
+if (pretty_urls() && str_contains($_SERVER['REQUEST_URI'] ?? '', 'play.php')) {
+    redirect(game_url($game['slug']), 301);
 }
 
 // Count one play per game per visitor session.
@@ -27,17 +33,62 @@ if (empty($_SESSION['played'][$game['slug']])) {
 }
 
 $src = base_url() . 'games/' . rawurlencode($game['slug']) . '/' . implode('/', array_map('rawurlencode', explode('/', $game['entry'])));
-$more = array_slice(array_values(array_filter(games_all(), fn($g) => !empty($g['enabled']) && $g['slug'] !== $game['slug'])), 0, 6);
+$others = array_values(array_filter(games_all(), fn($g) => !empty($g['enabled']) && $g['slug'] !== $game['slug']));
+$more = array_slice($others, 0, 6);
 
-page_head($game['title'] . ' — ' . settings()['site']['name'], $game['description'], 'play');
+$siteName = $s['site']['name'];
+$title = trim($game['seo_title'] ?? '') ?: $game['title'] . ' — Play Free Online';
+if (stripos($title, $siteName) === false) {
+    $title .= ' | ' . $siteName;
+}
+$category = trim($game['category']) ?: 'board';
+$desc = trim($game['seo_description'] ?? '') ?: 'Play ' . $game['title'] . ' online for free. ' . $game['description'] . ' No download, works on mobile and desktop.';
+$content = trim($game['content'] ?? '');
+$url = game_url($game['slug']);
+$image = share_image($game);
+
+$ld = [
+    '@context'            => 'https://schema.org',
+    '@type'               => 'VideoGame',
+    'name'                => $game['title'],
+    'url'                 => abs_url($url),
+    'description'         => plain($desc, 300),
+    'genre'               => $category,
+    'gamePlatform'        => ['Web browser', 'Mobile', 'Desktop'],
+    'applicationCategory' => 'Game',
+    'operatingSystem'     => 'Any',
+    'playMode'            => 'SinglePlayer',
+    'isAccessibleForFree' => true,
+    'inLanguage'          => 'en',
+    'publisher'           => ['@type' => 'Organization', 'name' => $siteName, 'url' => abs_url(base_url())],
+    'offers'              => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'USD', 'availability' => 'https://schema.org/InStock'],
+];
+if ($image) {
+    $ld['image'] = $image;
+}
+if (!empty($game['updated'])) {
+    $ld['dateModified'] = $game['updated'];
+}
+
+page_head($title, $desc, 'play', [
+    'canonical' => $url,
+    'image'     => $image,
+    'jsonld'    => [$ld, [
+        '@context'        => 'https://schema.org',
+        '@type'           => 'BreadcrumbList',
+        'itemListElement' => [
+            ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => abs_url(base_url())],
+            ['@type' => 'ListItem', 'position' => 2, 'name' => $category . ' games', 'item' => abs_url(base_url() . '#games')],
+            ['@type' => 'ListItem', 'position' => 3, 'name' => $game['title'], 'item' => abs_url($url)],
+        ],
+    ]],
+]);
 ?>
 <main class="wrap section">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="<?= e(base_url()) ?>">Home</a> <span>›</span> <a href="<?= e(base_url()) ?>#games"><?= e($category) ?> games</a> <span>›</span> <?= e($game['title']) ?></nav>
   <div class="play-head">
-    <a class="back" href="<?= e(base_url()) ?>#games">← All games</a>
-    <div>
-      <h1><?= e($game['title']) ?></h1>
-      <?php if ($game['category']): ?><span class="cat"><?= e($game['category']) ?></span><?php endif; ?>
-    </div>
+    <h1><?= e($game['title']) ?></h1>
+    <?php if ($game['category']): ?><span class="cat"><?= e($game['category']) ?></span><?php endif; ?>
   </div>
 
   <?= ad_block('play_top', 'ad-banner') ?>
@@ -45,25 +96,44 @@ page_head($game['title'] . ' — ' . settings()['site']['name'], $game['descript
   <div class="play-layout">
     <div class="play-main">
       <div class="game-frame" id="game-frame">
-        <iframe src="<?= e($src) ?>" title="<?= e($game['title']) ?>" allow="fullscreen; autoplay; gamepad" allowfullscreen></iframe>
+        <iframe src="<?= e($src) ?>" title="Play <?= e($game['title']) ?>" allow="fullscreen; autoplay; gamepad" allowfullscreen></iframe>
+        <button class="fs-close" type="button" onclick="bgFullscreen()" aria-label="Exit fullscreen" title="Exit fullscreen">✕</button>
       </div>
       <div class="play-bar">
         <p><?= e($game['description']) ?></p>
         <div class="play-actions">
-          <button class="btn btn-ghost" onclick="document.querySelector('#game-frame iframe').src=document.querySelector('#game-frame iframe').src">↻ Restart</button>
-          <button class="btn btn-primary" onclick="bgFullscreen()">⛶ Fullscreen</button>
+          <button class="btn btn-ghost" type="button" onclick="bgRestart()">↻ Restart</button>
+          <button class="btn btn-primary" type="button" onclick="bgFullscreen()">⛶ Fullscreen</button>
         </div>
       </div>
       <?= ad_block('play_bottom', 'ad-banner') ?>
+
+      <article class="panel game-about">
+        <?php if ($content !== ''): ?>
+          <div class="prose"><?= rich(fill_vars($content)) ?></div>
+        <?php else: ?>
+          <h2>About <?= e($game['title']) ?></h2>
+          <div class="prose">
+            <p><?= e($game['title']) ?> is a free online <?= e(strtolower($category)) ?> game you can play instantly in your web browser. <?= e($game['description']) ?></p>
+            <p>No download or sign-up is needed, and it works on phones, tablets and computers. Press <b>Fullscreen</b> for the best experience.</p>
+          </div>
+        <?php endif; ?>
+        <ul class="facts">
+          <li><b>Category</b><?= e($category) ?></li>
+          <li><b>Price</b>Free</li>
+          <li><b>Works on</b>Mobile, tablet &amp; desktop</li>
+          <li><b>Plays</b><?= number_format((int) $game['plays']) ?></li>
+        </ul>
+      </article>
     </div>
     <aside class="play-side">
       <?= ad_block('play_side', 'ad-side') ?>
       <?php if ($more): ?>
-        <h3>More games</h3>
+        <h2 class="side-title">More free games</h2>
         <div class="mini-list">
           <?php foreach ($more as $m): $t = thumb_url($m); ?>
-            <a class="mini" href="play.php?g=<?= e(urlencode($m['slug'])) ?>" style="--c:<?= e(hex_color($m['color'] ?? '', '#7b61ff')) ?>">
-              <span class="mini-thumb"><?php if ($t): ?><img src="<?= e($t) ?>" alt="" loading="lazy"><?php else: ?><?= e($m['emoji'] ?: '🎮') ?><?php endif; ?></span>
+            <a class="mini" href="<?= e(game_url($m['slug'])) ?>" style="--c:<?= e(hex_color($m['color'] ?? '', '#7b61ff')) ?>">
+              <span class="mini-thumb"><?php if ($t): ?><img src="<?= e($t) ?>" alt="<?= e($m['title']) ?>" loading="lazy"><?php else: ?><?= e($m['emoji'] ?: '🎮') ?><?php endif; ?></span>
               <span><strong><?= e($m['title']) ?></strong><small><?= e($m['category']) ?></small></span>
             </a>
           <?php endforeach; ?>
