@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tic Tac Toe</title>
+<style>*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#eef0ff;background:radial-gradient(circle at 50% 0%,#2a2470,#0e1020 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:14px;user-select:none;-webkit-user-select:none;overflow:hidden}
+h1{margin:0;font-size:clamp(20px,4vmin,30px);letter-spacing:.5px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+button,select{font:600 14px system-ui,sans-serif;border:0;border-radius:999px;padding:9px 16px;cursor:pointer;background:#2b2f63;color:#eef0ff}
+button:hover,select:hover{background:#3a3f80}button.on{background:#f6b73c;color:#1b1400}
+.status{font-weight:700;font-size:clamp(15px,3vmin,19px);min-height:1.4em;text-align:center}
+.score{display:flex;gap:14px;font-size:14px;color:#a3a8cc}.score b{color:#fff}
+
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(86vw,55vh,380px);aspect-ratio:1;flex-shrink:0}
+.cell{background:#1d2150;border-radius:18px;display:grid;place-items:center;font-size:min(16vmin,80px);font-weight:800;cursor:pointer;transition:background .15s,transform .1s;box-shadow:inset 0 -5px 0 rgba(0,0,0,.25)}
+.cell:hover:empty{background:#262b66}.cell:active{transform:scale(.96)}
+.x{color:#ff6b6b}.o{color:#4dabf7}.cell span{animation:pop .25s ease-out}.win{background:#f6b73c!important;color:#1b1400}
+@keyframes pop{from{transform:scale(.2);opacity:0}}
+</style></head><body>
+<h1>❌ Tic Tac Toe ⭕</h1>
+<div class="bar">
+  <button data-mode="easy">vs CPU (Easy)</button><button data-mode="hard" class="on">vs CPU (Hard)</button><button data-mode="2p">2 Players</button>
+</div>
+<div class="score"><span>X: <b id="sx">0</b></span><span>Draws: <b id="sd">0</b></span><span>O: <b id="so">0</b></span></div>
+<div class="board" id="board"></div>
+<div class="status" id="status"></div>
+<button id="again">New round</button>
+<script>
+const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let b,turn,over,mode='hard',score={X:0,O:0,D:0};
+const boardEl=document.getElementById('board'),st=document.getElementById('status');
+function winner(s){for(const l of L){const[a,c,d]=l;if(s[a]&&s[a]===s[c]&&s[a]===s[d])return{p:s[a],l}}return s.every(Boolean)?{p:'D'}:null}
+function minimax(s,p){const w=winner(s);if(w)return{v:w.p==='O'?1:w.p==='X'?-1:0};let best={v:p==='O'?-2:2};
+ for(let i=0;i<9;i++)if(!s[i]){s[i]=p;const r=minimax(s,p==='O'?'X':'O');s[i]='';r.i=i;if(p==='O'?r.v>best.v:r.v<best.v)best={v:r.v,i}}return best}
+function draw(win){boardEl.innerHTML='';b.forEach((v,i)=>{const c=document.createElement('div');c.className='cell'+(win&&win.l&&win.l.includes(i)?' win':'');if(v)c.innerHTML='<span class="'+v.toLowerCase()+'">'+(v==='X'?'✕':'◯')+'</span>';c.onclick=()=>play(i);boardEl.appendChild(c)})}
+function end(w){over=true;score[w.p]++;document.getElementById('sx').textContent=score.X;document.getElementById('so').textContent=score.O;document.getElementById('sd').textContent=score.D;
+ st.textContent=w.p==='D'?"It's a draw!":(mode!=='2p'?(w.p==='X'?'You win! 🎉':'Computer wins 🤖'):w.p+' wins! 🎉');draw(w)}
+function play(i){if(over||b[i]||(mode!=='2p'&&turn==='O'))return;move(i);if(!over&&mode!=='2p'){st.textContent='Computer is thinking…';setTimeout(cpu,350)}}
+function move(i){b[i]=turn;const w=winner(b);if(w)return end(w);turn=turn==='X'?'O':'X';st.textContent=mode==='2p'?turn+"'s turn":(turn==='X'?'Your turn (X)':'');draw()}
+function cpu(){const empty=b.map((v,i)=>v?null:i).filter(v=>v!==null);let i=mode==='easy'&&Math.random()<.6?empty[Math.floor(Math.random()*empty.length)]:minimax(b.slice(),'O').i;move(i)}
+function reset(){b=Array(9).fill('');turn='X';over=false;st.textContent=mode==='2p'?"X's turn":'Your turn (X)';draw()}
+document.querySelectorAll('[data-mode]').forEach(x=>x.onclick=()=>{document.querySelectorAll('[data-mode]').forEach(y=>y.classList.remove('on'));x.classList.add('on');mode=x.dataset.mode;score={X:0,O:0,D:0};['sx','so','sd'].forEach(id=>document.getElementById(id).textContent=0);reset()});
+document.getElementById('again').onclick=reset;reset();
+</script></body></html>

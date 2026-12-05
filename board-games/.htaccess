@@ -1,0 +1,20 @@
+Options -Indexes
+DirectoryIndex index.php index.html
+
+<FilesMatch "\.(json|md|ini|log)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# Bigger uploads for game zips (Apache + mod_php hosts)
+<IfModule mod_php.c>
+  php_value upload_max_filesize 128M
+  php_value post_max_size 130M
+  php_value max_execution_time 120
+</IfModule>

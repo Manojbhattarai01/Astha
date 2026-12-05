@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Snakes &amp; Ladders</title>
+<style>*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#eef0ff;background:radial-gradient(circle at 50% 0%,#2a2470,#0e1020 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:14px;user-select:none;-webkit-user-select:none;overflow:hidden}
+h1{margin:0;font-size:clamp(20px,4vmin,30px);letter-spacing:.5px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+button,select{font:600 14px system-ui,sans-serif;border:0;border-radius:999px;padding:9px 16px;cursor:pointer;background:#2b2f63;color:#eef0ff}
+button:hover,select:hover{background:#3a3f80}button.on{background:#f6b73c;color:#1b1400}
+.status{font-weight:700;font-size:clamp(15px,3vmin,19px);min-height:1.4em;text-align:center}
+.score{display:flex;gap:14px;font-size:14px;color:#a3a8cc}.score b{color:#fff}
+
+body{gap:10px}
+.wrap{position:relative;width:min(92vw,64vh,520px);aspect-ratio:1;flex-shrink:0;border-radius:12px;overflow:hidden;box-shadow:0 14px 30px rgba(0,0,0,.45)}
+.grid{display:grid;grid-template-columns:repeat(10,1fr);width:100%;height:100%}
+.c{display:flex;align-items:flex-start;justify-content:flex-start;padding:2px 3px;font-size:min(2.2vmin,11px);font-weight:700;color:rgba(0,0,0,.45)}
+svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tok{position:absolute;width:6.4%;height:6.4%;border-radius:50%;border:2px solid #fff;box-shadow:0 3px 6px rgba(0,0,0,.5);transition:left .18s,top .18s;transform:translate(-50%,-50%);z-index:3}
+.p0{background:#ff4d6d}.p1{background:#339af0}
+.row{display:flex;gap:14px;align-items:center}
+.dice{width:58px;height:58px;border-radius:14px;background:#fff;color:#111;display:grid;place-items:center;font-size:34px;box-shadow:inset 0 -4px 0 #ccc}
+.roll{animation:roll .5s}@keyframes roll{50%{transform:rotate(180deg) scale(.8)}}
+.pl{display:flex;align-items:center;gap:6px;font-size:14px;color:#a3a8cc}.pl i{width:14px;height:14px;border-radius:50%;display:inline-block}
+.pl.act{color:#fff;font-weight:700}
+#rollBtn{background:#f6b73c;color:#1b1400;font-size:16px;padding:12px 22px}
+</style></head><body>
+<h1>🐍 Snakes &amp; Ladders 🪜</h1>
+<div class="bar"><button data-mode="cpu" class="on">vs Computer</button><button data-mode="2p">2 Players</button></div>
+<div class="wrap" id="wrap"><div class="grid" id="grid"></div><svg id="svg" viewBox="0 0 100 100"></svg></div>
+<div class="row">
+  <div><div class="pl act" id="pl0"><i class="p0"></i><span>You</span>: <b id="pos0">0</b></div><div class="pl" id="pl1"><i class="p1"></i><span>Computer</span>: <b id="pos1">0</b></div></div>
+  <div class="dice" id="dice">🎲</div>
+  <button id="rollBtn">Roll</button>
+</div>
+<div class="status" id="status">Roll the dice to start!</div>
+<script>
+const LADDERS={3:22,8:30,28:55,36:57,51:72,71:92,80:99},SNAKES={17:4,32:10,48:26,62:19,74:53,88:67,95:75,97:78};
+const FACES=['⚀','⚁','⚂','⚃','⚄','⚅'],COLS=['#ffe8a3','#ffd6a5','#caffbf','#9bf6ff','#bdb2ff','#ffc6ff'];
+let pos,turn,busy,mode='cpu';
+const grid=document.getElementById('grid'),svg=document.getElementById('svg'),wrap=document.getElementById('wrap'),st=document.getElementById('status');
+function xy(n){const r=Math.floor((n-1)/10),c=r%2===0?(n-1)%10:9-(n-1)%10;return[c*10+5,(9-r)*10+5]}
+for(let vr=9;vr>=0;vr--)for(let vc=0;vc<10;vc++){const n=vr%2===0?vr*10+vc+1:vr*10+10-vc;const d=document.createElement('div');d.className='c';d.textContent=n;d.style.background=COLS[(vr+vc)%6];d.style.order=(9-vr)*10+vc;grid.appendChild(d)}
+let s='';for(const[a,b]of Object.entries(LADDERS)){const[x1,y1]=xy(+a),[x2,y2]=xy(b);const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),nx=-dy/L*2,ny=dx/L*2;
+ s+=`<g stroke="#8b5a2b" stroke-width="1.1" stroke-linecap="round"><line x1="${x1+nx}" y1="${y1+ny}" x2="${x2+nx}" y2="${y2+ny}"/><line x1="${x1-nx}" y1="${y1-ny}" x2="${x2-nx}" y2="${y2-ny}"/>`;
+ for(let t=.08;t<1;t+=4/L){const px=x1+dx*t,py=y1+dy*t;s+=`<line x1="${px+nx}" y1="${py+ny}" x2="${px-nx}" y2="${py-ny}" stroke-width=".8"/>`}s+='</g>'}
+const sc=['#2f9e44','#e8590c','#9c36b5','#1971c2','#c2255c','#5c940d','#f08c00','#0c8599'];let i=0;
+for(const[a,b]of Object.entries(SNAKES)){const[x1,y1]=xy(+a),[x2,y2]=xy(b);const mx=(x1+x2)/2,my=(y1+y2)/2,dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),nx=-dy/L*7,ny=dx/L*7;const col=sc[i++%sc.length];
+ const p=`M${x1} ${y1} Q${x1+dx*.25+nx} ${y1+dy*.25+ny} ${mx} ${my} T${x2} ${y2}`;
+ s+=`<path d="${p}" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="3.2" stroke-linecap="round" transform="translate(.4 .6)"/><path d="${p}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round"/><path d="${p}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width=".7" stroke-dasharray="1.2 1.6" stroke-linecap="round"/><circle cx="${x1}" cy="${y1}" r="2.4" fill="${col}"/><circle cx="${x1-.8}" cy="${y1-.6}" r=".55" fill="#fff"/><circle cx="${x1+.8}" cy="${y1-.6}" r=".55" fill="#fff"/>`}
+svg.innerHTML=s;
+const toks=[0,1].map(p=>{const t=document.createElement('div');t.className='tok p'+p;wrap.appendChild(t);return t});
+function place(p){const n=pos[p];let x,y;if(n===0){x=p?-4:-4;y=104}else[x,y]=xy(n);const off=pos[0]===pos[1]&&n>0?(p?1.6:-1.6):0;toks[p].style.left=(n===0?(p?8:3):x+off)+'%';toks[p].style.top=(n===0?96:y+off)+'%'}
+function names(p){return mode==='cpu'?(p?'Computer':'You'):'Player '+(p+1)}
+function ui(){[0,1].forEach(p=>{document.getElementById('pos'+p).textContent=pos[p];document.getElementById('pl'+p).classList.toggle('act',turn===p);document.querySelector('#pl'+p+' span').textContent=names(p);place(p)})}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function take(){if(busy)return;busy=true;const d=document.getElementById('dice');d.classList.remove('roll');void d.offsetWidth;d.classList.add('roll');
+ for(let k=0;k<6;k++){d.textContent=FACES[Math.floor(Math.random()*6)];await wait(70)}const r=1+Math.floor(Math.random()*6);d.textContent=FACES[r-1];
+ const p=turn;let msg=`${names(p)} rolled ${r}.`;
+ if(pos[p]+r>100){msg+=' Need an exact roll to reach 100!'}else{for(let k=0;k<r;k++){pos[p]++;ui();await wait(170)}
+  if(LADDERS[pos[p]]){await wait(200);msg+=` 🪜 Ladder up to ${LADDERS[pos[p]]}!`;pos[p]=LADDERS[pos[p]]}else if(SNAKES[pos[p]]){await wait(200);msg+=` 🐍 Snake! Down to ${SNAKES[pos[p]]}.`;pos[p]=SNAKES[pos[p]]}ui()}
+ st.textContent=msg;if(pos[p]===100){st.textContent=`🏆 ${names(p)} ${mode==='cpu'&&!p?'win':'wins'}!`;document.getElementById('rollBtn').textContent='Play again';turn=-1;busy=false;return}
+ turn=1-turn;ui();busy=false;if(mode==='cpu'&&turn===1){await wait(800);take()}}
+document.getElementById('rollBtn').onclick=()=>{if(turn===-1)return reset();if(mode==='cpu'&&turn===1)return;take()};
+function reset(){pos=[0,0];turn=0;busy=false;document.getElementById('rollBtn').textContent='Roll';st.textContent='Roll the dice to start!';ui()}
+document.querySelectorAll('[data-mode]').forEach(x=>x.onclick=()=>{document.querySelectorAll('[data-mode]').forEach(y=>y.classList.remove('on'));x.classList.add('on');mode=x.dataset.mode;reset()});
+reset();
+</script></body></html>

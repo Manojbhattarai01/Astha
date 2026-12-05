@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sliding Puzzle</title>
+<style>*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#eef0ff;background:radial-gradient(circle at 50% 0%,#2a2470,#0e1020 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:14px;user-select:none;-webkit-user-select:none;overflow:hidden}
+h1{margin:0;font-size:clamp(20px,4vmin,30px);letter-spacing:.5px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+button,select{font:600 14px system-ui,sans-serif;border:0;border-radius:999px;padding:9px 16px;cursor:pointer;background:#2b2f63;color:#eef0ff}
+button:hover,select:hover{background:#3a3f80}button.on{background:#f6b73c;color:#1b1400}
+.status{font-weight:700;font-size:clamp(15px,3vmin,19px);min-height:1.4em;text-align:center}
+.score{display:flex;gap:14px;font-size:14px;color:#a3a8cc}.score b{color:#fff}
+
+.board{position:relative;width:min(88vw,56vh,420px);aspect-ratio:1;flex-shrink:0;background:#151832;border-radius:18px;padding:8px;box-shadow:0 14px 30px rgba(0,0,0,.45)}
+.tile{position:absolute;display:grid;place-items:center;border-radius:12px;font-weight:800;font-size:min(7vmin,36px);cursor:pointer;color:#05382a;background:linear-gradient(135deg,#63e6be,#20c997);box-shadow:inset 0 -5px 0 rgba(0,0,0,.2);transition:left .12s,top .12s}
+.tile.ok{background:linear-gradient(135deg,#ffe066,#fcc419);color:#5c3c00}
+</style></head><body>
+<h1>🧩 Sliding Puzzle</h1>
+<div class="bar"><button data-n="3">3×3</button><button data-n="4" class="on">4×4</button><button data-n="5">5×5</button></div>
+<div class="score"><span>Moves: <b id="mv">0</b></span><span>Time: <b id="tm">0</b>s</span></div>
+<div class="board" id="board"></div>
+<div class="status" id="status">Slide the tiles into order. Tap a tile next to the gap.</div>
+<button id="again">Shuffle</button>
+<script>
+let n=4,t,moves,t0,timer,done;
+const el=document.getElementById('board'),st=document.getElementById('status');
+function solvable(a){let inv=0;const f=a.filter(Boolean);for(let i=0;i<f.length;i++)for(let j=i+1;j<f.length;j++)if(f[i]>f[j])inv++;if(n%2)return inv%2===0;const blankRowFromBottom=n-Math.floor(a.indexOf(0)/n);return(inv+blankRowFromBottom)%2===1}
+function solved(){return t.every((v,i)=>v===(i+1)%(n*n))}
+function reset(){clearInterval(timer);t0=null;moves=0;done=false;document.getElementById('mv').textContent=0;document.getElementById('tm').textContent=0;st.textContent='Slide the tiles into order. Tap a tile next to the gap.';
+ do{t=[...Array(n*n).keys()].sort(()=>Math.random()-.5)}while(!solvable(t)||solved());draw()}
+function draw(){el.innerHTML='';const gap=6,size=`calc((100% - 16px - ${gap*(n-1)}px)/${n})`;t.forEach((v,i)=>{if(!v)return;const d=document.createElement('div');d.className='tile'+(v===i+1?' ok':'');d.textContent=v;const r=Math.floor(i/n),c=i%n;
+ d.style.width=d.style.height=size;d.style.left=`calc(8px + ${c} * (${size} + ${gap}px))`;d.style.top=`calc(8px + ${r} * (${size} + ${gap}px))`;d.style.fontSize=`min(${28/n*4}vmin,${144/n}px)`;d.onclick=()=>move(i);el.appendChild(d)})}
+function move(i){if(done)return;const z=t.indexOf(0),r=Math.floor(i/n),c=i%n,zr=Math.floor(z/n),zc=z%n;if(r!==zr&&c!==zc)return;
+ if(!t0){t0=Date.now();timer=setInterval(()=>document.getElementById('tm').textContent=Math.floor((Date.now()-t0)/1000),500)}
+ const step=r===zr?(c<zc?-1:1):(r<zr?-n:n);let k=z;while(k!==i){t[k]=t[k+step];k+=step}t[i]=0;moves++;document.getElementById('mv').textContent=moves;draw();
+ if(solved()){done=true;clearInterval(timer);st.textContent=`🎉 Solved in ${moves} moves and ${Math.floor((Date.now()-t0)/1000)} seconds!`}}
+document.addEventListener('keydown',e=>{const z=t.indexOf(0),zr=Math.floor(z/n),zc=z%n;const m={ArrowLeft:[0,1],ArrowRight:[0,-1],ArrowUp:[1,0],ArrowDown:[-1,0]}[e.key];if(!m)return;const r=zr+m[0],c=zc+m[1];if(r>=0&&r<n&&c>=0&&c<n){e.preventDefault();move(r*n+c)}});
+document.querySelectorAll('[data-n]').forEach(x=>x.onclick=()=>{document.querySelectorAll('[data-n]').forEach(y=>y.classList.remove('on'));x.classList.add('on');n=+x.dataset.n;reset()});
+document.getElementById('again').onclick=reset;reset();
+</script></body></html>

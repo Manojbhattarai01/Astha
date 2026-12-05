@@ -1,0 +1,7 @@
+# runtime data created by the app
+data/*.php
+uploads/*
+!uploads/.htaccess
+ads.txt
+games/.tmp-*
+games/.old-*

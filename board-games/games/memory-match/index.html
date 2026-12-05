@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Memory Match</title>
+<style>*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#eef0ff;background:radial-gradient(circle at 50% 0%,#2a2470,#0e1020 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:14px;user-select:none;-webkit-user-select:none;overflow:hidden}
+h1{margin:0;font-size:clamp(20px,4vmin,30px);letter-spacing:.5px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+button,select{font:600 14px system-ui,sans-serif;border:0;border-radius:999px;padding:9px 16px;cursor:pointer;background:#2b2f63;color:#eef0ff}
+button:hover,select:hover{background:#3a3f80}button.on{background:#f6b73c;color:#1b1400}
+.status{font-weight:700;font-size:clamp(15px,3vmin,19px);min-height:1.4em;text-align:center}
+.score{display:flex;gap:14px;font-size:14px;color:#a3a8cc}.score b{color:#fff}
+
+.board{display:grid;gap:10px;width:min(92vw,56vh,460px);flex-shrink:0}
+.card{aspect-ratio:1;perspective:600px;cursor:pointer}
+.inner{position:relative;width:100%;height:100%;transition:transform .4s;transform-style:preserve-3d}
+.card.open .inner,.card.done .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:14px;display:grid;place-items:center;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.back{background:linear-gradient(135deg,#cc5de8,#7b61ff);box-shadow:inset 0 -5px 0 rgba(0,0,0,.25)}
+.back::after{content:"?";font-size:min(7vmin,34px);font-weight:800;color:rgba(255,255,255,.5)}
+.front{background:#f4f1ff;transform:rotateY(180deg);font-size:min(9vmin,44px)}
+.card.done .front{background:#d3f9d8;animation:ok .4s}@keyframes ok{50%{transform:rotateY(180deg) scale(1.1)}}
+</style></head><body>
+<h1>🃏 Memory Match</h1>
+<div class="bar"><button data-n="4" class="on">Easy 4×4</button><button data-n="6">Hard 6×6</button></div>
+<div class="score"><span>Moves: <b id="mv">0</b></span><span>Time: <b id="tm">0</b>s</span><span>Best: <b id="best">–</b></span></div>
+<div class="board" id="board"></div>
+<div class="status" id="status">Find all the pairs!</div>
+<button id="again">Shuffle</button>
+<script>
+const E='🐶🐱🦊🐼🐸🦁🐵🐧🐙🦄🐝🐢🍕🍩🍉🚀⚽🎸'.match(/\p{Extended_Pictographic}/gu);
+let n=4,open=[],moves=0,found=0,t0=null,timer=null,lock=false;
+const el=document.getElementById('board'),st=document.getElementById('status');
+function best(){return localStorage.getItem('mm-best-'+n)}
+function reset(){clearInterval(timer);t0=null;moves=0;found=0;open=[];lock=false;document.getElementById('mv').textContent=0;document.getElementById('tm').textContent=0;document.getElementById('best').textContent=best()||'–';st.textContent='Find all the pairs!';
+ const pairs=E.slice().sort(()=>Math.random()-.5).slice(0,n*n/2);const deck=[...pairs,...pairs].sort(()=>Math.random()-.5);
+ el.style.gridTemplateColumns=`repeat(${n},1fr)`;el.style.gap=n===6?'7px':'10px';el.innerHTML='';
+ deck.forEach(sym=>{const c=document.createElement('div');c.className='card';c.dataset.s=sym;c.innerHTML='<div class="inner"><div class="face back"></div><div class="face front">'+sym+'</div></div>';c.onclick=()=>flip(c);el.appendChild(c)})}
+function flip(c){if(lock||c.classList.contains('open')||c.classList.contains('done'))return;if(!t0){t0=Date.now();timer=setInterval(()=>document.getElementById('tm').textContent=Math.floor((Date.now()-t0)/1000),500)}
+ c.classList.add('open');open.push(c);if(open.length<2)return;moves++;document.getElementById('mv').textContent=moves;const[a,b]=open;
+ if(a.dataset.s===b.dataset.s){a.classList.add('done');b.classList.add('done');open=[];found++;if(found===n*n/2){clearInterval(timer);const b0=best();if(!b0||moves<+b0){localStorage.setItem('mm-best-'+n,moves);document.getElementById('best').textContent=moves}st.textContent=`🎉 Solved in ${moves} moves and ${Math.floor((Date.now()-t0)/1000)} seconds!`}}
+ else{lock=true;setTimeout(()=>{a.classList.remove('open');b.classList.remove('open');open=[];lock=false},800)}}
+document.querySelectorAll('[data-n]').forEach(x=>x.onclick=()=>{document.querySelectorAll('[data-n]').forEach(y=>y.classList.remove('on'));x.classList.add('on');n=+x.dataset.n;reset()});
+document.getElementById('again').onclick=reset;reset();
+</script></body></html>

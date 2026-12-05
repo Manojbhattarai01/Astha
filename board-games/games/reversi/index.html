@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reversi</title>
+<style>*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#eef0ff;background:radial-gradient(circle at 50% 0%,#2a2470,#0e1020 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:14px;user-select:none;-webkit-user-select:none;overflow:hidden}
+h1{margin:0;font-size:clamp(20px,4vmin,30px);letter-spacing:.5px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+button,select{font:600 14px system-ui,sans-serif;border:0;border-radius:999px;padding:9px 16px;cursor:pointer;background:#2b2f63;color:#eef0ff}
+button:hover,select:hover{background:#3a3f80}button.on{background:#f6b73c;color:#1b1400}
+.status{font-weight:700;font-size:clamp(15px,3vmin,19px);min-height:1.4em;text-align:center}
+.score{display:flex;gap:14px;font-size:14px;color:#a3a8cc}.score b{color:#fff}
+
+.board{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;padding:8px;background:#0f3d22;border-radius:14px;width:min(92vw,60vh,480px);aspect-ratio:1;flex-shrink:0;box-shadow:0 14px 30px rgba(0,0,0,.45)}
+.sq{background:#1f8a4c;border-radius:4px;display:grid;place-items:center;cursor:pointer;position:relative}
+.sq:nth-child(odd){background:#1c7f46}
+.pc{width:82%;height:82%;border-radius:50%;transition:transform .3s}
+.b{background:radial-gradient(circle at 35% 30%,#555,#111);box-shadow:0 3px 4px rgba(0,0,0,.5)}
+.w{background:radial-gradient(circle at 35% 30%,#fff,#cfcfcf);box-shadow:0 3px 4px rgba(0,0,0,.4)}
+.flip{animation:flip .35s}@keyframes flip{50%{transform:scaleX(0)}}
+.hint::after{content:"";width:26%;height:26%;border-radius:50%;background:rgba(255,255,255,.3)}
+.last{box-shadow:inset 0 0 0 3px #f6b73c}
+</style></head><body>
+<h1>⚫ Reversi ⚪</h1>
+<div class="score"><span>⚫ You: <b id="sb">2</b></span><span>⚪ Computer: <b id="sw">2</b></span></div>
+<div class="board" id="board"></div>
+<div class="status" id="status"></div>
+<div class="bar"><button id="again">New game</button><button id="hints" class="on">Hints</button></div>
+<script>
+const N=8,D=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+const W=[[100,-20,10,5,5,10,-20,100],[-20,-50,-2,-2,-2,-2,-50,-20],[10,-2,-1,-1,-1,-1,-2,10],[5,-2,-1,-1,-1,-1,-2,5],[5,-2,-1,-1,-1,-1,-2,5],[10,-2,-1,-1,-1,-1,-2,10],[-20,-50,-2,-2,-2,-2,-50,-20],[100,-20,10,5,5,10,-20,100]];
+let g,turn,showHints=true,last=null,flipped=[],busy=false;
+const el=document.getElementById('board'),st=document.getElementById('status');
+function flips(s,r,c,p){if(s[r][c])return[];const o=p==='b'?'w':'b',out=[];for(const[dr,dc]of D){let rr=r+dr,cc=c+dc;const line=[];while(rr>=0&&rr<N&&cc>=0&&cc<N&&s[rr][cc]===o){line.push([rr,cc]);rr+=dr;cc+=dc}if(line.length&&rr>=0&&rr<N&&cc>=0&&cc<N&&s[rr][cc]===p)out.push(...line)}return out}
+function moves(s,p){const m=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++){const f=flips(s,r,c,p);if(f.length)m.push({r,c,f})}return m}
+function count(p){return g.flat().filter(x=>x===p).length}
+function draw(){el.innerHTML='';const ms=turn==='b'&&showHints?moves(g,'b'):[];for(let r=0;r<N;r++)for(let c=0;c<N;c++){const s=document.createElement('div');s.className='sq'+(ms.some(m=>m.r===r&&m.c===c)?' hint':'')+(last&&last[0]===r&&last[1]===c?' last':'');s.onclick=()=>human(r,c);if(g[r][c]){const p=document.createElement('div');p.className='pc '+g[r][c]+(flipped.some(([a,b])=>a===r&&b===c)?' flip':'');s.appendChild(p)}el.appendChild(s)}
+ document.getElementById('sb').textContent=count('b');document.getElementById('sw').textContent=count('w')}
+function apply(m,p){g[m.r][m.c]=p;m.f.forEach(([r,c])=>g[r][c]=p);last=[m.r,m.c];flipped=m.f}
+function next(){const other=turn==='b'?'w':'b';if(moves(g,other).length){turn=other}else if(!moves(g,turn).length){return finish()}else{st.textContent=(other==='b'?'You have':'Computer has')+' no move — pass.'}
+ draw();if(turn==='w'){busy=true;if(!st.textContent.includes('pass'))st.textContent='Computer is thinking…';setTimeout(cpu,600)}else if(!st.textContent.includes('pass'))st.textContent='Your turn (black)';else setTimeout(()=>{if(turn==='b')st.textContent='Your turn (black)'},1200)}
+function finish(){draw();const b=count('b'),w=count('w');st.textContent=b>w?`You win ${b}–${w}! 🎉`:w>b?`Computer wins ${w}–${b} 🤖`:"It's a draw!";turn=null}
+function human(r,c){if(turn!=='b'||busy)return;const f=flips(g,r,c,'b');if(!f.length)return;apply({r,c,f},'b');st.textContent='';next()}
+function cpu(){const ms=moves(g,'w');let best=null,bv=-1e9;for(const m of ms){const v=W[m.r][m.c]*3+m.f.length+Math.random();if(v>bv){bv=v;best=m}}apply(best,'w');busy=false;st.textContent='';next()}
+function reset(){g=Array.from({length:N},()=>Array(N).fill(''));g[3][3]=g[4][4]='w';g[3][4]=g[4][3]='b';turn='b';last=null;flipped=[];busy=false;st.textContent='Your turn (black)';draw()}
+document.getElementById('again').onclick=reset;
+document.getElementById('hints').onclick=e=>{showHints=!showHints;e.target.classList.toggle('on',showHints);flipped=[];draw()};reset();
+</script></body></html>

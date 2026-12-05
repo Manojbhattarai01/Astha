@@ -1,0 +1,630 @@
+<?php
+require __DIR__ . '/inc.php';
+require_login();
+
+/* ------------------------------------------------------------ form schema */
+// Each settings tab: [section.key, label, type, help]
+$SCHEMA = [
+    'site' => [
+        ['site.name', 'Website name', 'text', 'Used in the browser tab title.'],
+        ['site.tagline', 'Tagline', 'text', 'Small line under the header title.'],
+        ['site.meta_description', 'SEO description', 'textarea', 'Shown by Google under your site name.'],
+        ['site.logo_emoji', 'Logo emoji', 'text', 'Used when no logo image is uploaded.'],
+        ['site.logo', 'Logo image', 'image', 'Optional. PNG/JPG/WEBP, about 200×200 or a wide logo.'],
+        ['site.primary', 'Primary colour', 'color', 'Buttons and highlights.'],
+        ['site.accent', 'Accent colour', 'color', 'Glows, chips and categories.'],
+        ['site.theme', 'Theme', 'select:dark=Dark,light=Light', ''],
+        ['site.head_code', 'Code inside &lt;head&gt;', 'code', 'Paste your AdSense <b>auto ads / site verification</b> script here (e.g. &lt;script async src="https://pagead2.googlesyndication.com/…"&gt;). Also works for Google Analytics.'],
+    ],
+    'header' => [
+        ['header.title', 'Header title', 'text', 'The big title in the header.'],
+        ['header.announcement', 'Announcement bar', 'textarea', 'Optional coloured strip above the header. Leave empty to hide. HTML allowed.'],
+        ['header.show_search', 'Show game search box', 'bool', ''],
+        ['header.nav', 'Menu links', 'links', 'One link per line: <code>Label | URL</code>. Use <code>./#games</code>, <code>./#contact</code>, <code>./#disclaimer</code> for page sections.'],
+    ],
+    'home' => [
+        ['home.hero_show', 'Show the hero banner', 'bool', ''],
+        ['home.hero_badge', 'Hero badge', 'text', 'Small pill above the headline.'],
+        ['home.hero_title', 'Hero headline', 'text', ''],
+        ['home.hero_subtitle', 'Hero text', 'textarea', ''],
+        ['home.hero_button', 'Hero button label', 'text', 'Leave empty to hide the button.'],
+        ['home.grid_title', 'Game grid title', 'text', ''],
+        ['home.show_categories', 'Show category filter buttons', 'bool', 'Built from the categories of your games.'],
+    ],
+    'contact' => [
+        ['home.contact_show', 'Show the Contact section', 'bool', ''],
+        ['home.contact_title', 'Contact title', 'text', ''],
+        ['home.contact_text', 'Contact text', 'textarea', 'Plain text or HTML.'],
+        ['home.contact_email', 'Email', 'text', ''],
+        ['home.contact_phone', 'Phone', 'text', ''],
+        ['home.contact_address', 'Address', 'text', ''],
+        ['home.contact_form', 'Show contact form', 'bool', 'Messages arrive in the <a href="?tab=messages">Messages</a> tab.'],
+        ['home.disclaimer_show', 'Show the Disclaimer section', 'bool', ''],
+        ['home.disclaimer_title', 'Disclaimer title', 'text', ''],
+        ['home.disclaimer_text', 'Disclaimer text', 'textarea-lg', 'Plain text (blank line = new paragraph) or HTML.'],
+    ],
+    'footer' => [
+        ['footer.about', 'Footer about text', 'textarea', ''],
+        ['footer.copyright', 'Copyright line', 'text', '<code>{year}</code> becomes the current year.'],
+        ['footer.developer', 'Developer credit', 'text', ''],
+        ['footer.links', 'Footer links', 'links', 'One per line: <code>Label | URL</code>'],
+    ],
+    'ads' => [
+        ['ads.show_placeholders', 'Show “Advertisement” placeholder boxes when a slot is empty', 'bool', 'Turn this off once your ads are live.'],
+        ['ads.header', 'Header banner (below the menu, every page)', 'code', 'Recommended: responsive display ad or 728×90.'],
+        ['ads.footer', 'Footer banner (every page)', 'code', ''],
+        ['ads.grid', 'In-grid ad block (between game cards)', 'code', 'Recommended: in-feed or 300×250 ad.'],
+        ['ads.grid_every', 'Show the in-grid ad after every … games', 'number', '0 = never.'],
+        ['ads.play_top', 'Game page — above the game', 'code', ''],
+        ['ads.play_side', 'Game page — sidebar', 'code', 'Recommended: 300×250 or 300×600.'],
+        ['ads.play_bottom', 'Game page — below the game', 'code', ''],
+    ],
+];
+
+function get_path(array $arr, string $path)
+{
+    foreach (explode('.', $path) as $k) {
+        $arr = $arr[$k] ?? null;
+    }
+    return $arr;
+}
+
+function set_path(array &$arr, string $path, $value): void
+{
+    $ref = &$arr;
+    foreach (explode('.', $path) as $k) {
+        $ref = &$ref[$k];
+    }
+    $ref = $value;
+}
+
+$tab = preg_replace('/[^a-z]/', '', (string) ($_GET['tab'] ?? 'dashboard'));
+
+/* --------------------------------------------------------------- actions */
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check();
+    $action = (string) ($_POST['action'] ?? '');
+
+    try {
+        switch ($action) {
+            case 'settings':
+                $section = (string) ($_POST['section'] ?? '');
+                if (!isset($SCHEMA[$section])) {
+                    break;
+                }
+                $all = settings();
+                foreach ($SCHEMA[$section] as [$path, $label, $type]) {
+                    $field = str_replace('.', '__', $path);
+                    if ($type === 'bool') {
+                        $val = !empty($_POST[$field]);
+                    } elseif ($type === 'number') {
+                        $val = max(0, (int) ($_POST[$field] ?? 0));
+                    } elseif ($type === 'links') {
+                        $val = parse_links((string) ($_POST[$field] ?? ''));
+                    } elseif ($type === 'color') {
+                        $val = hex_color((string) ($_POST[$field] ?? ''), (string) get_path(default_settings(), $path));
+                    } elseif ($type === 'image') {
+                        $val = (string) get_path($all, $path);
+                        if (!empty($_POST[$field . '_remove'])) {
+                            delete_upload($val);
+                            $val = '';
+                        }
+                        if (!empty($_FILES[$field]) && $_FILES[$field]['error'] !== UPLOAD_ERR_NO_FILE) {
+                            $new = save_image_upload($_FILES[$field], 'logo');
+                            delete_upload($val);
+                            $val = $new;
+                        }
+                    } else {
+                        $val = str_replace("\r\n", "\n", (string) ($_POST[$field] ?? ''));
+                    }
+                    set_path($all, $path, $val);
+                }
+                store_save('settings', $all);
+                flash('Saved. Changes are live on the website.');
+                break;
+
+            case 'ads_txt':
+                $txt = str_replace("\r\n", "\n", trim((string) ($_POST['ads_txt'] ?? '')));
+                if ($txt === '') {
+                    @unlink(APP_ROOT . '/ads.txt');
+                } elseif (file_put_contents(APP_ROOT . '/ads.txt', $txt . "\n") === false) {
+                    throw new RuntimeException('Could not write ads.txt — check folder permissions.');
+                }
+                flash('ads.txt saved.');
+                break;
+
+            case 'game_save':
+                $games = games_all();
+                $origSlug = (string) ($_POST['orig_slug'] ?? '');
+                $idx = null;
+                foreach ($games as $i => $g) {
+                    if ($g['slug'] === $origSlug) {
+                        $idx = $i;
+                    }
+                }
+                $title = trim((string) ($_POST['title'] ?? ''));
+                if ($title === '') {
+                    throw new RuntimeException('Please give the game a title.');
+                }
+                $isNew = $idx === null;
+                if ($isNew) {
+                    $slug = slugify((string) ($_POST['slug'] ?? '') ?: $title);
+                    $base = $slug;
+                    $n = 2;
+                    while (game_find($slug) || is_dir(GAMES_DIR . '/' . $slug)) {
+                        $slug = $base . '-' . $n++;
+                    }
+                    $game = ['id' => $slug, 'slug' => $slug, 'plays' => 0, 'created' => date('c'), 'thumb' => '', 'entry' => ''];
+                } else {
+                    $game = $games[$idx];
+                    $slug = $game['slug'];
+                }
+
+                $game['title'] = mb_substr($title, 0, 80);
+                $game['category'] = mb_substr(trim((string) ($_POST['category'] ?? '')), 0, 40);
+                $game['description'] = mb_substr(trim((string) ($_POST['description'] ?? '')), 0, 300);
+                $game['emoji'] = mb_substr(trim((string) ($_POST['emoji'] ?? '')), 0, 8);
+                $game['color'] = hex_color((string) ($_POST['color'] ?? ''), '#7b61ff');
+                $game['order'] = (int) ($_POST['order'] ?? 100);
+                $game['enabled'] = !empty($_POST['enabled']);
+                $game['featured'] = !empty($_POST['featured']);
+
+                $zip = $_FILES['zip'] ?? null;
+                $hasZip = $zip && $zip['error'] !== UPLOAD_ERR_NO_FILE;
+                if ($isNew && !$hasZip) {
+                    throw new RuntimeException('Please choose the game .zip file to upload.');
+                }
+                $msg = $isNew ? 'Game added and live on the homepage.' : 'Game updated.';
+                if ($hasZip) {
+                    if ($zip['error'] !== UPLOAD_ERR_OK) {
+                        throw new RuntimeException(upload_error($zip['error']));
+                    }
+                    if (strtolower(pathinfo($zip['name'], PATHINFO_EXTENSION)) !== 'zip') {
+                        throw new RuntimeException('The game file must be a .zip');
+                    }
+                    $res = install_game_zip($zip['tmp_name'], $slug);
+                    $game['entry'] = $res['entry'];
+                    if ($res['thumb'] && (empty($game['thumb']) || str_starts_with($game['thumb'], 'games/'))) {
+                        $game['thumb'] = $res['thumb'];
+                    }
+                    $msg .= ' Game files installed (start page: ' . $res['entry'] . ').';
+                    if ($res['skipped']) {
+                        $msg .= ' ' . $res['skipped'] . ' server-side file(s) were skipped for safety.';
+                    }
+                }
+                if (!empty($_POST['thumb_remove'])) {
+                    delete_upload($game['thumb']);
+                    $game['thumb'] = '';
+                }
+                $thumbUrl = trim((string) ($_POST['thumb_url'] ?? ''));
+                if ($thumbUrl !== '' && preg_match('#^https?://#', $thumbUrl)) {
+                    $game['thumb'] = $thumbUrl;
+                }
+                if (!empty($_FILES['thumb']) && $_FILES['thumb']['error'] !== UPLOAD_ERR_NO_FILE) {
+                    $new = save_image_upload($_FILES['thumb'], 'thumb-' . $slug);
+                    delete_upload($game['thumb']);
+                    $game['thumb'] = $new;
+                }
+
+                if ($isNew) {
+                    $games[] = $game;
+                } else {
+                    $games[$idx] = $game;
+                }
+                games_save($games);
+                flash($msg);
+                redirect('?tab=games');
+
+            case 'game_delete':
+                $slug = (string) ($_POST['slug'] ?? '');
+                $games = games_all();
+                foreach ($games as $i => $g) {
+                    if ($g['slug'] === $slug) {
+                        delete_upload($g['thumb']);
+                        if (preg_match('/^[a-z0-9-]+$/', $slug)) {
+                            remove_dir(GAMES_DIR . '/' . $slug);
+                        }
+                        unset($games[$i]);
+                        flash('“' . $g['title'] . '” was deleted.');
+                    }
+                }
+                games_save($games);
+                redirect('?tab=games');
+
+            case 'game_toggle':
+                $games = games_all();
+                foreach ($games as &$g) {
+                    if ($g['slug'] === ($_POST['slug'] ?? '')) {
+                        $g['enabled'] = empty($g['enabled']);
+                    }
+                }
+                unset($g);
+                games_save($games);
+                redirect('?tab=games');
+
+            case 'game_move':
+                $games = games_all(); // already sorted by order
+                $slug = (string) ($_POST['slug'] ?? '');
+                $dir = ($_POST['dir'] ?? '') === 'up' ? -1 : 1;
+                foreach ($games as $i => $g) {
+                    if ($g['slug'] === $slug && isset($games[$i + $dir])) {
+                        [$games[$i], $games[$i + $dir]] = [$games[$i + $dir], $games[$i]];
+                        break;
+                    }
+                }
+                foreach ($games as $i => &$g) {
+                    $g['order'] = ($i + 1) * 10;
+                }
+                unset($g);
+                games_save($games);
+                redirect('?tab=games');
+
+            case 'msg_delete':
+                $id = (string) ($_POST['id'] ?? '');
+                store_save('messages', array_values(array_filter(store_load('messages', []), fn($m) => $m['id'] !== $id)));
+                flash('Message deleted.');
+                redirect('?tab=messages');
+
+            case 'account':
+                $acc = admin_account();
+                if (!password_verify((string) ($_POST['current'] ?? ''), $acc['password'])) {
+                    throw new RuntimeException('Your current password is not correct.');
+                }
+                $user = trim((string) ($_POST['username'] ?? ''));
+                $new = (string) ($_POST['new'] ?? '');
+                if (!preg_match('/^[A-Za-z0-9_.@-]{3,40}$/', $user)) {
+                    throw new RuntimeException('Username must be 3–40 letters, numbers or _ . @ -');
+                }
+                $acc['username'] = $user;
+                if ($new !== '') {
+                    if (strlen($new) < 5) {
+                        throw new RuntimeException('The new password must be at least 5 characters.');
+                    }
+                    if ($new !== (string) ($_POST['confirm'] ?? '')) {
+                        throw new RuntimeException('The two new passwords do not match.');
+                    }
+                    $acc['password'] = password_hash($new, PASSWORD_DEFAULT);
+                }
+                store_save('admin', $acc);
+                $_SESSION['admin'] = $user;
+                flash('Login details updated.');
+                break;
+        }
+    } catch (RuntimeException $ex) {
+        flash($ex->getMessage(), 'err');
+        if ($action === 'game_save') {
+            $_SESSION['game_form'] = $_POST;
+            redirect('?tab=games&edit=' . urlencode((string) ($_POST['orig_slug'] ?? '')) . (($_POST['orig_slug'] ?? '') === '' ? '&new=1' : ''));
+        }
+    }
+    redirect('?tab=' . urlencode($tab));
+}
+
+/* -------------------------------------------------------------- view data */
+$s = settings();
+$games = games_all();
+$messages = store_load('messages', []);
+$unread = count(array_filter($messages, fn($m) => empty($m['read'])));
+
+if ($tab === 'messages' && $unread) {
+    foreach ($messages as &$m) {
+        $m['read'] = true;
+    }
+    unset($m);
+    store_save('messages', $messages);
+}
+
+$TABS = [
+    'dashboard' => ['🏠', 'Dashboard'],
+    'games'     => ['🎮', 'Games'],
+    'ads'       => ['📢', 'Ads'],
+    'site'      => ['🎨', 'Site & Branding'],
+    'header'    => ['🔝', 'Header'],
+    'home'      => ['📄', 'Homepage'],
+    'contact'   => ['✉️', 'Contact & Disclaimer'],
+    'footer'    => ['🔚', 'Footer'],
+    'messages'  => ['💬', 'Messages'],
+    'account'   => ['🔐', 'Login & Password'],
+];
+if (!isset($TABS[$tab])) {
+    $tab = 'dashboard';
+}
+
+function render_field(array $f, array $s): void
+{
+    [$path, $label, $type, $help] = $f + [3 => ''];
+    $name = str_replace('.', '__', $path);
+    $val = get_path($s, $path);
+    echo '<div class="field">';
+    if ($type === 'bool') {
+        echo '<label class="switch"><input type="checkbox" name="' . e($name) . '" value="1"' . ($val ? ' checked' : '') . '><span></span>' . $label . '</label>';
+    } else {
+        echo '<label class="lbl" for="' . e($name) . '">' . $label . '</label>';
+        if ($type === 'text') {
+            echo '<input id="' . e($name) . '" name="' . e($name) . '" value="' . e($val) . '">';
+        } elseif ($type === 'number') {
+            echo '<input type="number" min="0" id="' . e($name) . '" name="' . e($name) . '" value="' . e($val) . '" class="short">';
+        } elseif ($type === 'color') {
+            echo '<div class="color-row"><input type="color" id="' . e($name) . '" name="' . e($name) . '" value="' . e($val) . '"><code>' . e($val) . '</code></div>';
+        } elseif ($type === 'textarea' || $type === 'textarea-lg') {
+            echo '<textarea id="' . e($name) . '" name="' . e($name) . '" rows="' . ($type === 'textarea-lg' ? 10 : 3) . '">' . e($val) . '</textarea>';
+        } elseif ($type === 'code') {
+            echo '<textarea class="code" spellcheck="false" id="' . e($name) . '" name="' . e($name) . '" rows="5" placeholder="Paste ad code here…">' . e($val) . '</textarea>';
+        } elseif ($type === 'links') {
+            echo '<textarea class="code" id="' . e($name) . '" name="' . e($name) . '" rows="5">' . e(links_text((array) $val)) . '</textarea>';
+        } elseif ($type === 'image') {
+            if ($val) {
+                echo '<div class="img-row"><img src="../' . e($val) . '" alt=""><label class="check"><input type="checkbox" name="' . e($name) . '_remove" value="1"> Remove</label></div>';
+            }
+            echo '<input type="file" accept="image/*" id="' . e($name) . '" name="' . e($name) . '">';
+        } elseif (str_starts_with($type, 'select:')) {
+            echo '<select id="' . e($name) . '" name="' . e($name) . '">';
+            foreach (explode(',', substr($type, 7)) as $opt) {
+                [$v, $l] = explode('=', $opt);
+                echo '<option value="' . e($v) . '"' . ($val === $v ? ' selected' : '') . '>' . e($l) . '</option>';
+            }
+            echo '</select>';
+        }
+    }
+    if ($help) {
+        echo '<p class="help">' . $help . '</p>';
+    }
+    echo '</div>';
+}
+
+$siteUrl = '../';
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title><?= e($TABS[$tab][1]) ?> — Admin — <?= e($s['site']['name']) ?></title>
+<link rel="stylesheet" href="<?= e(asset('assets/admin.css')) ?>">
+</head>
+<body>
+<div class="admin">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-brand"><span><?= e($s['site']['logo_emoji']) ?></span> <?= e($s['site']['name']) ?></div>
+    <nav>
+      <?php foreach ($TABS as $k => [$icon, $label]): ?>
+        <a href="?tab=<?= $k ?>" class="<?= $k === $tab ? 'active' : '' ?>"><span><?= $icon ?></span><?= e($label) ?>
+          <?php if ($k === 'messages' && $unread): ?><b class="badge"><?= $unread ?></b><?php endif; ?></a>
+      <?php endforeach; ?>
+    </nav>
+    <div class="side-foot">
+      <a href="<?= e($siteUrl) ?>" target="_blank">↗ View website</a>
+      <a href="logout.php">⎋ Log out</a>
+    </div>
+  </aside>
+
+  <main class="content">
+    <div class="topbar">
+      <button class="menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+      <h1><?= $TABS[$tab][0] ?> <?= e($TABS[$tab][1]) ?></h1>
+      <span class="who">Signed in as <b><?= e($_SESSION['admin']) ?></b></span>
+    </div>
+
+    <?php foreach (flash() as [$type, $msg]): ?>
+      <div class="alert <?= e($type) ?>"><?= e($msg) ?></div>
+    <?php endforeach; ?>
+
+<?php if ($tab === 'dashboard'):
+    $plays = array_sum(array_map(fn($g) => (int) $g['plays'], $games));
+    $live = count(array_filter($games, fn($g) => !empty($g['enabled'])));
+    $adSlots = ['header', 'footer', 'grid', 'play_top', 'play_side', 'play_bottom'];
+    $adsOn = count(array_filter($adSlots, fn($k) => trim($s['ads'][$k]) !== ''));
+    ?>
+    <div class="stats">
+      <div class="stat"><b><?= $live ?></b><span>Live games</span></div>
+      <div class="stat"><b><?= number_format($plays) ?></b><span>Total plays</span></div>
+      <div class="stat"><b><?= $adsOn ?>/<?= count($adSlots) ?></b><span>Ad slots filled</span></div>
+      <div class="stat"><b><?= $unread ?></b><span>Unread messages</span></div>
+    </div>
+
+    <div class="grid2">
+      <section class="card">
+        <h2>Homepage layout</h2>
+        <p class="help">Click any block to edit it.</p>
+        <div class="layout-map">
+          <a href="?tab=header" class="blk">Header — <?= e($s['header']['title']) ?></a>
+          <a href="?tab=ads" class="blk ad <?= trim($s['ads']['header']) ? 'on' : '' ?>">📢 Header ad</a>
+          <?php if ($s['home']['hero_show']): ?><a href="?tab=home" class="blk tall">Hero banner</a><?php endif; ?>
+          <div class="blk-grid">
+            <?php $every = (int) $s['ads']['grid_every']; $shown = array_values(array_filter($games, fn($g) => !empty($g['enabled'])));
+            foreach (array_slice($shown, 0, 12) as $i => $g): ?>
+              <a href="?tab=games&edit=<?= e(urlencode($g['slug'])) ?>" class="blk game" title="<?= e($g['title']) ?>"><?= e($g['emoji'] ?: '🎮') ?></a>
+              <?php if ($every && ($i + 1) % $every === 0 && $i + 1 < count($shown)): ?><a href="?tab=ads" class="blk ad <?= trim($s['ads']['grid']) ? 'on' : '' ?>">📢</a><?php endif; ?>
+            <?php endforeach; ?>
+            <a href="?tab=games&new=1" class="blk game add">＋</a>
+          </div>
+          <?php if ($s['home']['contact_show']): ?><a href="?tab=contact" class="blk">Contact</a><?php endif; ?>
+          <?php if ($s['home']['disclaimer_show']): ?><a href="?tab=contact" class="blk">Disclaimer</a><?php endif; ?>
+          <a href="?tab=ads" class="blk ad <?= trim($s['ads']['footer']) ? 'on' : '' ?>">📢 Footer ad</a>
+          <a href="?tab=footer" class="blk">Footer — © &amp; developer credit</a>
+        </div>
+      </section>
+      <section class="card">
+        <h2>Quick start</h2>
+        <ol class="steps">
+          <li><a href="?tab=games&new=1">Upload a game</a> as a .zip with an <code>index.html</code> inside.</li>
+          <li>Paste your AdSense code into the <a href="?tab=ads">ad slots</a>, and your auto-ads script into <a href="?tab=site">Site → head code</a>.</li>
+          <li>Add your publisher line to <a href="?tab=ads#adstxt">ads.txt</a>.</li>
+          <li>Edit the <a href="?tab=contact">contact &amp; disclaimer</a> text.</li>
+          <li><a href="?tab=account">Change your password</a> from the default.</li>
+        </ol>
+        <?php if (password_verify('12345', admin_account()['password'])): ?>
+          <div class="alert err">You are still using the default password <b>12345</b>. Please change it.</div>
+        <?php endif; ?>
+      </section>
+    </div>
+
+<?php elseif ($tab === 'games'):
+    $editing = null;
+    if (isset($_GET['new']) || isset($_GET['edit'])) {
+        $editing = isset($_GET['edit']) && $_GET['edit'] !== '' ? game_find((string) $_GET['edit']) : null;
+        $form = $_SESSION['game_form'] ?? null;
+        unset($_SESSION['game_form']);
+        $g = $editing ?? ['slug' => '', 'title' => '', 'category' => '', 'description' => '', 'emoji' => '🎮', 'color' => '#7b61ff', 'order' => (count($games) + 1) * 10, 'enabled' => true, 'featured' => false, 'thumb' => '', 'entry' => ''];
+        if ($form) {
+            foreach (['title', 'category', 'description', 'emoji', 'color', 'order'] as $k) {
+                $g[$k] = $form[$k] ?? $g[$k];
+            }
+        }
+        $cats = array_values(array_unique(array_filter(array_map(fn($x) => $x['category'], $games))));
+        ?>
+    <section class="card">
+      <h2><?= $editing ? 'Edit “' . e($editing['title']) . '”' : 'Add a new game' ?></h2>
+      <form method="post" enctype="multipart/form-data" class="form">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="game_save">
+        <input type="hidden" name="orig_slug" value="<?= e($editing['slug'] ?? '') ?>">
+        <div class="cols">
+          <div>
+            <div class="field"><label class="lbl">Title *</label><input name="title" required maxlength="80" value="<?= e($g['title']) ?>"></div>
+            <?php if (!$editing): ?>
+              <div class="field"><label class="lbl">Web address (optional)</label><input name="slug" placeholder="auto from title, e.g. chess-master" pattern="[a-zA-Z0-9- ]*"><p class="help">The game will open at <code>play.php?g=<i>this-name</i></code></p></div>
+            <?php else: ?>
+              <div class="field"><label class="lbl">Web address</label><input value="play.php?g=<?= e($g['slug']) ?>" readonly></div>
+            <?php endif; ?>
+            <div class="field"><label class="lbl">Category</label><input name="category" list="cats" maxlength="40" value="<?= e($g['category']) ?>" placeholder="e.g. Strategy, Puzzle, Cards">
+              <datalist id="cats"><?php foreach ($cats as $c): ?><option value="<?= e($c) ?>"><?php endforeach; ?></datalist></div>
+            <div class="field"><label class="lbl">Short description</label><textarea name="description" rows="3" maxlength="300"><?= e($g['description']) ?></textarea></div>
+            <div class="row3">
+              <div class="field"><label class="lbl">Icon emoji</label><input name="emoji" maxlength="8" value="<?= e($g['emoji']) ?>"></div>
+              <div class="field"><label class="lbl">Card colour</label><input type="color" name="color" value="<?= e(hex_color((string) $g['color'], '#7b61ff')) ?>"></div>
+              <div class="field"><label class="lbl">Grid position</label><input type="number" name="order" value="<?= e($g['order']) ?>"><p class="help">Lower = first</p></div>
+            </div>
+            <div class="field"><label class="switch"><input type="checkbox" name="enabled" value="1" <?= !empty($g['enabled']) ? 'checked' : '' ?>><span></span>Live on website</label></div>
+            <div class="field"><label class="switch"><input type="checkbox" name="featured" value="1" <?= !empty($g['featured']) ? 'checked' : '' ?>><span></span>Show “Featured” badge</label></div>
+          </div>
+          <div>
+            <div class="field drop">
+              <label class="lbl">Game files (.zip) <?= $editing ? '— upload only to replace' : '*' ?></label>
+              <input type="file" name="zip" accept=".zip,application/zip" <?= $editing ? '' : 'required' ?>>
+              <p class="help">Zip your game folder. It must contain an <code>index.html</code> (HTML5 / JavaScript game). Images, sounds, JS and CSS files are all fine. Include <code>thumbnail.png</code> to use it as the card picture automatically. Max upload size on this server: <b><?= e(ini_get('upload_max_filesize')) ?></b>.</p>
+              <?php if ($editing): ?><p class="help">Current start page: <code><?= e($g['entry']) ?></code> · <a href="../play.php?g=<?= e(urlencode($g['slug'])) ?>" target="_blank">Open game ↗</a></p><?php endif; ?>
+            </div>
+            <div class="field">
+              <label class="lbl">Card picture (optional)</label>
+              <?php if (!empty($g['thumb'])): ?>
+                <div class="img-row"><img src="<?= e(preg_match('#^https?://#', $g['thumb']) ? $g['thumb'] : '../' . $g['thumb']) ?>" alt=""><label class="check"><input type="checkbox" name="thumb_remove" value="1"> Remove picture</label></div>
+              <?php endif; ?>
+              <input type="file" name="thumb" accept="image/*">
+              <input name="thumb_url" placeholder="…or paste an image URL (https://…)" style="margin-top:8px">
+              <p class="help">Best size 800×600. Without a picture the card shows the emoji on the colour.</p>
+            </div>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn primary" type="submit"><?= $editing ? 'Save changes' : 'Upload &amp; publish' ?></button>
+          <a class="btn" href="?tab=games">Cancel</a>
+        </div>
+      </form>
+    </section>
+    <?php } else { ?>
+    <div class="toolbar">
+      <p class="help">Games appear in the homepage grid in this order. Use the arrows to move them.</p>
+      <a class="btn primary" href="?tab=games&new=1">＋ Add game</a>
+    </div>
+    <section class="card flush">
+      <table class="table">
+        <thead><tr><th></th><th>Game</th><th>Category</th><th>Plays</th><th>Status</th><th>Order</th><th></th></tr></thead>
+        <tbody>
+        <?php foreach ($games as $i => $g): $t = thumb_url($g); ?>
+          <tr>
+            <td><div class="thumb" style="background:<?= e(hex_color($g['color'] ?? '', '#7b61ff')) ?>"><?php if ($t): ?><img src="<?= e($t) ?>" alt=""><?php else: ?><?= e($g['emoji'] ?: '🎮') ?><?php endif; ?></div></td>
+            <td><b><?= e($g['title']) ?></b><?= !empty($g['featured']) ? ' <span class="tag">Featured</span>' : '' ?><br><small class="muted"><?= e(mb_strimwidth($g['description'], 0, 70, '…')) ?></small></td>
+            <td><?= e($g['category']) ?></td>
+            <td><?= number_format((int) $g['plays']) ?></td>
+            <td>
+              <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="game_toggle"><input type="hidden" name="slug" value="<?= e($g['slug']) ?>">
+                <button class="status <?= !empty($g['enabled']) ? 'on' : 'off' ?>" title="Click to switch"><?= !empty($g['enabled']) ? 'Live' : 'Hidden' ?></button></form>
+            </td>
+            <td class="nowrap">
+              <?php foreach (['up' => '▲', 'down' => '▼'] as $dir => $sym): ?>
+                <form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="action" value="game_move"><input type="hidden" name="slug" value="<?= e($g['slug']) ?>"><input type="hidden" name="dir" value="<?= $dir ?>">
+                  <button class="icon-btn" <?= ($dir === 'up' && $i === 0) || ($dir === 'down' && $i === count($games) - 1) ? 'disabled' : '' ?>><?= $sym ?></button></form>
+              <?php endforeach; ?>
+            </td>
+            <td class="nowrap right">
+              <a class="btn sm" href="../play.php?g=<?= e(urlencode($g['slug'])) ?>" target="_blank">Play</a>
+              <a class="btn sm" href="?tab=games&edit=<?= e(urlencode($g['slug'])) ?>">Edit</a>
+              <form method="post" class="inline" onsubmit="return confirm('Delete “<?= e(addslashes($g['title'])) ?>” and all its files?')"><?= csrf_field() ?><input type="hidden" name="action" value="game_delete"><input type="hidden" name="slug" value="<?= e($g['slug']) ?>">
+                <button class="btn sm danger">Delete</button></form>
+            </td>
+          </tr>
+        <?php endforeach; ?>
+        <?php if (!$games): ?><tr><td colspan="7" class="center muted">No games yet.</td></tr><?php endif; ?>
+        </tbody>
+      </table>
+    </section>
+    <?php } ?>
+
+<?php elseif (isset($SCHEMA[$tab])): ?>
+    <?php if ($tab === 'ads'): ?>
+      <div class="alert info">Paste the full ad unit code from Google AdSense (the <code>&lt;script&gt;…&lt;ins class="adsbygoogle"…&gt;…&lt;/script&gt;</code> block) into any slot below. Leave a slot empty to hide it.</div>
+    <?php endif; ?>
+    <section class="card">
+      <form method="post" enctype="multipart/form-data" class="form">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="settings">
+        <input type="hidden" name="section" value="<?= e($tab) ?>">
+        <?php foreach ($SCHEMA[$tab] as $f) { render_field($f, $s); } ?>
+        <div class="actions"><button class="btn primary" type="submit">Save changes</button>
+          <a class="btn" href="../" target="_blank">View website ↗</a></div>
+      </form>
+    </section>
+    <?php if ($tab === 'ads'): $adsTxt = is_file(APP_ROOT . '/ads.txt') ? file_get_contents(APP_ROOT . '/ads.txt') : ''; ?>
+    <section class="card" id="adstxt">
+      <h2>ads.txt</h2>
+      <p class="help">AdSense asks for an <code>ads.txt</code> file. Paste the line from AdSense (e.g. <code>google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0</code>). It is served at <code><?= e(base_url()) ?>ads.txt</code> — it must be at your domain root, so install this site in the root folder of your domain.</p>
+      <form method="post" class="form">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="ads_txt">
+        <textarea class="code" name="ads_txt" rows="4" spellcheck="false"><?= e($adsTxt) ?></textarea>
+        <div class="actions"><button class="btn primary" type="submit">Save ads.txt</button></div>
+      </form>
+    </section>
+    <?php endif; ?>
+
+<?php elseif ($tab === 'messages'): ?>
+    <?php if (!$messages): ?>
+      <section class="card center muted">No messages yet. Messages sent from the contact form on your homepage show up here.</section>
+    <?php endif; ?>
+    <?php foreach ($messages as $m): ?>
+      <section class="card msg">
+        <div class="msg-head">
+          <div><b><?= e($m['name']) ?></b> · <a href="mailto:<?= e($m['email']) ?>"><?= e($m['email']) ?></a><?= empty($m['read']) ? ' <span class="tag">New</span>' : '' ?></div>
+          <div class="muted small"><?= e(date('d M Y, H:i', strtotime($m['date']))) ?>
+            <form method="post" class="inline" onsubmit="return confirm('Delete this message?')"><?= csrf_field() ?><input type="hidden" name="action" value="msg_delete"><input type="hidden" name="id" value="<?= e($m['id']) ?>"><button class="btn sm danger">Delete</button></form>
+          </div>
+        </div>
+        <p class="msg-body"><?= nl2br(e($m['message'])) ?></p>
+      </section>
+    <?php endforeach; ?>
+
+<?php elseif ($tab === 'account'): ?>
+    <section class="card narrow">
+      <form method="post" class="form" autocomplete="off">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="account">
+        <div class="field"><label class="lbl">Username (login ID)</label><input name="username" required value="<?= e(admin_account()['username']) ?>" autocomplete="username"></div>
+        <div class="field"><label class="lbl">New password</label><input type="password" name="new" autocomplete="new-password"><p class="help">Leave empty to keep the current password.</p></div>
+        <div class="field"><label class="lbl">Confirm new password</label><input type="password" name="confirm" autocomplete="new-password"></div>
+        <hr>
+        <div class="field"><label class="lbl">Current password *</label><input type="password" name="current" required autocomplete="current-password"><p class="help">Needed to confirm any change.</p></div>
+        <div class="actions"><button class="btn primary" type="submit">Update login</button></div>
+      </form>
+    </section>
+<?php endif; ?>
+  </main>
+</div>
+<script>
+document.querySelectorAll('input[type=color]').forEach(function (i) {
+  i.addEventListener('input', function () { var c = i.parentNode.querySelector('code'); if (c) c.textContent = i.value; });
+});
+</script>
+</body>
+</html>
