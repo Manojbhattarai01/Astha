@@ -199,8 +199,8 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div class="dialog">
     <h1>JAKAROO</h1>
     <p>A race of marbles driven by playing cards. You play <b style="color:var(--c0)">red</b> at the bottom and team up with the <b style="color:var(--c2)">yellow</b> bot across the board,
-      against the <b style="color:var(--c1)">blue</b> &amp; <b style="color:var(--c3)">green</b> bots. Get all <b>8</b> of your team's marbles into the home lanes first.</p>
-    <p>Every game is fully random: the deck is shuffled with a cryptographic random source, the first dealer is drawn at random, and each bot gets a random name and personality.</p>
+      against the <b style="color:var(--c1)">blue</b> &amp; <b style="color:var(--c3)">green</b> bots. Get all <b>8</b> of your team's marbles into your bases first.</p>
+    <p>Every game is fully random: the deck is shuffled with a cryptographic random source, the match leader is chosen by drawing the highest card, and each bot gets a random name and personality.</p>
     <div class="row">
       <button class="btn primary" id="btnStart">Deal me in</button>
       <button class="btn" id="btnRules2">How to play</button>
@@ -210,23 +210,26 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 <div class="modal" id="rulesModal">
   <div class="dialog">
-    <h2>How to play</h2>
-    <p>Each round, everyone gets 4 cards. On your turn play <b>one</b> card and move a marble. If no card can move, you must burn (discard) one.</p>
+    <h2>How to play (official rulebook)</h2>
+    <p><b>Graveyard</b> = where your marbles wait at the start · <b>Home</b> = your drop square on the track (ringed in your colour) · <b>Base</b> = your 4 finishing holes. Fill all 4 base holes, then help your partner (opposite you). The first team with all 8 marbles in base wins.</p>
+    <p>Everyone draws a random card; the <b>highest card</b> becomes match leader and plays first. The leader deals 3 times from one 52-card deck: <b>4, 4, then 5</b> cards each. Then the next player becomes match leader.</p>
     <table class="rules">
-      <tr><td>A</td><td>Bring a marble out, or move 1 or 11</td></tr>
-      <tr><td>K</td><td>Bring a marble out, or move 13</td></tr>
+      <tr><td>A</td><td>Drop a marble from graveyard to home, or move 1 or 11</td></tr>
+      <tr><td>K</td><td>Drop a marble, or move 13 <b>killing every marble on its way</b> (even your own)</td></tr>
       <tr><td>Q</td><td>Move 12</td></tr>
-      <tr><td>J</td><td>Swap one of your marbles with any other player's marble on the track</td></tr>
-      <tr><td>7</td><td>Move 7, or split 7 steps between two of your marbles</td></tr>
-      <tr><td>5</td><td>Move <i>any</i> marble on the track 5 forward, even an opponent's</td></tr>
-      <tr><td>4</td><td>Move 4 backward (a great shortcut to home from your start)</td></tr>
-      <tr><td>2 3 6 8 9 10</td><td>Move that many steps forward</td></tr>
+      <tr><td>J</td><td>Swap your marble with any other marble on the board (not marbles on their home or in base)</td></tr>
+      <tr><td>10</td><td>Move 10, <b>or</b> stop the next player: they throw a card without playing it</td></tr>
+      <tr><td>7</td><td>Move 7, or split 7 between two marbles (e.g. 3 + 4)</td></tr>
+      <tr><td>5</td><td>Move <b>any</b> marble on the board 5 steps — yours or anyone's</td></tr>
+      <tr><td>4</td><td>Move 4 steps <b>backwards</b> (anti-clockwise)</td></tr>
+      <tr><td>2 3 6 8 9</td><td>Move that many steps clockwise</td></tr>
     </table>
     <ul>
-      <li>Land exactly on another marble to send it back to its base.</li>
-      <li>A marble sitting on its own <b>start</b> square is protected: nobody can pass, land on, or swap it.</li>
-      <li>Marbles travel clockwise all the way around, then enter their 4-hole home lane. You can't jump over marbles in the home lane.</li>
-      <li>Once all 4 of your marbles are home, you play your cards to move your partner's marbles.</li>
+      <li>You can't move a marble over another of <b>your own</b> marbles, and you can pass over at most <b>one</b> other marble per move.</li>
+      <li>Landing on any marble kills it and sends it back to its graveyard — even your own marble.</li>
+      <li>A marble on its own home square is safe: nobody can jump over it, kill it or swap with it.</li>
+      <li>With no marble outside the graveyard you need a drop card (A or K) to play.</li>
+      <li>If none of your cards can be played, you throw your whole hand and wait for the next deal.</li>
     </ul>
     <p><b>Controls:</b> tap a card, tap a glowing marble, then tap the <b>yellow spot</b> where it should go (or use the buttons). Press <b>Esc</b> to cancel.</p>
     <div class="row"><button class="btn primary" id="btnCloseRules">Got it</button></div>
@@ -253,7 +256,7 @@ const LIGHT=['#ffc2cf','#c4e9ff','#fff0c4','#c6f7dc'];
 const DARK=['#a3163a','#0f5d99','#a86b00','#13774a'];
 const BOT_NAMES=['Nova','Falcon','Zara','Orion','Luna','Rex','Kai','Maya','Leo','Sami','Noor','Faris','Lina','Omar','Rumi','Hana','Tariq','Yara','Zayn','Dana','Bolt','Pixel','Echo','Blaze'];
 let NAMES=['You','Bot 1','Bot 2','Bot 3'];
-const FX={A:'Out · 1 · 11',K:'Out · 13',Q:'12',J:'Swap','10':'10','9':'9','8':'8','7':'Split 7','6':'6','5':'Any · 5','4':'Back 4','3':'3','2':'2'};
+const FX={A:'Out · 1 · 11',K:'Out · 13 kill',Q:'12',J:'Swap','10':'10 · Stop','9':'9','8':'8','7':'Split 7','6':'6','5':'Any · 5','4':'Back 4','3':'3','2':'2'};
 const COST={A:5,K:5,J:4,'7':3,'4':2,'5':2};
 const PERSONAS=[{n:'Cautious',danger:16,noise:2,greed:1},{n:'Aggressive',danger:6,noise:4,greed:1.6},{n:'Wild',danger:9,noise:14,greed:1.2},{n:'Calculated',danger:12,noise:1,greed:1.3},{n:'Sneaky',danger:13,noise:6,greed:1.1}];
 const params=new URLSearchParams(location.search);
@@ -276,12 +279,21 @@ function newDeck(){const d=[];for(const s of SUITS)for(const r of RANKS)d.push({
 function occ(P,sq){for(let i=0;i<16;i++)if(P[i]===sq)return i;return -1;}
 function isProt(P,id){return P[id]===startOf(ownerOf(id));}
 
-function fwdPath(P,id,n){
+/* Rulebook movement:
+   - a marble may not pass over another marble of its own owner
+   - it may pass over at most ONE other marble in a single move
+   - nobody may pass, land on, kill or swap a marble sitting on its own Home square
+   - landing on any marble kills it (even your own)
+   - K (13) kills every marble it passes (except protected ones, which block it)
+   - nobody may jump over marbles inside a Base lane */
+function walk(P,id,n,back,king){
   const o=ownerOf(id);let cur=P[id];if(cur<0)return null;
-  const path=[];
+  if(back&&isHome(cur))return null;
+  const path=[],kills=[];let passed=0;
   for(let s=1;s<=n;s++){
     let next;const rem=n-s;
-    if(isHome(cur)){
+    if(back)next=(cur-1+T)%T;
+    else if(isHome(cur)){
       if(homeIdx(cur)>=3)return null;
       next=cur+1;if(occ(P,next)!==-1)return null;
     }else{
@@ -289,31 +301,32 @@ function fwdPath(P,id,n){
       if(prog===T-1&&rem<=3){
         for(let j=0;j<=rem;j++)if(occ(P,homeSq(o,j))!==-1)return null;
         next=homeSq(o,0);
-      }else{
-        next=(cur+1)%T;
-        const b=occ(P,next);if(b!==-1&&b!==id&&isProt(P,b))return null;
+      }else next=(cur+1)%T;
+    }
+    if(!isHome(next)){
+      const b=occ(P,next);
+      if(b!==-1&&b!==id){
+        if(isProt(P,b))return null;
+        if(rem>0){
+          if(king)kills.push(b);
+          else{if(ownerOf(b)===o)return null;if(++passed>1)return null;}
+        }
       }
     }
     path.push(next);cur=next;
   }
-  const b=occ(P,cur);if(b!==-1&&b!==id&&ownerOf(b)===o)return null;
-  return path;
+  return {path,kills};
 }
-function backPath(P,id,n){
-  let cur=P[id];if(cur<0||isHome(cur))return null;const path=[];
-  for(let s=0;s<n;s++){const nx=(cur-1+T)%T;const b=occ(P,nx);if(b!==-1&&b!==id&&isProt(P,b))return null;path.push(nx);cur=nx;}
-  const b=occ(P,cur);if(b!==-1&&b!==id&&ownerOf(b)===ownerOf(id))return null;
-  return path;
-}
-function fwdPart(P,id,n){const p=fwdPath(P,id,n);return p?{kind:'fwd',m:id,n,path:p}:null;}
-function backPart(P,id,n){const p=backPath(P,id,n);return p?{kind:'back',m:id,n,path:p}:null;}
+function fwdPart(P,id,n,king){const w=walk(P,id,n,false,king);return w?{kind:'fwd',m:id,n,path:w.path,kills:w.kills}:null;}
+function backPart(P,id,n){const w=walk(P,id,n,true,false);return w?{kind:'back',m:id,n,path:w.path,kills:[]}:null;}
 function outPart(P,id){
-  if(P[id]!==-1)return null;const o=ownerOf(id);const s=startOf(o);const b=occ(P,s);
-  if(b!==-1&&ownerOf(b)===o)return null;return {kind:'out',m:id,path:[s]};
+  if(P[id]!==-1)return null;const s=startOf(ownerOf(id));const b=occ(P,s);
+  if(b!==-1&&isProt(P,b))return null;return {kind:'out',m:id,path:[s],kills:[]};
 }
 function applyPart(P,pt){
   const Q=P.slice();const cap=[];
   if(pt.kind==='swap'){const a=Q[pt.m];Q[pt.m]=Q[pt.t];Q[pt.t]=a;return {P:Q,cap};}
+  for(const k of pt.kills||[])if(k!==pt.m&&Q[k]!==-1){Q[k]=-1;cap.push(k);}
   const dest=pt.path[pt.path.length-1];const b=occ(Q,dest);
   if(b!==-1&&b!==pt.m){Q[b]=-1;cap.push(b);}
   Q[pt.m]=dest;return {P:Q,cap};
@@ -327,7 +340,7 @@ function genMoves(P,p,card){
   const fwdAll=n=>mine.forEach(id=>add(fwdPart(P,id,n)));
   if(r==='A'||r==='K')mine.forEach(id=>add(outPart(P,id)));
   if(r==='A'){fwdAll(1);fwdAll(11);}
-  else if(r==='K')fwdAll(13);
+  else if(r==='K')mine.forEach(id=>add(fwdPart(P,id,13,true)));
   else if(r==='Q')fwdAll(12);
   else if(r==='J'){
     for(const a of mine){if(P[a]<0||isHome(P[a]))continue;
@@ -342,6 +355,11 @@ function genMoves(P,p,card){
       for(const b of mine){if(b===a||P2[b]<0)continue;const p2=fwdPart(P2,b,7-n);if(p2)out.push({parts:[p1,p2]});}
     }
   }
+  else if(r==='10'){
+    fwdAll(10);
+    const nx=(p+1)%4;
+    if(G&&G.hands[nx]&&G.hands[nx].length&&mine.some(id=>P[id]>=0))out.push({parts:[],stop:true});
+  }
   else fwdAll(+r);
   out.forEach(m=>{m.card=card;m.player=p;m.desc=describe(P,m);});
   return out;
@@ -352,15 +370,16 @@ const L=id=>`<span class="lb" style="color:${COLORS[ownerOf(id)]}">${NAMES[owner
 const PL=p=>`<span class="lb" style="color:${COLORS[p]}">${NAMES[p]}</span>`;
 const miniCard=c=>`<span class="mini ${(c.s==='♥'||c.s==='♦')?'red':''}">${c.r}${c.s}</span>`;
 function describe(P,mv){
+  if(mv.stop)return `Stop ${PL((mv.player+1)%4)} — they must throw a card`;
   const txt=mv.parts.map(pt=>{
     const last=pt.path?pt.path[pt.path.length-1]:null;
     if(pt.kind==='out')return `bring ${L(pt.m)} out`;
     if(pt.kind==='swap')return `swap ${L(pt.m)} ↔ ${L(pt.t)}`;
     if(pt.kind==='back')return `${L(pt.m)} back ${pt.n}`;
-    return `${L(pt.m)} +${pt.n}${isHome(last)&&!isHome(P[pt.m])?' → home':''}`;
+    return `${L(pt.m)} +${pt.n}${isHome(last)&&!isHome(P[pt.m])?' → base':''}`;
   }).join(', ');
   const cap=simulate(P,mv).cap;
-  return txt.charAt(0).toUpperCase()+txt.slice(1)+(cap.length?` <span style="color:#ff8a8a">✦ hits ${cap.map(L).join(', ')}</span>`:'');
+  return txt.charAt(0).toUpperCase()+txt.slice(1)+(cap.length?` <span style="color:#ff8a8a">✦ kills ${cap.map(L).join(', ')}</span>`:'');
 }
 
 /* ---------- AI ---------- */
@@ -388,7 +407,8 @@ function aiChoose(p){
   for(const c of G.hands[p]){
     for(const mv of genMoves(G.P,p,c)){
       const r=simulate(G.P,mv);
-      const s=evalState(r.P,team,w)-base-(COST[c.r]||0)+rf()*w.noise;
+      let s=evalState(r.P,team,w)-base-(COST[c.r]||0)+rf()*w.noise;
+      if(mv.stop)s+=7+rf()*8;
       if(s>bs){bs=s;best=mv;}
     }
   }
@@ -541,38 +561,59 @@ function thinkMs(){return speed===1?650+rf()*350:250;}
 function newGame(){
   const gen=(G?G.gen:0)+1;
   const pers=shuffle(PERSONAS.slice());
-  G={gen,P:Array(16).fill(-1),hands:[[],[],[],[]],deck:newDeck(),round:0,over:false,busy:false,sel:null,last:null,hmoves:{},
-     ai:[0,1,2,3].map(i=>Object.assign({},pers[i])),dealer:rnd(4),pile:[]};
+  G={gen,P:Array(16).fill(-1),hands:[[],[],[],[]],deck:[],round:0,over:false,busy:false,sel:null,last:null,hmoves:{},
+     ai:[0,1,2,3].map(i=>Object.assign({},pers[i])),pile:[],dealNo:0,stopped:[false,false,false,false]};
   const bn=shuffle(BOT_NAMES.slice());NAMES=['You',bn[0],bn[1],bn[2]];
-  G.turn=(G.dealer+1)%4;
   document.getElementById('log').innerHTML='';
   renderPile();
   document.getElementById('overModal').classList.remove('show');
   for(let id=0;id<16;id++)placeMarble(id,true);
-  log(`New game! ${PL(G.dealer)} deals; ${PL(G.turn)} starts.`);
+  log('New game! Everyone draws a random card — the highest card becomes <b>match leader</b>.');
+  G.leader=drawLeader();
+  log(`${PL(G.leader)} is the match leader and plays first.`);
   deal();render();loop(gen);
 }
+const cardVal=c=>RANKS.indexOf(c.r)+1; // A=1 … K=13
+function drawLeader(){
+  let cands=[0,1,2,3];
+  for(;;){
+    const d=newDeck();const draws=cands.map(p=>({p,c:d.pop()}));
+    log('Draw: '+draws.map(x=>`${PL(x.p)} ${miniCard(x.c)}`).join(' · '));
+    const mx=Math.max(...draws.map(x=>cardVal(x.c)));
+    cands=draws.filter(x=>cardVal(x.c)===mx).map(x=>x.p);
+    if(cands.length===1)return cands[0];
+    log('Tie for highest — those players draw again.');
+  }
+}
+// Each match leader deals 3 times from one 52-card deck: 4, 4, then 5 cards each.
+// Then the next player becomes match leader with a freshly shuffled deck.
+const DEAL_SIZES=[4,4,5];
 function deal(){
-  if(G.deck.length<16){G.deck=newDeck();log('A fresh deck is shuffled.');}
+  if(G.dealNo===3){G.dealNo=0;G.leader=(G.leader+1)%4;log(`${PL(G.leader)} becomes the new match leader.`);}
+  if(G.dealNo===0){G.deck=newDeck();log(`${PL(G.leader)} shuffles a fresh deck.`);}
+  const n=DEAL_SIZES[G.dealNo];
   G.round++;
-  for(let k=0;k<4;k++)for(let i=0;i<4;i++)G.hands[(G.dealer+1+i)%4].push(G.deck.pop());
+  for(let k=0;k<n;k++)for(let i=1;i<=4;i++)G.hands[(G.leader+i)%4].push(G.deck.pop());
+  G.dealNo++;G.turn=G.leader;G.stopped=[false,false,false,false];
   G.justDealt=true;
-  log(`<b>Round ${G.round}</b> — 4 cards each.`);
+  log(`<b>Deal ${G.round}</b> — ${PL(G.leader)} deals ${n} cards each (deal ${G.dealNo} of 3).`);
 }
 async function loop(gen){
   if(!G||G.gen!==gen||G.over)return;
   if(G.hands.every(h=>h.length===0)){
-    G.dealer=(G.dealer+1)%4;G.turn=(G.dealer+1)%4;deal();render();await sleep(500);
+    deal();render();await sleep(500);
     if(G.gen!==gen)return;
   }
-  render();
   const p=G.turn;
+  if(!G.hands[p].length){G.stopped[p]=false;G.turn=(G.turn+1)%4;loop(gen);return;} // out of cards: wait for next deal
+  render();
   if(p===0&&!auto){startHuman();return;}
   setHint(p===0?'Autoplay is choosing for you…':`${PL(p)} is thinking…`);
   await sleep(thinkMs());
   if(G.gen!==gen)return;
+  if(G.stopped[p]){await throwOne(p,aiBurn(p));return;}
   const mv=aiChoose(p);
-  if(mv)await perform(p,mv);else await burn(p,aiBurn(p));
+  if(mv)await perform(p,mv);else await throwAll(p);
 }
 function endTurn(){if(G.over)return;G.turn=(G.turn+1)%4;loop(G.gen);}
 function removeCard(p,card){const h=G.hands[p];h.splice(h.findIndex(c=>c.id===card.id),1);}
@@ -588,17 +629,25 @@ function renderPile(){
   c.innerHTML=G.pile.map((e,i)=>cardHTML(e.card,i===G.pile.length-1?'newest':'').replace('class="card','style="--r:'+e.r+';--x:'+e.x+';--y:'+e.y+'" class="card')).join('')+
     (G.last?`<div class="who">${PL(G.last.p)} ${G.last.text}</div>`:'');
 }
-async function burn(p,card){
-  const gen=G.gen;G.busy=true;removeCard(p,card);sfx.card();
-  showLast(p,card,'burned');
-  log(`${PL(p)} can't move and burns ${miniCard(card)}.`);
-  render();await sleep(500);if(G.gen!==gen)return;
+async function throwOne(p,card){ // forced by an opponent's 10
+  const gen=G.gen;G.busy=true;G.stopped[p]=false;removeCard(p,card);sfx.card();
+  showLast(p,card,'was stopped');
+  log(`${PL(p)} was stopped by a 10 and throws ${miniCard(card)} without playing.`);
+  render();await sleep(600);if(G.gen!==gen)return;
+  G.busy=false;endTurn();
+}
+async function throwAll(p){ // no playable card: throw the whole hand and wait for the next deal
+  const gen=G.gen;G.busy=true;const cards=G.hands[p].splice(0);sfx.card();
+  cards.forEach(c=>showLast(p,c,'threw all cards'));
+  log(`${PL(p)} has no legal move and throws all cards (${cards.map(miniCard).join(' ')}) — waits for the next deal.`);
+  render();await sleep(700);if(G.gen!==gen)return;
   G.busy=false;endTurn();
 }
 async function perform(p,mv){
   const gen=G.gen;G.busy=true;clearSel();removeCard(p,mv.card);sfx.card();
   showLast(p,mv.card,'played');
   log(`${PL(p)} played ${miniCard(mv.card)}: ${mv.desc}`);
+  if(mv.stop){G.stopped[(p+1)%4]=true;toast(`${NAMES[(p+1)%4]} is stopped!`);}
   render();
   for(const pt of mv.parts){
     const before=G.P;const r=applyPart(before,pt);
@@ -614,7 +663,8 @@ async function perform(p,mv){
     }else{
       M[pt.m].classList.add('moving');
       document.documentElement.style.setProperty('--step',stepMs()+'ms');
-      for(const sq of pt.path){const [x,y]=posXY(sq,pt.m);setXY(pt.m,x,y);sfx.step();await sleep(stepMs()+10);}
+      for(const sq of pt.path){const [x,y]=posXY(sq,pt.m);setXY(pt.m,x,y);sfx.step();await sleep(stepMs()+10);
+        for(const k of pt.kills||[])if(before[k]===sq){sfx.hit();const [kx,ky]=posXY(-1,k);M[k].style.transition=`transform ${TURBO?0:450}ms ease`;setXY(k,kx,ky);}}
       M[pt.m].classList.remove('moving');
       G.P=r.P;
       if(r.cap.length){sfx.hit();for(const b of r.cap){marbleLayer.appendChild(M[b]);M[b].style.transition=`transform ${TURBO?0:450}ms cubic-bezier(.5,-0.4,.5,1.4)`;placeMarble(b);}
@@ -635,8 +685,8 @@ function gameOver(t){
   G.over=true;render();setHint('Game over');
   const won=t===0;
   document.getElementById('overTitle').textContent=won?'Victory!':'Defeat';
-  document.getElementById('overText').innerHTML=won?`You and ${PL(2)} brought all 8 marbles home in ${G.round} rounds. Brilliant!`
-    :`${PL(1)} &amp; ${PL(3)} got home first after ${G.round} rounds. Deal again for revenge!`;
+  document.getElementById('overText').innerHTML=won?`You and ${PL(2)} brought all 8 marbles into base in ${G.round} deals. Brilliant!`
+    :`${PL(1)} &amp; ${PL(3)} filled their bases first after ${G.round} deals. Deal again for revenge!`;
   log(`<b>${won?'Your team wins!':NAMES[1]+' & '+NAMES[3]+' win.'}</b>`);
   setTimeout(()=>document.getElementById('overModal').classList.add('show'),TURBO?0:700);
   if(won){sfx.win();confetti();}
@@ -653,27 +703,29 @@ function confetti(){
 function startHuman(){
   G.sel=null;G.hmoves={};let any=false;
   for(const c of G.hands[0]){const m=genMoves(G.P,0,c);G.hmoves[c.id]=m;if(m.length)any=true;}
-  G.mustBurn=!any;
+  G.mustStop=G.stopped[0];G.mustBurn=!any&&!G.mustStop;
   const ctrl=controlled(G.P,0);
-  setHint(any?(ctrl===0?'<b>Your turn</b> — choose a card':`<b>Your turn</b> — all your marbles are home, now move ${PL(2)}'s marbles`)
-             :'<b>No legal moves</b> — tap a card to burn it');
+  if(G.mustStop)setHint(`<b>You were stopped by a 10</b> — tap the card you want to throw away`);
+  else setHint(any?(ctrl===0?'<b>Your turn</b> — choose a card':`<b>Your turn</b> — all your marbles are in base, now move ${PL(2)}'s marbles`)
+             :'<b>No legal moves</b> — tap any card to throw your whole hand (you wait for the next deal)');
   renderHand();renderOptions();
 }
 function onCard(c){
   if(!G||G.over||G.busy||G.turn!==0||auto)return;
-  if(G.mustBurn){burn(0,c);return;}
+  if(G.mustStop){G.mustStop=false;throwOne(0,c);return;}
+  if(G.mustBurn){G.mustBurn=false;throwAll(0);return;}
   const mv=G.hmoves[c.id]||[];
   if(!mv.length){toast('That card has no legal move right now');return;}
   if(G.sel&&G.sel.card.id===c.id){clearSel();startHuman();return;}
   G.sel={card:c,moves:mv,primary:null,sec:null,grp:null};
-  const prim=new Set(mv.map(m=>m.parts[0].m));
+  const prim=new Set(mv.filter(m=>m.parts.length).map(m=>m.parts[0].m));
   if(prim.size===1)G.sel.primary=[...prim][0];
   updateSel();
 }
-const secOf=m=>m.parts[0].kind==='swap'?m.parts[0].t:(m.parts[1]?m.parts[1].m:null);
+const secOf=m=>!m.parts.length?null:m.parts[0].kind==='swap'?m.parts[0].t:(m.parts[1]?m.parts[1].m:null);
 function filtered(){
   const s=G.sel;let f=s.moves;
-  if(s.primary!==null)f=f.filter(m=>m.parts[0].m===s.primary);
+  if(s.primary!==null)f=f.filter(m=>m.parts.length&&m.parts[0].m===s.primary);
   if(s.sec!==null)f=f.filter(m=>secOf(m)===s.sec);
   if(s.grp)f=f.filter(m=>s.grp.includes(m));
   return f;
@@ -683,7 +735,7 @@ function updateSel(){
   const s=G.sel;if(!s)return;
   const f=filtered();
   if(s.primary===null){
-    new Set(s.moves.map(m=>m.parts[0].m)).forEach(id=>M[id].classList.add('can'));
+    new Set(s.moves.filter(m=>m.parts.length).map(m=>m.parts[0].m)).forEach(id=>M[id].classList.add('can'));
     setHint(`Playing ${miniCard(s.card)} — tap a glowing marble${s.moves.length<=10?' or choose below':''}`);
   }else{
     M[s.primary].classList.add('pick');
@@ -697,11 +749,11 @@ function updateSel(){
 function onMarble(id){
   const s=G&&G.sel;if(!s||G.busy)return;
   if(s.primary!==null&&id!==s.primary){
-    const f=s.moves.filter(m=>m.parts[0].m===s.primary&&secOf(m)===id);
+    const f=s.moves.filter(m=>m.parts.length&&m.parts[0].m===s.primary&&secOf(m)===id);
     if(f.length===1){commit(f[0]);return;}
     if(f.length>1){s.sec=id;updateSel();return;}
   }
-  const f=s.moves.filter(m=>m.parts[0].m===id);
+  const f=s.moves.filter(m=>m.parts.length&&m.parts[0].m===id);
   if(!f.length)return;
   if(f.length===1){commit(f[0]);return;}
   s.primary=id;s.sec=null;s.grp=null;updateSel();
@@ -736,13 +788,14 @@ function renderOptions(){
   const s=G&&G.sel;if(!s)return;
   const f=filtered();
   const show=s.primary!==null||f.length<=10;
-  if(show)for(const mv of f.slice(0,40)){
+  const list=f.slice(0,40);s.moves.filter(m=>m.stop&&!list.includes(m)).forEach(m=>list.unshift(m));
+  if(show||list.some(m=>m.stop))for(const mv of list){
     const b=document.createElement('button');b.className='opt';b.innerHTML=mv.desc;
     b.onclick=()=>commit(mv);b.onmouseenter=()=>ghost(mv);b.onmouseleave=clearPrev;
     box.appendChild(b);
   }
   const c=document.createElement('button');c.className='opt cancel';c.textContent='Cancel';c.onclick=()=>{clearSel();startHuman();};box.appendChild(c);
-  if(s.primary!==null&&new Set(s.moves.map(m=>m.parts[0].m)).size>1){const b=document.createElement('button');b.className='opt cancel';b.textContent='Other marble';
+  if(s.primary!==null&&new Set(s.moves.filter(m=>m.parts.length).map(m=>m.parts[0].m)).size>1){const b=document.createElement('button');b.className='opt cancel';b.textContent='Other marble';
     b.onclick=()=>{s.primary=null;s.sec=null;s.grp=null;clearGhost();updateSel();};box.insertBefore(b,c);}
 }
 
@@ -754,7 +807,7 @@ function renderHand(){
   h.className=mine?'':'wait';
   h.innerHTML=G.hands[0].map((c,i)=>{
     let cls='';
-    if(mine){if(G.mustBurn)cls='burn playable';else cls=(G.hmoves[c.id]&&G.hmoves[c.id].length)?'playable':'dead';}
+    if(mine){if(G.mustBurn||G.mustStop)cls='burn playable';else cls=(G.hmoves[c.id]&&G.hmoves[c.id].length)?'playable':'dead';}
     if(G.sel&&G.sel.card.id===c.id)cls+=' sel';
     if(G.justDealt)cls+=' deal';
     return cardHTML(c,cls).replace('class="card','style="animation-delay:'+(i*70)+'ms" class="card');
