@@ -1,2 +1,5 @@
 node_modules/
 renders/
+yatzy/android/.gradle/
+yatzy/android/build/
+yatzy/android/app/build/
