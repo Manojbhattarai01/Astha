@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Five Chips — card & chip line game</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:#2b2d42; color:#edf2f4; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:#1b1c2b; flex-wrap:wrap; gap:8px; }
+  h1 { margin:0; font-size:20px; }
+  button, select { font:inherit; border:0; border-radius:8px; padding:7px 12px; cursor:pointer; background:#edf2f4; color:#222; font-weight:600; }
+  main { display:flex; gap:16px; padding:12px; flex-wrap:wrap; justify-content:center; align-items:flex-start; }
+  #board { display:grid; grid-template-columns:repeat(10, minmax(0,1fr)); gap:3px; width:min(94vw, 640px); background:#5c3d2e; padding:8px; border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,.4); }
+  .cell { aspect-ratio:5/7; background:#fdfcf7; border-radius:4px; position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; font-weight:800; font-size:clamp(9px,2vw,15px); color:#222; user-select:none; }
+  .cell.red { color:#c1121f; }
+  .cell.free { background:repeating-linear-gradient(45deg,#ffd166,#ffd166 6px,#f4a261 6px,#f4a261 12px); color:#5c3d2e; }
+  .cell .suit { font-size:1.4em; line-height:1; }
+  .cell.hl { outline:3px solid #06d6a0; cursor:pointer; background:#e6fff6; }
+  .cell.rm { outline:3px solid #ef476f; cursor:pointer; }
+  .chip { position:absolute; inset:14% 8%; border-radius:50%; border:3px solid rgba(255,255,255,.85); box-shadow:0 2px 4px rgba(0,0,0,.5), inset 0 -3px 0 rgba(0,0,0,.25); }
+  .chip.p0 { background:#3a86ff; } .chip.p1 { background:#ef476f; }
+  .chip.locked::after { content:'★'; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#fff; font-size:1.1em; }
+  .chip.last { animation:pop .5s; }
+  @keyframes pop { from{transform:scale(1.6)} to{transform:scale(1)} }
+  aside { width:min(94vw,330px); display:flex; flex-direction:column; gap:12px; }
+  .box { background:#1b1c2b; border-radius:12px; padding:12px; }
+  .hand { display:flex; flex-wrap:wrap; gap:6px; }
+  .card { width:52px; height:74px; border-radius:7px; background:#fdfcf7; color:#222; display:flex; flex-direction:column; align-items:center; justify-content:center; font-weight:800; cursor:pointer; border:3px solid transparent; font-size:17px; }
+  .card.red { color:#c1121f; } .card.sel { border-color:#06d6a0; transform:translateY(-6px); } .card.dead { opacity:.5; }
+  .card small { font-size:9px; font-weight:600; color:#555; }
+  .status { min-height:44px; }
+  .score span { display:inline-block; width:14px; height:14px; border-radius:50%; vertical-align:middle; margin-right:4px; }
+  #over { position:fixed; inset:0; background:rgba(0,0,0,.6); display:none; align-items:center; justify-content:center; }
+  .panel { background:#fff; color:#222; border-radius:14px; padding:22px; max-width:460px; text-align:center; line-height:1.5; }
+</style>
+</head>
+<body>
+<header><h1>🔵 FIVE CHIPS</h1>
+<div>Bot: <select id="level"><option value="1">Easy</option><option value="2" selected>Normal</option></select>
+<button id="rulesBtn">Rules</button> <button id="newBtn">New game</button></div></header>
+<main>
+  <div id="board"></div>
+  <aside>
+    <div class="box status" id="status"></div>
+    <div class="box"><b>Your hand</b> <small>(click a card, then a green square)</small><div class="hand" id="hand" style="margin-top:8px"></div>
+      <button id="deadBtn" style="margin-top:8px" disabled>Swap dead card</button></div>
+    <div class="box score" id="score"></div>
+    <div class="box"><small>Bot's last card:</small> <b id="botLast">—</b> · <small>Deck:</small> <b id="deckN"></b></div>
+  </aside>
+</main>
+<div id="over"><div class="panel" id="overPanel"></div></div>
+<script>
+const SUITS=['♠','♥','♦','♣'], RANKS=['A','2','3','4','5','6','7','8','9','10','Q','K']; // jacks are special, not on board
+const TO_WIN=2;
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let G;
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];} return a; }
+// Board: our own layout — a spiral of 96 card faces (each non-jack card twice) + 4 free corners
+function buildBoard(){
+  const faces=[]; for(let d=0;d<2;d++) for(const s of SUITS) for(const r of RANKS) faces.push(r+s);
+  // deterministic spiral fill from the outside in, suits interleaved so pairs are far apart
+  const order=[]; let t=0,b=9,l=0,r=9;
+  while(t<=b&&l<=r){ for(let x=l;x<=r;x++)order.push([t,x]); t++; for(let y=t;y<=b;y++)order.push([y,r]); r--; if(t<=b){for(let x=r;x>=l;x--)order.push([b,x]); b--;} if(l<=r){for(let y=b;y>=t;y--)order.push([y,l]); l++;} }
+  const cells=Array(100).fill(null);
+  const corners=[0,9,90,99]; corners.forEach(i=>cells[i]='FREE');
+  const seq=[]; for(let i=0;i<48;i++){ seq.push(faces[(i*7)%48]); } // permute first deck
+  const seq2=[]; for(let i=0;i<48;i++){ seq2.push(faces[48+((i*31+11)%48)]); }
+  const all=seq.concat(seq2); let k=0;
+  for(const [y,x] of order){ const i=y*10+x; if(cells[i]===null) cells[i]=all[k++]; }
+  return cells;
+}
+const BOARD=buildBoard();
+function makeDeck(){ const d=[]; for(let n=0;n<2;n++){ for(const s of SUITS){ for(const r of RANKS) d.push(r+s); d.push('J'+s); } } return shuffle(d); }
+const isRed=c=>c.includes('♥')||c.includes('♦');
+const twoEyed=c=>c==='J♦'||c==='J♣'; // wild: place anywhere
+const oneEyed=c=>c==='J♠'||c==='J♥'; // remove an opponent chip
+
+function newGame(){
+  G={deck:makeDeck(), chips:Array(100).fill(-1), locked:Array(100).fill(false), hands:[[],[]], turn:0, sel:null, seqs:[0,0], over:false, last:-1};
+  for(let i=0;i<7;i++){ G.hands[0].push(G.deck.pop()); G.hands[1].push(G.deck.pop()); }
+  $('over').style.display='none'; $('botLast').textContent='—';
+  status('Your turn. Pick a card from your hand.'); render();
+}
+function status(t){ $('status').innerHTML=t; }
+function targets(card,p){
+  const res=[];
+  if(twoEyed(card)){ for(let i=0;i<100;i++) if(BOARD[i]!=='FREE'&&G.chips[i]<0) res.push(i); }
+  else if(oneEyed(card)){ for(let i=0;i<100;i++) if(G.chips[i]===1-p && !G.locked[i]) res.push(i); }
+  else { for(let i=0;i<100;i++) if(BOARD[i]===card && G.chips[i]<0) res.push(i); }
+  return res;
+}
+const isDead=c=>!c.startsWith('J') && targets(c,0).length===0 && BOARD.some((b,i)=>b===c);
+function owner(i,p){ return BOARD[i]==='FREE' || G.chips[i]===p; }
+// detect new 5-in-rows through cell i; a completed sequence may share at most 1 chip with a previous one
+function checkSeq(i,p){
+  const y=i/10|0, x=i%10; const dirs=[[0,1],[1,0],[1,1],[1,-1]]; let made=0;
+  for(const [dy,dx] of dirs){
+    let line=[i];
+    for(let s=1;s<10;s++){ const yy=y+dy*s, xx=x+dx*s; if(yy<0||yy>9||xx<0||xx>9||!owner(yy*10+xx,p)) break; line.push(yy*10+xx); }
+    for(let s=1;s<10;s++){ const yy=y-dy*s, xx=x-dx*s; if(yy<0||yy>9||xx<0||xx>9||!owner(yy*10+xx,p)) break; line.unshift(yy*10+xx); }
+    // slide windows of 5 containing i
+    for(let st=0; st+5<=line.length; st++){
+      const w=line.slice(st,st+5); if(!w.includes(i)) continue;
+      const reused=w.filter(c=>G.locked[c]&&BOARD[c]!=='FREE').length;
+      if(reused<=1){ w.forEach(c=>G.locked[c]=true); made++; break; }
+    }
+  }
+  return made;
+}
+function placeOrRemove(p,cardIdx,cell){
+  const card=G.hands[p].splice(cardIdx,1)[0];
+  let text;
+  if(oneEyed(card)){ G.chips[cell]=-1; text=`removed a chip with ${card}`; }
+  else { G.chips[cell]=p; G.last=cell; const m=checkSeq(cell,p); G.seqs[p]+=m; text=`placed a chip with ${card}${m?` — <b>completed a line!</b>`:''}`; }
+  if(G.deck.length) G.hands[p].push(G.deck.pop());
+  if(p===1) $('botLast').textContent=card;
+  if(G.seqs[p]>=TO_WIN){ G.over=true; render(); $('overPanel').innerHTML=`<h2>${p===0?'🎉 You win!':'🤖 The bot wins'}</h2><p>${TO_WIN} lines of five completed.</p><button onclick="newGame()">Play again</button>`; $('over').style.display='flex'; }
+  return text;
+}
+function render(){
+  const b=$('board'); b.innerHTML='';
+  const tg = (G.turn===0 && G.sel!==null)? targets(G.hands[0][G.sel],0):[];
+  const isRm = G.sel!==null && oneEyed(G.hands[0][G.sel]);
+  BOARD.forEach((f,i)=>{
+    const c=document.createElement('div'); c.className='cell';
+    if(f==='FREE'){ c.classList.add('free'); c.innerHTML='<span class="suit">✦</span>FREE'; }
+    else { if(isRed(f)) c.classList.add('red'); c.innerHTML=`${f.slice(0,-1)}<span class="suit">${f.slice(-1)}</span>`; }
+    if(G.chips[i]>=0){ const ch=document.createElement('div'); ch.className=`chip p${G.chips[i]}`+(G.locked[i]?' locked':'')+(i===G.last?' last':''); c.appendChild(ch); }
+    if(tg.includes(i)){ c.classList.add(isRm?'rm':'hl'); c.onclick=()=>humanCell(i); }
+    b.appendChild(c);
+  });
+  const h=$('hand'); h.innerHTML='';
+  G.hands[0].forEach((card,i)=>{
+    const d=document.createElement('div'); d.className='card'+(isRed(card)?' red':'')+(G.sel===i?' sel':'')+(isDead(card)?' dead':'');
+    d.innerHTML=`${card}${twoEyed(card)?'<small>WILD</small>':oneEyed(card)?'<small>REMOVE</small>':''}`;
+    d.onclick=()=>{ if(G.turn!==0||G.over) return; G.sel = G.sel===i?null:i; render(); };
+    h.appendChild(d);
+  });
+  $('deadBtn').disabled = !(G.turn===0 && G.sel!==null && isDead(G.hands[0][G.sel]));
+  $('score').innerHTML=`<span style="background:#3a86ff"></span>You: ${G.seqs[0]} / ${TO_WIN} lines &nbsp; <span style="background:#ef476f"></span>Bot: ${G.seqs[1]} / ${TO_WIN}`;
+  $('deckN').textContent=G.deck.length;
+}
+async function humanCell(i){
+  if(G.turn!==0||G.sel===null||G.over) return;
+  const t=placeOrRemove(0,G.sel,i); G.sel=null;
+  status('You '+t); G.turn=1; render(); if(!G.over) await botTurn();
+}
+$('deadBtn').onclick=()=>{ const c=G.hands[0].splice(G.sel,1)[0]; if(G.deck.length) G.hands[0].push(G.deck.pop()); G.sel=null; status(`Swapped dead card ${c}. Still your turn.`); render(); };
+
+// Bot: evaluate each legal move by line potential
+function lineValue(cell,p){
+  const y=cell/10|0,x=cell%10; let v=0;
+  for(const [dy,dx] of [[0,1],[1,0],[1,1],[1,-1]]){
+    for(let st=-4;st<=0;st++){
+      let mine=0, blocked=false;
+      for(let k=0;k<5;k++){ const yy=y+dy*(st+k), xx=x+dx*(st+k); if(yy<0||yy>9||xx<0||xx>9){blocked=true;break;} const c=yy*10+xx; if(c===cell) continue; if(owner(c,p)) mine++; else if(G.chips[c]===1-p){blocked=true;break;} }
+      if(!blocked) v += [0,1,4,12,40,500][mine];
+    }
+  }
+  return v;
+}
+async function botTurn(){
+  status('Bot is thinking…'); await sleep(800);
+  const lvl=+$('level').value; const h=G.hands[1];
+  // swap dead cards
+  for(let i=h.length-1;i>=0;i--){ const c=h[i]; if(!c.startsWith('J') && targets(c,1).length===0){ h.splice(i,1); if(G.deck.length) h.push(G.deck.pop()); } }
+  let best=null;
+  h.forEach((card,ci)=>{
+    for(const cell of targets(card,1)){
+      let s;
+      if(oneEyed(card)) s = lineValue(cell,0)*1.1 - 30; // removing threats
+      else { s = lineValue(cell,1) + lineValue(cell,0)*0.9; if(twoEyed(card)) s -= 25; }
+      if(lvl===1) s = s*0.4 + Math.random()*40;
+      else s += Math.random()*2;
+      if(!best||s>best.s) best={s,ci,cell};
+    }
+  });
+  if(!best){ status('Bot had no move. Your turn.'); G.turn=0; render(); return; }
+  const t=placeOrRemove(1,best.ci,best.cell);
+  if(!G.over){ G.turn=0; status('Bot '+t+'.<br>Your turn.'); render(); }
+}
+$('newBtn').onclick=newGame;
+$('rulesBtn').onclick=()=>{ $('overPanel').innerHTML=`<h2>How to play</h2><p style="text-align:left">Each card in your hand matches a square on the board (every card appears twice). Play a card and put your chip on a matching empty square.<br><br>Make a <b>line of five</b> chips — across, down or diagonal. The striped corners are free and count for everyone. Complete <b>${TO_WIN} lines</b> to win (two lines may share one chip).<br><br><b>J♦ / J♣ (WILD)</b>: place a chip on any empty square.<br><b>J♠ / J♥ (REMOVE)</b>: remove one opponent chip that isn't part of a finished line (★).<br><br>If both squares for a card are taken, it's <b>dead</b> — select it and swap it for a new card.</p><button onclick="$('over').style.display='none'">Got it</button>`; $('over').style.display='flex'; };
+newGame();
+</script>
+</body>
+</html>

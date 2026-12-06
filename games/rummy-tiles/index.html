@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rummy Tiles — runs & groups</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:#0b6e4f; color:#fff; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:#084c38; flex-wrap:wrap; gap:8px; }
+  h1 { margin:0; font-size:20px; }
+  button, select { font:inherit; border:0; border-radius:8px; padding:7px 12px; cursor:pointer; background:#fff; color:#084c38; font-weight:700; }
+  button:disabled { opacity:.4; cursor:default; }
+  button.hot { background:#ffd166; }
+  #opps { display:flex; gap:10px; padding:8px 14px; flex-wrap:wrap; }
+  .opp { background:rgba(0,0,0,.25); border-radius:10px; padding:6px 12px; }
+  .opp.active { outline:2px solid #ffd166; }
+  #table { margin:0 14px; min-height:44vh; background:rgba(0,0,0,.15); border-radius:14px; padding:12px; display:flex; flex-wrap:wrap; gap:12px; align-content:flex-start; }
+  .group { display:flex; gap:2px; padding:5px; border-radius:8px; background:rgba(255,255,255,.12); border:2px solid transparent; cursor:pointer; min-height:56px; }
+  .group.bad { border-color:#ff6b6b; background:rgba(255,80,80,.2); }
+  .group.newg { border:2px dashed rgba(255,255,255,.6); align-items:center; padding:0 14px; color:#eee; font-size:14px; }
+  .tile { width:34px; height:46px; background:#fdf6e3; border-radius:5px; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:19px; box-shadow:0 2px 0 #c9bfa5, 0 3px 6px rgba(0,0,0,.3); cursor:pointer; user-select:none; position:relative; }
+  .tile.sel { transform:translateY(-6px); box-shadow:0 0 0 3px #ffd166, 0 6px 8px rgba(0,0,0,.4); }
+  .tile.fresh::after { content:''; position:absolute; top:3px; right:3px; width:6px; height:6px; border-radius:50%; background:#06d6a0; }
+  .c0{color:#d62828} .c1{color:#1d6fd1} .c2{color:#e08e00} .c3{color:#222} .jk{color:#9b2ccf}
+  #bottom { padding:10px 14px 18px; }
+  #rack { background:#7a4e2d; border-radius:10px; padding:10px; display:flex; flex-wrap:wrap; gap:4px; min-height:70px; box-shadow:inset 0 -6px 0 #5c3a21; }
+  .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:8px 0; }
+  #status { flex:1; min-width:200px; background:rgba(0,0,0,.25); padding:8px 12px; border-radius:8px; }
+  #over { position:fixed; inset:0; background:rgba(0,0,0,.6); display:none; align-items:center; justify-content:center; }
+  .panel { background:#fff; color:#222; border-radius:14px; padding:22px; max-width:480px; text-align:center; line-height:1.5; }
+</style>
+</head>
+<body>
+<header><h1>🀄 RUMMY TILES</h1><div>Bots <select id="nb"><option>1</option><option selected>2</option><option>3</option></select> <button id="rulesBtn">Rules</button> <button id="newBtn">New game</button></div></header>
+<div id="opps"></div>
+<div id="table"></div>
+<div id="bottom">
+  <div class="bar"><div id="status"></div>
+    <button id="sortN">Sort 1-2-3</button><button id="sortC">Sort by color</button>
+    <button id="resetBtn">Undo moves</button><button id="drawBtn">Draw & pass</button><button id="doneBtn" class="hot">End turn</button></div>
+  <div id="rack"></div>
+</div>
+<div id="over"><div class="panel" id="overPanel"></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const BN=['You','Lumi (bot)','Oskar (bot)','Priya (bot)'];
+let G, uid=0;
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];} return a; }
+const isJ=t=>t.j;
+const clone=x=>JSON.parse(JSON.stringify(x));
+
+// ---------- rules ----------
+function analyse(g){ // -> {ok, value, order}
+  if(g.length<3) return {ok:false};
+  const js=g.filter(isJ), ns=g.filter(t=>!isJ(t));
+  if(!ns.length) return {ok:g.length<=13, value:0, order:g};
+  // set (group): same number, different colors, max 4
+  const num=ns[0].n;
+  if(ns.every(t=>t.n===num) && new Set(ns.map(t=>t.c)).size===ns.length && g.length<=4)
+    return {ok:true, value:num*g.length, order:[...ns.sort((a,b)=>a.c-b.c),...js], type:'set'};
+  // run: same color, consecutive
+  const col=ns[0].c;
+  if(!ns.every(t=>t.c===col)) return {ok:false};
+  const s=[...ns].sort((a,b)=>a.n-b.n);
+  for(let i=1;i<s.length;i++) if(s[i].n===s[i-1].n) return {ok:false};
+  const span=s[s.length-1].n-s[0].n+1, gaps=span-s.length;
+  if(gaps>js.length || g.length>13) return {ok:false};
+  let extra=js.length-gaps, start=s[0].n, end=s[s.length-1].n;
+  const up=Math.min(extra,13-end); end+=up; extra-=up; start-=extra;
+  if(start<1) return {ok:false};
+  const order=[]; let ji=0, si=0;
+  for(let n=start;n<=end;n++){ if(si<s.length && s[si].n===n) order.push(s[si++]); else order.push(js[ji++]); }
+  let value=0; for(let n=start;n<=end;n++) value+=n;
+  return {ok:true, value, order, type:'run'};
+}
+const tilePts=t=>isJ(t)?30:t.n;
+
+// ---------- setup ----------
+function newGame(){
+  const pool=[]; for(let k=0;k<2;k++) for(let c=0;c<4;c++) for(let n=1;n<=13;n++) pool.push({id:uid++,c,n});
+  pool.push({id:uid++,j:true}); pool.push({id:uid++,j:true}); shuffle(pool);
+  const np=1+(+$('nb').value);
+  G={ pool, np, racks:Array.from({length:np},()=>pool.splice(0,14)), table:[], melded:Array(np).fill(false), turn:0, sel:new Set(), snap:null, over:false, passes:0 };
+  $('over').style.display='none';
+  beginHuman();
+}
+function beginHuman(){ G.turn=0; G.snap={table:clone(G.table), rack:clone(G.racks[0])}; G.sel.clear(); status(G.melded[0]?'Your turn. Select tiles, then click a set (or “+ new set”) to move them there.':'Your turn. First meld: lay down new sets worth at least 30 points from your rack only.'); render(); }
+function status(t){ $('status').innerHTML=t; }
+function tileEl(t,fresh){
+  const d=document.createElement('div'); d.className='tile '+(isJ(t)?'jk':'c'+t.c)+(G.sel.has(t.id)?' sel':'')+(fresh?' fresh':'');
+  d.textContent=isJ(t)?'☺':t.n;
+  d.onclick=e=>{ e.stopPropagation(); if(G.turn!==0||G.over) return; G.sel.has(t.id)?G.sel.delete(t.id):G.sel.add(t.id); render(); };
+  return d;
+}
+function render(){
+  $('opps').innerHTML=G.racks.map((r,i)=>i?`<div class="opp ${G.turn===i?'active':''}">${BN[i]}: <b>${r.length}</b> tiles ${G.melded[i]?'✓':''}</div>`:'').join('')+`<div class="opp">Pool: <b>${G.pool.length}</b></div>`;
+  const tb=$('table'); tb.innerHTML='';
+  const snapIds=G.snap?new Set(G.snap.rack.map(t=>t.id)):new Set();
+  G.table.forEach((g,gi)=>{
+    const d=document.createElement('div'); const a=analyse(g); d.className='group'+(a.ok?'':' bad');
+    (a.ok?a.order:g).forEach(t=>d.appendChild(tileEl(t, G.turn===0 && snapIds.has(t.id))));
+    d.onclick=()=>moveSelTo(gi); tb.appendChild(d);
+  });
+  if(G.turn===0&&!G.over){ const n=document.createElement('div'); n.className='group newg'; n.textContent='+ new set'; n.onclick=()=>moveSelTo(-1); tb.appendChild(n); }
+  const rk=$('rack'); rk.innerHTML=''; G.racks[0].forEach(t=>rk.appendChild(tileEl(t)));
+  rk.onclick=()=>moveSelTo('rack');
+  const my=G.turn===0&&!G.over;
+  ['resetBtn','drawBtn','doneBtn'].forEach(b=>$(b).disabled=!my);
+}
+function takeSel(allowRackReturn){
+  const picked=[];
+  for(const id of G.sel){
+    let i=G.racks[0].findIndex(t=>t.id===id); if(i>=0){ picked.push(G.racks[0].splice(i,1)[0]); continue; }
+    for(const g of G.table){ i=g.findIndex(t=>t.id===id); if(i>=0){ picked.push(g.splice(i,1)[0]); break; } }
+  }
+  G.table=G.table.filter(g=>g.length); G.sel.clear(); return picked;
+}
+function moveSelTo(target){
+  if(G.turn!==0||!G.sel.size) return;
+  const snapIds=new Set(G.snap.rack.map(t=>t.id));
+  if(target==='rack'){
+    if([...G.sel].some(id=>!snapIds.has(id))){ status('Only tiles from your own rack can go back to your rack.'); return; }
+    G.racks[0].push(...takeSel()); render(); return;
+  }
+  if(!G.melded[0]){ // before first meld you may not touch table tiles
+    const tableIds=new Set(G.snap.table.flat().map(t=>t.id));
+    if([...G.sel].some(id=>tableIds.has(id)) || (target!==-1 && G.table[target].some(t=>tableIds.has(t.id)))){ status('Before your first meld you can only build new sets from your rack.'); return; }
+  }
+  const tgtGroup = target===-1? null : G.table[target];
+  const picked=takeSel();
+  if(tgtGroup) tgtGroup.push(...picked); else G.table.push(picked);
+  G.table=G.table.filter(g=>g.length);
+  render();
+}
+$('rack').addEventListener('click',()=>{});
+$('resetBtn').onclick=()=>{ G.table=clone(G.snap.table); G.racks[0]=clone(G.snap.rack); G.sel.clear(); status('Moves undone.'); render(); };
+$('drawBtn').onclick=()=>{ $('resetBtn').onclick(); drawTile(0); status(G.pool.length?'You drew a tile.':'Pool is empty — you passed.'); endTurn(); };
+$('doneBtn').onclick=()=>{
+  const bad=G.table.filter(g=>!analyse(g).ok);
+  if(bad.length){ status('Some sets on the table are not valid (red). Fix them or Undo.'); return; }
+  const played=G.snap.rack.length-G.racks[0].length;
+  if(played<=0){ status('Play at least one tile, or use “Draw & pass”.'); return; }
+  if(!G.melded[0]){
+    const snapIds=new Set(G.snap.rack.map(t=>t.id));
+    const newGroups=G.table.filter(g=>g.every(t=>snapIds.has(t.id)));
+    const pts=newGroups.reduce((s,g)=>s+analyse(g).value,0);
+    if(pts<30){ status(`First meld must be worth 30+ points (yours: ${pts}).`); return; }
+    G.melded[0]=true;
+  }
+  G.passes=0; status(`You played ${played} tile(s).`);
+  if(!G.racks[0].length) return finish(0);
+  endTurn();
+};
+$('sortN').onclick=()=>{ G.racks[0].sort((a,b)=>(isJ(a)?99:a.n)-(isJ(b)?99:b.n)||a.c-b.c); render(); };
+$('sortC').onclick=()=>{ G.racks[0].sort((a,b)=>(isJ(a)?9:a.c)-(isJ(b)?9:b.c)||a.n-b.n); render(); };
+function drawTile(p){ if(G.pool.length) { G.racks[p].push(G.pool.pop()); G.passes=0; } else G.passes++; }
+async function endTurn(){
+  G.sel.clear(); G.snap=null;
+  for(let p=1;p<G.np;p++){
+    G.turn=p; render(); await sleep(900);
+    botPlay(p);
+    if(!G.racks[p].length) return finish(p);
+    if(G.passes>=G.np*2) return finish(-1);
+    render(); await sleep(300);
+  }
+  if(G.passes>=G.np*2) return finish(-1);
+  beginHuman();
+}
+function finish(w){
+  G.over=true;
+  if(w<0){ const pts=G.racks.map(r=>r.reduce((s,t)=>s+tilePts(t),0)); w=pts.indexOf(Math.min(...pts)); }
+  render();
+  $('overPanel').innerHTML=`<h2>${w===0?'🎉 You win!':BN[w]+' wins!'}</h2><p>Tiles left: ${G.racks.map((r,i)=>BN[i]+' '+r.length).join(' · ')}</p><button onclick="newGame()">Play again</button>`;
+  $('over').style.display='flex';
+}
+
+// ---------- bot ----------
+function findMelds(rack){ // greedy: returns list of groups from rack (no jokers first, then with jokers)
+  let tiles=[...rack]; const melds=[];
+  const take=ids=>{ tiles=tiles.filter(t=>!ids.includes(t.id)); };
+  let progress=true;
+  while(progress){
+    progress=false; const cand=[];
+    for(let c=0;c<4;c++){ // runs
+      const byN={}; tiles.filter(t=>!isJ(t)&&t.c===c).forEach(t=>byN[t.n]=byN[t.n]||t);
+      let run=[]; for(let n=1;n<=14;n++){ if(byN[n]) run.push(byN[n]); else { if(run.length>=3) cand.push(run); run=[]; } }
+    }
+    for(let n=1;n<=13;n++){ const byC={}; tiles.filter(t=>!isJ(t)&&t.n===n).forEach(t=>byC[t.c]=byC[t.c]||t); const g=Object.values(byC); if(g.length>=3) cand.push(g); }
+    if(cand.length){ cand.sort((a,b)=>analyse(b).value-analyse(a).value); melds.push(cand[0]); take(cand[0].map(t=>t.id)); progress=true; }
+  }
+  // use jokers to complete pairs
+  let jokers=tiles.filter(isJ);
+  while(jokers.length){
+    const nj=tiles.filter(t=>!isJ(t)); let found=null;
+    outer: for(let i=0;i<nj.length;i++) for(let k=i+1;k<nj.length;k++){ const g=[nj[i],nj[k],jokers[0]]; if(analyse(g).ok){ if(!found||analyse(g).value>analyse(found).value) found=g; } }
+    if(!found) break;
+    melds.push(found); take(found.map(t=>t.id)); jokers=tiles.filter(isJ);
+  }
+  return {melds, rest:tiles};
+}
+function botPlay(p){
+  const rack=G.racks[p]; const {melds,rest}=findMelds(rack);
+  let played=0;
+  if(!G.melded[p]){
+    const pts=melds.reduce((s,g)=>s+analyse(g).value,0);
+    if(pts>=30){ melds.forEach(g=>G.table.push(g)); G.racks[p]=rest; G.melded[p]=true; played=melds.reduce((s,g)=>s+g.length,0); }
+  } else {
+    melds.forEach(g=>G.table.push(g)); G.racks[p]=rest; played=melds.reduce((s,g)=>s+g.length,0);
+  }
+  if(G.melded[p]){ // lay off single tiles onto table sets
+    let again=true;
+    while(again){ again=false;
+      for(const t of [...G.racks[p]]){
+        for(const g of G.table){ if(analyse([...g,t]).ok){ g.push(t); G.racks[p]=G.racks[p].filter(x=>x.id!==t.id); played++; again=true; break; } }
+      }
+    }
+  }
+  if(!played){ drawTile(p); status(`${BN[p]} drew a tile.`); }
+  else { G.passes=0; status(`${BN[p]} played ${played} tile(s).`); }
+}
+$('newBtn').onclick=newGame; $('nb').onchange=newGame;
+$('rulesBtn').onclick=()=>{ $('overPanel').innerHTML=`<h2>How to play</h2><p style="text-align:left">Be the first to empty your rack. Tiles: numbers 1–13 in four colors (two of each) plus two ☺ jokers.<br><br><b>Run</b>: 3+ consecutive numbers of one color (e.g. 4-5-6 blue).<br><b>Group</b>: 3 or 4 of the same number, all different colors.<br>A joker can stand in for any tile.<br><br>Your <b>first meld</b> must be new sets from your rack worth 30+ points. After that you may rearrange anything on the table, as long as every set is valid at the end of your turn.<br><br><b>How</b>: click tiles to select (rack or table), then click a set to move them there, or “+ new set”. Click your rack to take back tiles you placed this turn. Can't play? “Draw & pass”.</p><button onclick="$('over').style.display='none'">Got it</button>`; $('over').style.display='flex'; };
+newGame();
+</script>
+</body>
+</html>

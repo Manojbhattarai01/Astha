@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manor Mystery — a deduction game</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Georgia, "Times New Roman", serif; background:#1a1423; color:#eee4d3; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:#0f0b15; flex-wrap:wrap; gap:8px; border-bottom:2px solid #b08d57; }
+  h1 { margin:0; font-size:22px; color:#d9b779; letter-spacing:2px; }
+  button, select { font:inherit; border:1px solid #b08d57; border-radius:6px; padding:6px 12px; cursor:pointer; background:#2b2236; color:#eee4d3; }
+  button:hover:not(:disabled) { background:#3d3050; } button:disabled { opacity:.4; cursor:default; }
+  button.gold { background:#b08d57; color:#1a1423; font-weight:bold; }
+  main { display:grid; grid-template-columns: minmax(300px,560px) minmax(280px,380px); gap:16px; padding:14px; justify-content:center; }
+  @media (max-width:900px){ main{ grid-template-columns:1fr; } }
+  #manor { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; background:#3b2f2a; padding:10px; border-radius:10px; }
+  .room { aspect-ratio:1.15; border-radius:8px; padding:8px; position:relative; background:#5a4636; border:2px solid #2a201a; display:flex; flex-direction:column; justify-content:space-between; }
+  .room .rn { font-weight:bold; font-size:15px; }
+  .room .icon { font-size:30px; text-align:center; opacity:.85; }
+  .room.can { outline:3px solid #7ee081; cursor:pointer; } .room.can:hover { background:#6b5643; }
+  .room .pass { position:absolute; bottom:4px; right:6px; font-size:11px; opacity:.6; }
+  .tokens { display:flex; gap:4px; flex-wrap:wrap; min-height:20px; }
+  .tok { width:20px; height:20px; border-radius:50%; border:2px solid #fff; font-size:11px; display:flex; align-items:center; justify-content:center; color:#111; font-weight:bold; font-family:system-ui; }
+  .panel { background:#2b2236; border:1px solid #4d3d5f; border-radius:10px; padding:12px; margin-bottom:12px; }
+  .panel h3 { margin:0 0 8px; color:#d9b779; font-size:16px; }
+  #log { max-height:220px; overflow:auto; font-size:14px; line-height:1.45; font-family:system-ui; }
+  #log div { border-bottom:1px solid #3b3048; padding:3px 0; }
+  table.notes { width:100%; border-collapse:collapse; font-family:system-ui; font-size:13px; }
+  .notes td, .notes th { border:1px solid #4d3d5f; padding:2px 4px; text-align:center; }
+  .notes td:first-child { text-align:left; }
+  .notes tr.cat td { background:#3d3050; font-weight:bold; color:#d9b779; text-align:left; }
+  .notes td.mark { cursor:pointer; width:34px; }
+  .mine { color:#7ee081; font-weight:bold; } .seen { color:#ff8fa3; font-weight:bold; }
+  .cards { display:flex; gap:6px; flex-wrap:wrap; }
+  .cardx { background:#eee4d3; color:#1a1423; border-radius:6px; padding:6px 8px; font-size:13px; border:2px solid #b08d57; }
+  #modal { position:fixed; inset:0; background:rgba(0,0,0,.65); display:none; align-items:center; justify-content:center; z-index:9; }
+  .mbox { background:#2b2236; border:2px solid #b08d57; border-radius:12px; padding:20px; max-width:480px; width:92vw; line-height:1.5; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0; align-items:center; }
+  #prompt { font-family:system-ui; font-size:15px; }
+</style>
+</head>
+<body>
+<header><h1>🕯 MANOR MYSTERY</h1><div><button id="rulesBtn">Rules</button> <button id="newBtn">New case</button></div></header>
+<main>
+  <section>
+    <div id="manor"></div>
+    <div class="panel" style="margin-top:12px"><h3>Your turn</h3><div id="prompt"></div><div id="actions" class="row"></div></div>
+  </section>
+  <section>
+    <div class="panel"><h3>Your cards</h3><div class="cards" id="mycards"></div></div>
+    <div class="panel"><h3>Case log</h3><div id="log"></div></div>
+    <div class="panel"><h3>Detective notes</h3><small style="font-family:system-ui">Green ✔ = your card, red ✔ = card shown to you. Click cells to add your own marks (✗ / ? ).</small><div id="notes"></div></div>
+  </section>
+</main>
+<div id="modal"><div class="mbox" id="mbox"></div></div>
+<script>
+const SUS=['Chef Rosa','Gardener Felix','Butler Hugo','Countess Vera','Dr. Ilan','Pianist June'];
+const TOOLS=['Poison vial','Fireplace poker','Garden shears','Silk scarf','Antique pistol','Bronze statue'];
+const ROOMS=['Library','Kitchen','Ballroom','Greenhouse','Study','Wine cellar','Music room','Dining hall','Observatory'];
+const ICONS=['📚','🍳','💃','🌿','🖋','🍷','🎹','🍽','🔭'];
+const ALL=[...SUS,...TOOLS,...ROOMS];
+const PN=['You','Inspector Mole (bot)','Agent Wren (bot)','Detective Pax (bot)'];
+const PC=['#7ee081','#ffb703','#8ecae6','#ff8fa3'];
+const NP=4;
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let G;
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];} return a; }
+function adj(r){ const y=r/3|0,x=r%3, res=[]; if(y>0)res.push(r-3); if(y<2)res.push(r+3); if(x>0)res.push(r-1); if(x<2)res.push(r+1);
+  const pass={0:8,8:0,2:6,6:2}; if(r in pass) res.push(pass[r]); return res; }
+
+function newGame(){
+  const env=[SUS[Math.random()*6|0], TOOLS[Math.random()*6|0], ROOMS[Math.random()*9|0]];
+  const rest=shuffle(ALL.filter(c=>!env.includes(c)));
+  const hands=[[],[],[],[]]; rest.forEach((c,i)=>hands[i%NP].push(c));
+  G={ env, hands, pos:shuffle([0,2,6,8]).concat(), turn:0, phase:'move', out:[false,false,false,false], over:false,
+      shown:{}, marks:{}, know:[] };
+  // bot knowledge: matrix[player][card] = 1 has, 0 not, undefined unknown; constraints
+  for(let p=0;p<NP;p++){
+    const k={ m:Array.from({length:NP},()=>({})), cons:[], sizes:hands.map(h=>h.length) };
+    hands[p].forEach(c=>{ for(let q=0;q<NP;q++) k.m[q][c]= q===p?1:0; });
+    ALL.forEach(c=>{ if(!hands[p].includes(c)) k.m[p][c]=0; });
+    G.know.push(k);
+  }
+  $('log').innerHTML=''; $('modal').style.display='none';
+  log('A body has been found in the manor. Who did it, with what, and where?');
+  startTurn();
+}
+function log(t){ const d=document.createElement('div'); d.innerHTML=t; $('log').prepend(d); }
+
+// --- knowledge propagation (bots) ---
+function setHas(k,p,c){ if(k.m[p][c]===1) return; k.m[p][c]=1; for(let q=0;q<NP;q++) if(q!==p) k.m[q][c]=0; }
+function propagate(k){
+  let changed=true, it=0;
+  while(changed && it++<50){
+    changed=false;
+    for(const con of k.cons){
+      if(con.c.some(c=>k.m[con.p][c]===1)) continue;
+      const unk=con.c.filter(c=>k.m[con.p][c]!==0);
+      if(unk.length===1){ setHas(k,con.p,unk[0]); changed=true; }
+    }
+    for(let p=0;p<NP;p++){
+      const has=ALL.filter(c=>k.m[p][c]===1).length;
+      if(has===k.sizes[p]) ALL.forEach(c=>{ if(k.m[p][c]===undefined){ k.m[p][c]=0; changed=true; } });
+      const notNo=ALL.filter(c=>k.m[p][c]!==0);
+      if(notNo.length===k.sizes[p]) notNo.forEach(c=>{ if(k.m[p][c]!==1){ setHas(k,p,c); changed=true; } });
+    }
+  }
+}
+function owned(k,c){ return k.m.some(r=>r[c]===1); }
+function inEnvelope(k,c){ return k.m.every(r=>r[c]===0); }
+function solved(k){
+  const pick=list=>{ const e=list.find(c=>inEnvelope(k,c)); if(e) return e; const un=list.filter(c=>!owned(k,c)); return un.length===1?un[0]:null; };
+  const s=pick(SUS), t=pick(TOOLS), r=pick(ROOMS); return s&&t&&r?[s,t,r]:null;
+}
+
+// --- turn flow ---
+function startTurn(){
+  if(G.over) return;
+  while(G.out[G.turn]) G.turn=(G.turn+1)%NP;
+  render();
+  if(G.turn===0){ G.phase='move'; prompt('Click a highlighted room to walk there (secret passages connect opposite corners).'); actions([]); render(); }
+  else botTurn();
+}
+function prompt(t){ $('prompt').innerHTML=t; }
+function actions(list){ const a=$('actions'); a.innerHTML=''; list.forEach(([label,fn,cls])=>{ const b=document.createElement('button'); b.textContent=label; if(cls) b.className=cls; b.onclick=fn; a.appendChild(b); }); }
+function render(){
+  const m=$('manor'); m.innerHTML='';
+  ROOMS.forEach((r,i)=>{
+    const d=document.createElement('div'); d.className='room';
+    const can=G.turn===0 && G.phase==='move' && !G.over && adj(G.pos[0]).includes(i);
+    if(can){ d.classList.add('can'); d.onclick=()=>humanMove(i); }
+    d.innerHTML=`<div class="rn">${r}</div><div class="icon">${ICONS[i]}</div><div class="tokens">${G.pos.map((p,pl)=>p===i&&!G.out[pl]?`<div class="tok" style="background:${PC[pl]}" title="${PN[pl]}">${pl===0?'U':pl}</div>`:'').join('')}</div>${[0,2,6,8].includes(i)?'<div class="pass">⇲ passage</div>':''}`;
+    m.appendChild(d);
+  });
+  $('mycards').innerHTML=G.hands[0].map(c=>`<div class="cardx">${c}</div>`).join('');
+  // notes
+  let h='<table class="notes"><tr><th></th>'+PN.map((n,i)=>`<th style="color:${PC[i]}">${i?'B'+i:'You'}</th>`).join('')+'</tr>';
+  [['Suspects',SUS],['Tools',TOOLS],['Rooms',ROOMS]].forEach(([t,list])=>{
+    h+=`<tr class="cat"><td colspan="${NP+1}">${t}</td></tr>`;
+    list.forEach(c=>{
+      h+=`<tr><td>${c}</td>`;
+      for(let p=0;p<NP;p++){
+        let v='';
+        if(p===0 && G.hands[0].includes(c)) v='<span class="mine">✔</span>';
+        else if(G.shown[c]===p) v='<span class="seen">✔</span>';
+        else if(G.marks[c+'|'+p]) v=G.marks[c+'|'+p];
+        h+=`<td class="mark" data-k="${c}|${p}">${v}</td>`;
+      }
+      h+='</tr>';
+    });
+  });
+  $('notes').innerHTML=h+'</table>';
+  $('notes').querySelectorAll('td.mark').forEach(td=>td.onclick=()=>{ const k=td.dataset.k; const cyc=['','✗','?']; G.marks[k]=cyc[(cyc.indexOf(G.marks[k]||'')+1)%3]; render(); });
+}
+function humanMove(i){
+  G.pos[0]=i; G.phase='suggest'; render();
+  prompt(`You entered the <b>${ROOMS[i]}</b>. Make a suggestion:`);
+  const a=$('actions'); a.innerHTML=`<select id="sS">${SUS.map(s=>`<option>${s}</option>`)}</select><select id="sT">${TOOLS.map(s=>`<option>${s}</option>`)}</select>`;
+  const b=document.createElement('button'); b.className='gold'; b.textContent='Suggest'; b.onclick=()=>doSuggest(0,$('sS').value,$('sT').value,ROOMS[i]); a.appendChild(b);
+  const c=document.createElement('button'); c.textContent='Accuse instead…'; c.onclick=accuseDialog; a.appendChild(c);
+}
+async function doSuggest(p,s,t,r){
+  G.phase='wait';
+  log(`<b style="color:${PC[p]}">${PN[p]}</b> suggests: <i>${s}</i> with the <i>${t}</i> in the <i>${r}</i>.`);
+  const set=[s,t,r]; let refuter=null, card=null;
+  for(let k=1;k<NP;k++){
+    const q=(p+k)%NP; const have=G.hands[q].filter(c=>set.includes(c));
+    // everyone learns: q has none of these if passes
+    if(!have.length){ G.know.forEach(kn=>{ set.forEach(c=>kn.m[q][c]=0); }); log(`&nbsp;&nbsp;${PN[q]} cannot disprove.`); continue; }
+    refuter=q;
+    if(q===0) card = have.length===1? have[0] : await chooseShow(have, p);
+    else card = botPickShow(q,have,p);
+    break;
+  }
+  if(refuter===null){ log('&nbsp;&nbsp;<b>Nobody could disprove it!</b>'); }
+  else {
+    // observers learn a constraint; the suggester learns the card
+    G.know.forEach((kn,obs)=>{ if(obs===p) setHas(kn,refuter,card); else if(obs!==refuter) kn.cons.push({p:refuter,c:set}); });
+    if(p===0){ G.shown[card]=refuter; log(`&nbsp;&nbsp;${PN[refuter]} shows you: <b>${card}</b>.`); }
+    else if(refuter===0) log(`&nbsp;&nbsp;You showed <b>${card}</b> to ${PN[p]}.`);
+    else log(`&nbsp;&nbsp;${PN[refuter]} shows a card to ${PN[p]}.`);
+  }
+  G.know.forEach(propagate);
+  if(p===0){
+    render(); G.phase='after';
+    prompt(refuter===null?'Nobody disproved your suggestion… could it be the answer?':`${PN[refuter]} showed you <b>${card}</b>.`);
+    actions([['End turn',endTurn,'gold'],['Make an accusation…',accuseDialog]]);
+  }
+}
+function chooseShow(have,p){
+  return new Promise(res=>{
+    $('mbox').innerHTML=`<h3>${PN[p]} needs to be disproved</h3><p>Choose one of your cards to show:</p><div class="row">${have.map(c=>`<button class="gold" data-c="${c}">${c}</button>`).join('')}</div>`;
+    $('mbox').querySelectorAll('button').forEach(b=>b.onclick=()=>{ $('modal').style.display='none'; res(b.dataset.c); });
+    $('modal').style.display='flex';
+  });
+}
+function botPickShow(q,have,p){ // prefer showing a card already shown to that player
+  const k=G.know[q]; k.shownTo=k.shownTo||{};
+  const prev=have.find(c=>(k.shownTo[c]||[]).includes(p)); const c=prev||have[Math.random()*have.length|0];
+  (k.shownTo[c]=k.shownTo[c]||[]).push(p); return c;
+}
+function endTurn(){ G.turn=(G.turn+1)%NP; startTurn(); }
+function accuseDialog(){
+  $('mbox').innerHTML=`<h3>Final accusation</h3><p>If you are wrong, you are out of the game (you still show cards).</p>
+  <div class="row"><select id="aS">${SUS.map(s=>`<option>${s}</option>`)}</select><select id="aT">${TOOLS.map(s=>`<option>${s}</option>`)}</select><select id="aR">${ROOMS.map(s=>`<option>${s}</option>`)}</select></div>
+  <div class="row"><button class="gold" id="aGo">Accuse!</button><button id="aNo">Cancel</button></div>`;
+  $('modal').style.display='flex';
+  $('aNo').onclick=()=>$('modal').style.display='none';
+  $('aGo').onclick=()=>{ $('modal').style.display='none'; accuse(0,[$('aS').value,$('aT').value,$('aR').value]); };
+}
+function accuse(p,guess){
+  log(`<b style="color:${PC[p]}">${PN[p]}</b> ACCUSES: ${guess[0]} with the ${guess[1]} in the ${guess[2]}!`);
+  if(guess.every((g,i)=>g===G.env[i])){ G.over=true; reveal(p===0?'🎉 You solved the case!':`${PN[p]} solved the case.`); return; }
+  G.out[p]=true; log(`&nbsp;&nbsp;Wrong! ${PN[p]} is out.`);
+  if(p===0 || G.out.filter(x=>!x).length===0){ G.over=true; reveal(p===0?'Your accusation was wrong — you are out.':'Everyone failed!'); return; }
+  if(G.out.filter(x=>!x).length===1 && !G.out[0]){ G.over=true; reveal('All bots guessed wrong — you win by default!'); return; }
+  if(p!==0) endTurn();
+}
+function reveal(t){
+  render(); actions([['New case',newGame,'gold']]); prompt(t);
+  $('mbox').innerHTML=`<h2>${t}</h2><p>The truth: <b>${G.env[0]}</b> with the <b>${G.env[1]}</b> in the <b>${G.env[2]}</b>.</p><button class="gold" onclick="newGame()">New case</button>`;
+  $('modal').style.display='flex';
+}
+async function botTurn(){
+  const p=G.turn, k=G.know[p];
+  prompt(`${PN[p]} is investigating…`); actions([]);
+  await sleep(900);
+  propagate(k);
+  let sol=solved(k);
+  if(sol){ accuse(p,sol); return; }
+  // pick a destination room: prefer an unknown room
+  const opts=adj(G.pos[p]); const unk=opts.filter(r=>!owned(k,ROOMS[r]));
+  const r = (unk.length?unk:opts)[Math.random()*(unk.length?unk.length:opts.length)|0];
+  G.pos[p]=r; render(); await sleep(500);
+  const pickCat=list=>{ const u=list.filter(c=>!owned(k,c)); const env=list.find(c=>inEnvelope(k,c));
+    if(u.length>1) return u[Math.random()*u.length|0];
+    // already known: use own card sometimes to probe others
+    const own=list.filter(c=>G.hands[p].includes(c)); return env||u[0]||own[0]||list[0]; };
+  await doSuggest(p,pickCat(SUS),pickCat(TOOLS),ROOMS[r]);
+  propagate(k); sol=solved(k);
+  if(sol && !G.over){ await sleep(600); accuse(p,sol); return; }
+  await sleep(700); endTurn();
+}
+$('newBtn').onclick=newGame;
+$('rulesBtn').onclick=()=>{ $('mbox').innerHTML=`<h3>How to play</h3><p>Three cards — a <b>suspect</b>, a <b>tool</b> and a <b>room</b> — are hidden in the case file. All other cards are dealt to the detectives.</p><p>On your turn, walk to a neighbouring room (corner rooms have secret passages), then <b>suggest</b> a suspect and tool in that room. Going around the table, the first detective holding one of the named cards must show you one, secretly.</p><p>Use your notes to cross off cards. When you're sure, make an <b>accusation</b>. Right: you win. Wrong: you're out!</p><button class="gold" onclick="$('modal').style.display='none'">Got it</button>`; $('modal').style.display='flex'; };
+newGame();
+</script>
+</body>
+</html>

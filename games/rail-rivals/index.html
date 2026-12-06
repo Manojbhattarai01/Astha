@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rail Rivals — build your railway</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:#efe6d2; color:#2b2118; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:8px 14px; background:#5b3a29; color:#fff; flex-wrap:wrap; gap:8px; }
+  h1 { margin:0; font-size:20px; }
+  button, select { font:inherit; border:0; border-radius:8px; padding:6px 11px; cursor:pointer; background:#fff; color:#5b3a29; font-weight:700; }
+  button.go { background:#2a9d8f; color:#fff; } button:disabled { opacity:.4; cursor:default; }
+  main { display:flex; gap:12px; padding:10px; justify-content:center; flex-wrap:wrap; align-items:flex-start; }
+  #mapwrap { width:min(96vw,900px); }
+  svg { width:100%; height:auto; background:#d8e8c8; border-radius:14px; box-shadow:0 4px 14px rgba(0,0,0,.2); }
+  .route { cursor:pointer; } .route:hover rect { stroke:#000; stroke-width:2.5; }
+  .city text { font-size:13px; font-weight:700; paint-order:stroke; stroke:#fff; stroke-width:3px; pointer-events:none; }
+  .city.hl circle { fill:#ffd166; stroke:#e76f51; stroke-width:4; }
+  aside { width:min(96vw,330px); display:flex; flex-direction:column; gap:10px; }
+  .box { background:#fff; border-radius:12px; padding:10px 12px; box-shadow:0 2px 6px rgba(0,0,0,.1); }
+  .market { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+  .tc { width:46px; height:66px; border-radius:7px; border:3px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.4); display:flex; align-items:center; justify-content:center; font-size:22px; cursor:pointer; position:relative; }
+  .tc.deck { background:repeating-linear-gradient(45deg,#5b3a29,#5b3a29 6px,#7a5038 6px,#7a5038 12px); color:#fff; font-size:12px; font-weight:800; }
+  .tc .n { position:absolute; bottom:-6px; right:-6px; background:#222; color:#fff; border-radius:10px; font-size:12px; padding:1px 6px; }
+  .hand { display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; }
+  .pl { display:flex; justify-content:space-between; padding:3px 6px; border-radius:6px; font-size:14px; }
+  .pl.on { background:#fff3c4; }
+  .tk { font-size:13px; padding:4px 6px; border-radius:6px; margin:3px 0; background:#f6f0e2; cursor:pointer; display:flex; justify-content:space-between; }
+  .tk.done { background:#d8f3dc; } .tk:hover { outline:2px solid #e76f51; }
+  #log { max-height:150px; overflow:auto; font-size:12.5px; line-height:1.45; }
+  #msg { font-size:14px; min-height:36px; }
+  #modal { position:fixed; inset:0; background:rgba(0,0,0,.5); display:none; align-items:center; justify-content:center; z-index:9; }
+  .panel { background:#fff; border-radius:14px; padding:20px; max-width:460px; line-height:1.5; text-align:center; }
+  .pick { display:block; width:100%; margin:6px 0; text-align:left; background:#f6f0e2; }
+  .pick.sel { background:#2a9d8f; color:#fff; }
+</style>
+</head>
+<body>
+<header><h1>🚂 RAIL RIVALS</h1><div>Bots <select id="nb"><option>1</option><option selected>2</option><option>3</option></select> <button id="rulesBtn">Rules</button> <button id="newBtn">New game</button></div></header>
+<main>
+  <div id="mapwrap"><svg id="map" viewBox="0 0 900 620"></svg></div>
+  <aside>
+    <div class="box"><div id="msg"></div><b>Train cards</b> <small>(take 2; a face-up 🚂 counts as both)</small><div class="market" id="market"></div></div>
+    <div class="box"><b>Your hand</b><div class="hand" id="hand"></div><div style="margin-top:8px"><button id="ticketBtn">Draw tickets</button></div></div>
+    <div class="box"><b>Your tickets</b> <small>(hover to highlight)</small><div id="tickets"></div></div>
+    <div class="box" id="players"></div>
+    <div class="box"><b>Log</b><div id="log"></div></div>
+  </aside>
+</main>
+<div id="modal"><div class="panel" id="mpanel"></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const COLORS=['red','blue','green','yellow','black','white','orange','pink'];
+const CHEX={red:'#d62828',blue:'#1d6fd1',green:'#2a9d50',yellow:'#f2c80f',black:'#333',white:'#f5f5f5',orange:'#f77f00',pink:'#e56bb0',gray:'#a7a7a7',loco:'conic-gradient(#d62828 0 12.5%,#1d6fd1 0 25%,#2a9d50 0 37.5%,#f2c80f 0 50%,#333 0 62.5%,#f5f5f5 0 75%,#f77f00 0 87.5%,#e56bb0 0)'};
+const PTS={1:1,2:2,3:4,4:7,5:10,6:15};
+const TRAINS=40;
+const PN=['You','Ivo (bot)','Nell (bot)','Remy (bot)'], PCOL=['#e63946','#3a86ff','#8338ec','#2b9348'];
+const CITIES={Northgate:[120,80],Frostpeak:[330,60],Kestrel:[560,70],Mistral:[790,90],Pinecrest:[60,220],Glenhollow:[250,190],Ironridge:[440,180],Eastvale:[660,200],Harborview:[850,240],
+ Ashford:[150,330],Oakheart:[350,310],Thornbury:[540,300],Brightwater:[730,330],Coralport:[45,455],Lowmarsh:[240,430],Quarrytown:[450,420],Valewood:[630,440],Saltmarsh:[840,430],
+ Dunmere:[130,565],Redcliff:[330,555],Umberfield:[540,565],'Juniper Bay':[770,565]};
+const LINKS=`Northgate-Frostpeak,Frostpeak-Kestrel,Kestrel-Mistral,Northgate-Pinecrest,Northgate-Glenhollow,Frostpeak-Glenhollow,Frostpeak-Ironridge,Kestrel-Ironridge,Kestrel-Eastvale,Mistral-Eastvale,Mistral-Harborview,Pinecrest-Glenhollow,Glenhollow-Ironridge,Ironridge-Eastvale,Eastvale-Harborview,Pinecrest-Ashford,Pinecrest-Coralport,Glenhollow-Ashford,Glenhollow-Oakheart,Ironridge-Oakheart,Ironridge-Thornbury,Eastvale-Thornbury,Eastvale-Brightwater,Harborview-Brightwater,Harborview-Saltmarsh,Ashford-Oakheart,Oakheart-Thornbury,Thornbury-Brightwater,Ashford-Coralport,Ashford-Lowmarsh,Oakheart-Lowmarsh,Oakheart-Quarrytown,Thornbury-Quarrytown,Thornbury-Valewood,Brightwater-Valewood,Brightwater-Saltmarsh,Coralport-Lowmarsh,Lowmarsh-Quarrytown,Quarrytown-Valewood,Valewood-Saltmarsh,Coralport-Dunmere,Lowmarsh-Dunmere,Lowmarsh-Redcliff,Quarrytown-Redcliff,Quarrytown-Umberfield,Valewood-Umberfield,Valewood-Juniper Bay,Saltmarsh-Juniper Bay,Dunmere-Redcliff,Redcliff-Umberfield,Umberfield-Juniper Bay`.split(',');
+const ROUTES=LINKS.map((l,i)=>{ const [a,b]=l.split('-'); const d=Math.hypot(CITIES[a][0]-CITIES[b][0],CITIES[a][1]-CITIES[b][1]); const len=Math.max(1,Math.min(6,Math.round(d/62)));
+  const color= i%4===3?'gray':COLORS[(i*5)%8]; return {a,b,len,color}; });
+const CNAMES=Object.keys(CITIES);
+let G;
+const YOUFIX={goes:'go',passes:'pass',is:'are',has:'have'};
+function you(t){ return t.replace(/\bYou( \(\w+\))?((?: [a-z]+)*?) (goes|passes|is|has|[a-z]+s)\b/g,(m,a,mid,v)=>{ if(/^(was|this|its)$/.test(v)) return m; return 'You'+(a||'')+mid+' '+(YOUFIX[v]||v.replace(/s$/,'')); }).replace(/^(You .*) and leaves/,'$1 and leave'); }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+// shortest path (Dijkstra) over routes; cost(r) returns weight or Infinity
+function path(from,to,cost){
+  const dist={}, prev={}, done=new Set(); CNAMES.forEach(c=>dist[c]=Infinity); dist[from]=0;
+  while(true){ let u=null; for(const c of CNAMES) if(!done.has(c)&&(u===null||dist[c]<dist[u])) u=c; if(u===null||dist[u]===Infinity) break; if(u===to) break; done.add(u);
+    ROUTES.forEach((r,i)=>{ if(r.a!==u&&r.b!==u) return; const w=cost(r,i); if(w===Infinity) return; const v=r.a===u?r.b:r.a; if(dist[u]+w<dist[v]){ dist[v]=dist[u]+w; prev[v]=i; } }); }
+  if(dist[to]===Infinity) return null;
+  const rs=[]; let c=to; while(c!==from){ const i=prev[c]; rs.push(i); c=ROUTES[i].a===c?ROUTES[i].b:ROUTES[i].a; } return {cost:dist[to], routes:rs};
+}
+function makeTickets(){
+  const all=[]; for(let i=0;i<CNAMES.length;i++) for(let j=i+1;j<CNAMES.length;j++){ const p=path(CNAMES[i],CNAMES[j],r=>r.len); if(p.cost>=5&&p.cost<=21) all.push({a:CNAMES[i],b:CNAMES[j],pts:p.cost}); }
+  // favour a mix of short and long
+  return shuffle(all).slice(0,34);
+}
+function newGame(){
+  const n=1+(+$('nb').value);
+  const deck=[]; COLORS.forEach(c=>{ for(let i=0;i<12;i++) deck.push(c); }); for(let i=0;i<14;i++) deck.push('loco');
+  G={ n, deck:shuffle(deck), discard:[], market:[], hands:[], tickets:Array.from({length:n},()=>[]), tdeck:makeTickets(), owner:Array(ROUTES.length).fill(-1),
+      trains:Array(n).fill(TRAINS), score:Array(n).fill(0), turn:0, drew:0, finalLeft:-1, over:false, hl:null };
+  for(let p=0;p<n;p++){ const h={}; [...COLORS,'loco'].forEach(c=>h[c]=0); for(let i=0;i<4;i++) h[drawCard()]++; G.hands.push(h); }
+  refillMarket();
+  for(let p=1;p<n;p++){ const t=G.tdeck.splice(0,3); botKeep(p,t,2); }
+  $('log').innerHTML=''; $('modal').style.display='none';
+  render(); chooseTickets(3,2,'Choose your starting tickets (keep at least 2).');
+}
+function drawCard(){ if(!G.deck.length){ G.deck=shuffle(G.discard); G.discard=[]; } return G.deck.pop()||null; }
+function refillMarket(){
+  while(G.market.length<5){ const c=drawCard(); if(!c) break; G.market.push(c); }
+  let guard=0; while(G.market.filter(c=>c==='loco').length>=3 && guard++<5){ G.discard.push(...G.market); G.market=[]; while(G.market.length<5){ const c=drawCard(); if(!c) break; G.market.push(c); } }
+}
+function log(t){ t=you(t); $('log').innerHTML=`<div>${t}</div>`+$('log').innerHTML; }
+function msg(t){ $('msg').innerHTML=t; }
+const handCount=h=>Object.values(h).reduce((a,b)=>a+b,0);
+
+// ---- rendering ----
+function render(){ renderMap(); renderSide(); }
+function renderMap(){
+  let s='';
+  // decorative
+  s+=`<path d="M0,520 Q200,480 300,620 L0,620Z" fill="#a9d6e5" opacity=".6"/><path d="M900,0 L900,140 Q820,120 760,0Z" fill="#a9d6e5" opacity=".6"/>`;
+  ROUTES.forEach((r,i)=>{
+    const [x1,y1]=CITIES[r.a], [x2,y2]=CITIES[r.b]; const d=Math.hypot(x2-x1,y2-y1), ang=Math.atan2(y2-y1,x2-x1)*180/Math.PI;
+    const pad=16, seg=(d-2*pad)/r.len, w=seg-3;
+    const hl=G.hl&&G.hl.includes(i);
+    s+=`<g class="route" data-r="${i}" transform="translate(${x1},${y1}) rotate(${ang})">`;
+    s+=`<rect x="${pad-2}" y="-9" width="${d-2*pad+4}" height="18" fill="${hl?'#ffd166':'transparent'}" rx="4"/>`;
+    for(let k=0;k<r.len;k++){ const fill=G.owner[i]>=0?PCOL[G.owner[i]]:CHEX[r.color]; s+=`<rect x="${pad+k*seg+1.5}" y="-6" width="${w}" height="12" rx="2" fill="${fill}" stroke="${G.owner[i]>=0?'#fff':'#444'}" stroke-width="1.2"/>`; if(G.owner[i]>=0) s+=`<circle cx="${pad+k*seg+1.5+w/2}" cy="0" r="2.5" fill="#fff"/>`; }
+    s+='</g>';
+  });
+  const hlC=new Set(); G.tickets[0].forEach(t=>{ if(G.hlT===t){ hlC.add(t.a); hlC.add(t.b);} });
+  CNAMES.forEach(c=>{ const [x,y]=CITIES[c]; s+=`<g class="city ${hlC.has(c)?'hl':''}"><circle cx="${x}" cy="${y}" r="9" fill="#5b3a29" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y-14}" text-anchor="middle">${c}</text></g>`; });
+  $('map').innerHTML=s;
+  $('map').querySelectorAll('.route').forEach(g=>g.onclick=()=>claimClick(+g.dataset.r));
+}
+function renderSide(){
+  const m=$('market'); m.innerHTML='';
+  G.market.forEach((c,i)=>{ const d=document.createElement('div'); d.className='tc'; d.style.background=CHEX[c]; d.textContent=c==='loco'?'🚂':''; d.title=c; d.onclick=()=>takeCard(i); m.appendChild(d); });
+  const dk=document.createElement('div'); dk.className='tc deck'; dk.innerHTML=`DECK<span class="n">${G.deck.length+G.discard.length}</span>`; dk.onclick=()=>takeCard(-1); m.appendChild(dk);
+  $('hand').innerHTML=[...COLORS,'loco'].filter(c=>G.hands[0][c]).map(c=>`<div class="tc" style="background:${CHEX[c]};cursor:default" title="${c}">${c==='loco'?'🚂':''}<span class="n">${G.hands[0][c]}</span></div>`).join('')||'<i>no cards</i>';
+  $('tickets').innerHTML='';
+  G.tickets[0].forEach(t=>{ const d=document.createElement('div'); const ok=connected(0,t.a,t.b); d.className='tk'+(ok?' done':''); d.innerHTML=`<span>${t.a} → ${t.b}</span><b>${ok?'✔ ':''}${t.pts}</b>`;
+    d.onmouseenter=()=>{ G.hlT=t; renderMap(); }; d.onmouseleave=()=>{ G.hlT=null; renderMap(); }; $('tickets').appendChild(d); });
+  $('players').innerHTML=PN.slice(0,G.n).map((nm,p)=>`<div class="pl ${G.turn===p?'on':''}"><span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${PCOL[p]}"></span> ${nm}</span><span>🚃${G.trains[p]} · 🃏${handCount(G.hands[p])} · 🎫${G.tickets[p].length} · <b>${G.score[p]}</b></span></div>`).join('');
+  $('ticketBtn').disabled=!(G.turn===0&&G.drew===0&&!G.over&&G.tdeck.length);
+}
+function connected(p,a,b){
+  const seen=new Set([a]), st=[a];
+  while(st.length){ const c=st.pop(); if(c===b) return true; ROUTES.forEach((r,i)=>{ if(G.owner[i]!==p) return; const o=r.a===c?r.b:r.b===c?r.a:null; if(o&&!seen.has(o)){ seen.add(o); st.push(o); } }); }
+  return false;
+}
+
+// ---- human actions ----
+function chooseTickets(k,keepMin,title){
+  const offer=G.tdeck.splice(0,k); if(!offer.length) return;
+  const sel=new Set(offer.map((_,i)=>i));
+  const draw=()=>{ $('mpanel').innerHTML=`<h3>${title}</h3>`+offer.map((t,i)=>`<button class="pick ${sel.has(i)?'sel':''}" data-i="${i}">${sel.has(i)?'☑':'☐'} ${t.a} → ${t.b} <b style="float:right">${t.pts}</b></button>`).join('')+`<button class="go" id="keepBtn" ${sel.size<Math.min(keepMin,offer.length)?'disabled':''}>Keep ${sel.size}</button>`;
+    $('mpanel').querySelectorAll('.pick').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i; sel.has(i)?sel.delete(i):sel.add(i); draw(); });
+    $('keepBtn').onclick=()=>{ offer.forEach((t,i)=>{ if(sel.has(i)) G.tickets[0].push(t); else G.tdeck.push(t); }); $('modal').style.display='none'; log(`You keep ${sel.size} ticket(s).`);
+      if(G.started) endTurn(); else { G.started=true; msg('Your turn: take train cards, claim a route, or draw tickets.'); render(); } };
+  };
+  draw(); $('modal').style.display='flex';
+}
+$('ticketBtn').onclick=()=>{ if(G.turn!==0||G.drew) return; chooseTickets(3,1,'New tickets (keep at least 1)'); };
+function takeCard(i){
+  if(G.turn!==0||G.over||!G.started) return;
+  if(i>=0){ const c=G.market[i]; if(c==='loco'&&G.drew===1){ msg('A face-up locomotive can only be your first pick.'); return; }
+    G.market.splice(i,1); G.hands[0][c]++; log(`You takes a ${c==='loco'?'🚂 locomotive':c} card.`); refillMarket(); G.drew+= c==='loco'?2:1; }
+  else { const c=drawCard(); if(!c){ msg('No cards left.'); return; } G.hands[0][c]++; G.drew++; log('You draws from the deck.'); }
+  render();
+  if(G.drew>=2) endTurn(); else msg('Take one more card.');
+}
+function payOptions(p,r){ // returns list of {color, use, loco}
+  const h=G.hands[p], opts=[];
+  const cols= r.color==='gray'? COLORS.filter(c=>h[c]>0) : [r.color];
+  for(const c of cols){ const use=Math.min(h[c],r.len), loco=r.len-use; if(loco<=h.loco) opts.push({color:c,use,loco}); }
+  if(r.color==='gray' && h.loco>=r.len) opts.push({color:'loco',use:0,loco:r.len});
+  return opts;
+}
+function claim(p,i,opt){
+  const r=ROUTES[i];
+  if(opt.color!=='loco') G.hands[p][opt.color]-=opt.use; G.hands[p].loco-=opt.loco;
+  for(let k=0;k<opt.use;k++) G.discard.push(opt.color); for(let k=0;k<opt.loco;k++) G.discard.push('loco');
+  G.owner[i]=p; G.trains[p]-=r.len; G.score[p]+=PTS[r.len];
+  log(`<span style="color:${PCOL[p]}">●</span> ${PN[p]} claims ${r.a}–${r.b} (+${PTS[r.len]}).`);
+}
+function claimClick(i){
+  if(G.turn!==0||G.over||!G.started) return;
+  if(G.drew){ msg('You already started drawing cards this turn.'); return; }
+  const r=ROUTES[i];
+  if(G.owner[i]>=0){ msg('That route is taken.'); return; }
+  if(G.trains[0]<r.len){ msg('Not enough trains left.'); return; }
+  const opts=payOptions(0,r).sort((a,b)=>a.loco-b.loco);
+  if(!opts.length){ msg(`You need ${r.len} ${r.color==='gray'?'cards of one color':r.color} cards (🚂 are wild).`); return; }
+  if(opts.length===1){ claim(0,i,opts[0]); endTurn(); return; }
+  $('mpanel').innerHTML=`<h3>Pay for ${r.a}–${r.b} (${r.len})</h3>`+opts.map((o,k)=>`<button class="pick" data-k="${k}">${o.use?o.use+' × '+o.color:''}${o.use&&o.loco?' + ':''}${o.loco?o.loco+' × 🚂':''}</button>`).join('')+'<button id="cxl">Cancel</button>';
+  $('mpanel').querySelectorAll('.pick').forEach(b=>b.onclick=()=>{ $('modal').style.display='none'; claim(0,i,opts[+b.dataset.k]); endTurn(); });
+  $('cxl').onclick=()=>$('modal').style.display='none';
+  $('modal').style.display='flex';
+}
+
+// ---- turn order ----
+async function endTurn(){
+  render();
+  const p=G.turn;
+  if(G.finalLeft>0){ G.finalLeft--; if(G.finalLeft===0) return finish(); }
+  else if(G.finalLeft<0 && G.trains[p]<=2){ G.finalLeft=G.n; log(`<b>${PN[p]} has ${G.trains[p]} trains left — final round!</b>`); }
+  G.turn=(p+1)%G.n; G.drew=0; render();
+  if(G.turn!==0){ await sleep(800); await botTurn(G.turn); endTurn(); }
+  else msg(G.finalLeft>0?'<b>Final turn!</b> Make it count.':'Your turn: take train cards, claim a route, or draw tickets.');
+}
+function longestFor(p){
+  let best=0; const mine=ROUTES.map((r,i)=>i).filter(i=>G.owner[i]===p);
+  const dfs=(c,used,len)=>{ best=Math.max(best,len); for(const i of mine){ if(used.has(i)) continue; const r=ROUTES[i]; const o=r.a===c?r.b:r.b===c?r.a:null; if(!o) continue; used.add(i); dfs(o,used,len+r.len); used.delete(i); } };
+  CNAMES.forEach(c=>dfs(c,new Set(),0)); return best;
+}
+function finish(){
+  G.over=true;
+  const rows=[];
+  for(let p=0;p<G.n;p++){ let t=0; G.tickets[p].forEach(tk=>t+=connected(p,tk.a,tk.b)?tk.pts:-tk.pts); rows.push({p,route:G.score[p],tick:t,long:longestFor(p)}); }
+  const L=Math.max(...rows.map(r=>r.long)); rows.forEach(r=>{ r.bonus=r.long===L&&L>0?10:0; r.total=r.route+r.tick+r.bonus; G.score[r.p]=r.total; });
+  rows.sort((a,b)=>b.total-a.total); render();
+  $('mpanel').innerHTML=`<h2>${rows[0].p===0?'🎉 You win!':PN[rows[0].p]+' wins!'}</h2><table style="width:100%;font-size:14px"><tr><th></th><th>Routes</th><th>Tickets</th><th>Longest</th><th>Total</th></tr>${rows.map(r=>`<tr><td>${PN[r.p]}</td><td>${r.route}</td><td>${r.tick}</td><td>${r.bonus?'+10 ('+r.long+')':r.long}</td><td><b>${r.total}</b></td></tr>`).join('')}</table><br><button class="go" onclick="newGame()">Play again</button>`;
+  $('modal').style.display='flex';
+}
+
+// ---- bots ----
+function botKeep(p,offer,min){
+  offer.sort((a,b)=>a.pts-b.pts);
+  const keep=offer.filter(t=>t.pts<=14).slice(0,Math.max(min,2)); while(keep.length<min) keep.push(offer.find(t=>!keep.includes(t)));
+  offer.forEach(t=>{ if(keep.includes(t)) G.tickets[p].push(t); else G.tdeck.push(t); });
+}
+function botTargets(p){
+  const need=new Map();
+  G.tickets[p].forEach(t=>{ if(connected(p,t.a,t.b)) return; const pa=path(t.a,t.b,(r,i)=>G.owner[i]===p?0:G.owner[i]>=0?Infinity:r.len); if(!pa) return; pa.routes.forEach(i=>{ if(G.owner[i]<0) need.set(i,(need.get(i)||0)+1); }); });
+  return need;
+}
+async function botTurn(p){
+  const need=botTargets(p); const h=G.hands[p];
+  // 1. claim a needed route if affordable (prefer longest)
+  const claimable=i=>G.owner[i]<0 && G.trains[p]>=ROUTES[i].len && payOptions(p,ROUTES[i]).length;
+  const pickOpt=r=>payOptions(p,r).sort((a,b)=>a.loco-b.loco||b.use-a.use)[0];
+  let cand=[...need.keys()].filter(claimable).sort((a,b)=>ROUTES[b].len-ROUTES[a].len);
+  if(cand.length){ claim(p,cand[0],pickOpt(ROUTES[cand[0]])); return; }
+  // 2. no open tickets: grab more tickets early, else claim long routes for points
+  if(!need.size){
+    if(G.trains[p]>18 && G.tdeck.length>=3 && G.finalLeft<0){ const t=G.tdeck.splice(0,3); botKeep(p,t,1); log(`${PN[p]} draws tickets.`); return; }
+    const any=ROUTES.map((_,i)=>i).filter(claimable).sort((a,b)=>ROUTES[b].len-ROUTES[a].len);
+    if(any.length && (ROUTES[any[0]].len>=3 || G.finalLeft>0 || handCount(h)>10)){ claim(p,any[0],pickOpt(ROUTES[any[0]])); return; }
+  }
+  // 3. draw cards: wanted colors
+  const want=new Set(); [...need.keys()].forEach(i=>{ const r=ROUTES[i]; if(r.color!=='gray') want.add(r.color); });
+  let drew=0;
+  while(drew<2){
+    let idx=G.market.findIndex(c=>want.has(c));
+    if(idx<0 && drew===0) idx=G.market.findIndex(c=>c==='loco');
+    if(idx>=0 && !(G.market[idx]==='loco'&&drew===1)){ const c=G.market.splice(idx,1)[0]; h[c]++; refillMarket(); drew+= c==='loco'?2:1; log(`${PN[p]} takes a face-up ${c==='loco'?'🚂':c}.`); }
+    else { const c=drawCard(); if(!c) break; h[c]++; drew++; log(`${PN[p]} draws from the deck.`); }
+    render(); await sleep(250);
+  }
+}
+$('newBtn').onclick=newGame; $('nb').onchange=newGame;
+$('rulesBtn').onclick=()=>{ $('mpanel').innerHTML=`<h2>How to play</h2><p style="text-align:left">On your turn do <b>one</b> of these:<br>• <b>Take 2 train cards</b> — from the face-up row or the deck. A face-up 🚂 locomotive is wild but counts as your whole turn.<br>• <b>Claim a route</b> — click it and pay cards of its color equal to its length (gray routes: any one color). 🚂 are wild.<br>• <b>Draw tickets</b> — take 3, keep at least 1.<br><br>Route points: 1→1, 2→2, 3→4, 4→7, 5→10, 6→15.<br>At the end, each completed ticket adds its points; each unfinished one subtracts them. The longest continuous railway earns +10.<br><br>When someone has 2 or fewer trains left, every player gets one last turn.</p><button class="go" onclick="$('modal').style.display='none'">Got it</button>`; $('modal').style.display='flex'; };
+newGame();
+</script>
+</body>
+</html>

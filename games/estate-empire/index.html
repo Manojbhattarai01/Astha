@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estate Empire — buy, build, collect rent</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:#dfe9e3; color:#1f2d27; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:8px 14px; background:#1f2d27; color:#fff; flex-wrap:wrap; gap:8px; }
+  h1 { margin:0; font-size:20px; }
+  button, select, input { font:inherit; border:0; border-radius:8px; padding:6px 11px; cursor:pointer; background:#fff; color:#1f2d27; font-weight:700; }
+  input { width:90px; border:1px solid #999; cursor:text; }
+  button.go { background:#2a9d8f; color:#fff; } button.warn { background:#e76f51; color:#fff; }
+  button:disabled { opacity:.4; cursor:default; }
+  main { display:flex; gap:12px; padding:10px; justify-content:center; flex-wrap:wrap; align-items:flex-start; }
+  #board { display:grid; grid-template-columns:1.5fr repeat(9,1fr) 1.5fr; grid-template-rows:1.5fr repeat(9,1fr) 1.5fr; width:min(96vw,760px); aspect-ratio:1; background:#c8e0d0; border:3px solid #1f2d27; gap:1px; }
+  .sp { background:#f8fbf6; position:relative; font-size:clamp(6px,1.05vw,9.5px); text-align:center; display:flex; flex-direction:column; justify-content:space-between; align-items:center; overflow:hidden; cursor:pointer; padding:1px; line-height:1.1; }
+  .sp:hover { background:#fffbe0; }
+  .sp .band { width:100%; height:22%; flex-shrink:0; }
+  .sp .nm { font-weight:700; padding:1px; }
+  .sp .pr { font-size:.95em; opacity:.75; }
+  .sp .big { font-size:2.1em; }
+  .sp .own { position:absolute; bottom:0; left:0; right:0; height:4px; }
+  .sp .houses { position:absolute; top:1px; left:0; right:0; font-size:1em; }
+  .sp.mort { background:repeating-linear-gradient(45deg,#f8fbf6,#f8fbf6 4px,#ddd 4px,#ddd 8px); }
+  .toks { position:absolute; inset:auto 0 6px 0; display:flex; justify-content:center; gap:1px; flex-wrap:wrap; }
+  .tk { width:clamp(9px,1.6vw,15px); height:clamp(9px,1.6vw,15px); border-radius:50%; border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,.6); }
+  #center { grid-column:2/11; grid-row:2/11; background:#e9f3ec; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:10px; gap:8px; }
+  #center h2 { margin:0; font-size:clamp(16px,3vw,30px); letter-spacing:3px; color:#2a9d8f; transform:rotate(-8deg); }
+  .dice { display:flex; gap:8px; }
+  .die { width:44px; height:44px; background:#fff; border-radius:8px; border:2px solid #1f2d27; font-size:28px; display:flex; align-items:center; justify-content:center; }
+  #actions { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; }
+  #msg { font-size:14px; text-align:center; min-height:38px; max-width:90%; }
+  aside { width:min(96vw,320px); display:flex; flex-direction:column; gap:10px; }
+  .box { background:#fff; border-radius:12px; padding:10px 12px; box-shadow:0 2px 6px rgba(0,0,0,.08); }
+  .pl { display:flex; justify-content:space-between; padding:4px 6px; border-radius:6px; }
+  .pl.on { background:#fff3c4; } .pl.out { opacity:.4; text-decoration:line-through; }
+  #log { max-height:210px; overflow:auto; font-size:12.5px; line-height:1.45; }
+  #info { font-size:13.5px; line-height:1.5; }
+  #info table { width:100%; font-size:12px; }
+  #modal { position:fixed; inset:0; background:rgba(0,0,0,.5); display:none; align-items:center; justify-content:center; z-index:9; }
+  .panel { background:#fff; border-radius:14px; padding:20px; max-width:440px; line-height:1.5; text-align:center; }
+</style>
+</head>
+<body>
+<header><h1>🏙 ESTATE EMPIRE</h1><div>Bots <select id="nb"><option>1</option><option selected>2</option><option>3</option></select> <button id="rulesBtn">Rules</button> <button id="newBtn">New game</button> <button id="endBtn">Finish & count</button></div></header>
+<main>
+  <div id="board"><div id="center"><h2>ESTATE EMPIRE</h2><div class="dice"><div class="die" id="d1">⚀</div><div class="die" id="d2">⚀</div></div><div id="msg"></div><div id="actions"></div></div></div>
+  <aside>
+    <div class="box" id="players"></div>
+    <div class="box" id="info"><i>Click any space to see details. Click your own streets to build or mortgage.</i></div>
+    <div class="box"><b>Log</b><div id="log"></div></div>
+  </aside>
+</main>
+<div id="modal"><div class="panel" id="mpanel"></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const GROUPS={ br:['#8d5b3e',50], lb:['#7cc6e8',50], pk:['#d670b5',100], or:['#f08a24',100], rd:['#d7263d',150], ye:['#f2c80f',150], gr:['#2e9e5b',200], db:['#2541b2',200] };
+// [name, type, group/price/rent]
+const SP=[
+ ['START','start'],['Pebble Row','prop','br',60,2],['Town Fund','fund'],['Dusty Lane','prop','br',60,4],['City Tax','tax',200],['North Bus Depot','depot',200],
+ ['Willow Walk','prop','lb',100,6],['Fortune','fortune'],['Brook Street','prop','lb',100,6],['Fern Avenue','prop','lb',120,8],['LOCKUP','jail'],
+ ['Rose Court','prop','pk',140,10],['Solar Farm','util',150],['Lilac Road','prop','pk',140,10],['Orchid Way','prop','pk',160,12],['East Bus Depot','depot',200],
+ ['Amber Square','prop','or',180,14],['Town Fund','fund'],['Copper Street','prop','or',180,14],['Sunset Blvd','prop','or',200,16],['REST STOP','rest'],
+ ['Ruby Plaza','prop','rd',220,18],['Fortune','fortune'],['Cherry Hill','prop','rd',220,18],['Ember Road','prop','rd',240,20],['South Bus Depot','depot',200],
+ ['Golden Mile','prop','ye',260,22],['Honey Lane','prop','ye',260,22],['Water Plant','util',150],['Lemon Grove','prop','ye',280,24],['CAUGHT SPEEDING','gojail'],
+ ['Jade Park','prop','gr',300,26],['Pine Heights','prop','gr',300,26],['Town Fund','fund'],['Ivy Terrace','prop','gr',320,28],['West Bus Depot','depot',200],
+ ['Fortune','fortune'],['Sapphire Bay','prop','db',350,35],['Luxury Tax','tax',100],['Skyline Tower','prop','db',400,50]
+];
+const MULT=[1,5,15,35,45,55]; // rent multipliers for 0..4 houses, 5 = hotel
+const PN=['You','Rhea (bot)','Sol (bot)','Taro (bot)'], PCOL=['#e63946','#457b9d','#f4a261','#6a4c93'];
+const FACES=['','⚀','⚁','⚂','⚃','⚄','⚅'];
+let G;
+const YOUFIX={goes:'go',passes:'pass',is:'are',has:'have'};
+function you(t){ return t.replace(/\bYou( \(\w+\))?((?: [a-z]+)*?) (goes|passes|is|has|[a-z]+s)\b/g,(m,a,mid,v)=>{ if(/^(was|this|its)$/.test(v)) return m; return 'You'+(a||'')+mid+' '+(YOUFIX[v]||v.replace(/s$/,'')); }).replace(/^(You .*) and leaves/,'$1 and leave'); }
+const isBuyable=i=>['prop','depot','util'].includes(SP[i][1]);
+const price=i=>SP[i][1]==='prop'?SP[i][3]:SP[i][2];
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];} return a; }
+const CARDS={
+ fortune:[['Advance to START. Collect $200.',p=>moveTo(p,0)],['Caught jaywalking — go to Lockup.',p=>toJail(p)],['Your stocks pay off! Collect $150.',p=>gain(p,150)],['Parking fine. Pay $15.',p=>pay(p,15,null)],['Go back 3 spaces.',p=>{ G.pos[p]=(G.pos[p]+37)%40; return land(p); }],['Advance to Ruby Plaza.',p=>moveTo(p,21)],['Repairs: pay $25 per house, $100 per hotel.',p=>pay(p,repairs(p),null)],['Get-out-of-Lockup pass. Keep it!',p=>{G.pass[p]++;}]],
+ fund:[['Bank error in your favour. Collect $200.',p=>gain(p,200)],['Doctor\'s bill. Pay $50.',p=>pay(p,50,null)],['Birthday! Each player gives you $10.',async p=>{ for(let q=0;q<G.n;q++) if(q!==p&&!G.out[q]) await pay(q,10,p); }],['Tax refund. Collect $20.',p=>gain(p,20)],['School fees. Pay $100.',p=>pay(p,100,null)],['You inherit $100.',p=>gain(p,100)],['Go to Lockup.',p=>toJail(p)],['Get-out-of-Lockup pass. Keep it!',p=>{G.pass[p]++;}]]
+};
+function newGame(){
+  const n=1+(+$('nb').value);
+  G={ n, cash:Array(n).fill(1500), pos:Array(n).fill(0), jail:Array(n).fill(0), pass:Array(n).fill(0), out:Array(n).fill(false),
+      owner:Array(40).fill(-1), houses:Array(40).fill(0), mort:Array(40).fill(false), turn:0, doubles:0, over:false, waiting:null,
+      decks:{fortune:shuffle([...CARDS.fortune.keys()]), fund:shuffle([...CARDS.fund.keys()])} };
+  $('log').innerHTML=''; $('modal').style.display='none';
+  log('New game! Everyone starts with $1500.'); render(); startTurn();
+}
+function log(t){ t=you(t); $('log').innerHTML=`<div>${t}</div>`+$('log').innerHTML; }
+function msg(t){ $('msg').innerHTML=t; }
+function actions(list){ const a=$('actions'); a.innerHTML=''; list.forEach(([l,f,c])=>{ const b=document.createElement('button'); b.textContent=l; if(c) b.className=c; b.onclick=()=>{ a.innerHTML=''; f(); }; a.appendChild(b); }); }
+function gridPos(i){ if(i<=10) return [11,11-i]; if(i<=20) return [11-(i-10),1]; if(i<=30) return [1,1+(i-20)]; return [1+(i-30),11]; }
+function render(){
+  const b=$('board'); b.querySelectorAll('.sp').forEach(e=>e.remove());
+  SP.forEach((s,i)=>{
+    const d=document.createElement('div'); d.className='sp'+(G.mort[i]?' mort':''); const [r,c]=gridPos(i); d.style.gridRow=r; d.style.gridColumn=c;
+    let h='';
+    if(s[1]==='prop') h+=`<div class="band" style="background:${GROUPS[s[2]][0]}"></div>`;
+    const icon={start:'➡️',fund:'🏦',fortune:'❓',tax:'💸',depot:'🚌',util:s[0].startsWith('Solar')?'☀️':'💧',jail:'🔒',rest:'☕',gojail:'🚓'}[s[1]];
+    h+=`<div class="nm">${s[0]}</div>`;
+    if(icon) h+=`<div class="big">${icon}</div>`;
+    if(isBuyable(i)) h+=`<div class="pr">$${price(i)}</div>`;
+    if(s[1]==='tax') h+=`<div class="pr">pay $${s[2]}</div>`;
+    if(G.owner[i]>=0) h+=`<div class="own" style="background:${PCOL[G.owner[i]]}"></div>`;
+    if(G.houses[i]) h+=`<div class="houses">${G.houses[i]===5?'🏨':'🏠'.repeat(G.houses[i])}</div>`;
+    h+=`<div class="toks">${G.pos.map((p,k)=>p===i&&!G.out[k]?`<div class="tk" style="background:${PCOL[k]}"></div>`:'').join('')}</div>`;
+    d.innerHTML=h; d.onclick=()=>showInfo(i); b.appendChild(d);
+  });
+  $('players').innerHTML=PN.slice(0,G.n).map((nm,k)=>`<div class="pl ${G.turn===k&&!G.over?'on':''} ${G.out[k]?'out':''}"><span><span class="tk" style="display:inline-block;vertical-align:middle;background:${PCOL[k]}"></span> ${nm}${G.jail[k]?' 🔒':''}${G.pass[k]?' 🎟':''}</span><b>$${G.cash[k]}</b></div>`).join('');
+}
+function groupOf(i){ return SP.map((s,k)=>k).filter(k=>SP[k][1]==='prop'&&SP[k][2]===SP[i][2]); }
+function hasSet(p,i){ return groupOf(i).every(k=>G.owner[k]===p); }
+function rent(i,dice){
+  const o=G.owner[i], s=SP[i];
+  if(s[1]==='prop'){ const base=s[4]; if(G.houses[i]) return base*MULT[G.houses[i]]; return hasSet(o,i)?base*2:base; }
+  if(s[1]==='depot'){ const k=[5,15,25,35].filter(x=>G.owner[x]===o).length; return 25*2**(k-1); }
+  if(s[1]==='util'){ const k=[12,28].filter(x=>G.owner[x]===o).length; return dice*(k===2?10:4); }
+}
+function repairs(p){ let t=0; G.houses.forEach((h,i)=>{ if(G.owner[i]===p) t+= h===5?100:h*25; }); return t; }
+function gain(p,x){ G.cash[p]+=x; render(); }
+function netWorth(p){ let w=G.cash[p]; G.owner.forEach((o,i)=>{ if(o===p){ w+= G.mort[i]?price(i)/2:price(i); w+=G.houses[i]*GROUPS[SP[i][2]]?.[1]||0; } }); return w; }
+
+async function raise(p,need){ // auto-sell houses then mortgage until cash>=need
+  const mine=()=>G.owner.map((o,i)=>o===p?i:-1).filter(i=>i>=0);
+  while(G.cash[p]<need){
+    const withH=mine().filter(i=>G.houses[i]>0).sort((a,b)=>G.houses[b]-G.houses[a]);
+    if(withH.length){ const i=withH[0]; G.houses[i]--; G.cash[p]+=GROUPS[SP[i][2]][1]/2; log(`${PN[p]} sells a house on ${SP[i][0]}.`); continue; }
+    const m=mine().filter(i=>!G.mort[i]).sort((a,b)=>price(a)-price(b));
+    if(m.length){ const i=m[0]; G.mort[i]=true; G.cash[p]+=price(i)/2; log(`${PN[p]} mortgages ${SP[i][0]} for $${price(i)/2}.`); continue; }
+    return false;
+  }
+  return true;
+}
+async function pay(p,amount,to){
+  if(G.cash[p]<amount){ const ok=await raise(p,amount); if(!ok){ bankrupt(p,to); return false; } }
+  G.cash[p]-=amount; if(to!==null && to!==undefined) G.cash[to]+=amount; render(); return true;
+}
+function bankrupt(p,to){
+  log(`<b>${PN[p]} is bankrupt!</b>`);
+  const credit=to??null;
+  if(credit!==null) G.cash[credit]+=Math.max(G.cash[p],0);
+  G.owner.forEach((o,i)=>{ if(o===p){ G.owner[i]=credit===null?-1:credit; G.houses[i]=0; if(credit===null) G.mort[i]=false; } });
+  G.cash[p]=0; G.out[p]=true; render();
+  const alive=[...Array(G.n).keys()].filter(k=>!G.out[k]);
+  if(alive.length===1||G.out[0]) gameOver();
+}
+function gameOver(){
+  G.over=true; render();
+  const ranks=[...Array(G.n).keys()].filter(k=>!G.out[k]).sort((a,b)=>netWorth(b)-netWorth(a));
+  const w=ranks[0];
+  $('mpanel').innerHTML=`<h2>${w===0?'🎉 You built the biggest empire!':PN[w]+' wins!'}</h2><p>${[...Array(G.n).keys()].map(k=>`${PN[k]}: ${G.out[k]?'bankrupt':'$'+netWorth(k)+' net worth'}`).join('<br>')}</p><button class="go" onclick="newGame()">Play again</button>`;
+  $('modal').style.display='flex';
+}
+function toJail(p){ G.pos[p]=10; G.jail[p]=1; G.doubles=0; G.endNow=true; log(`${PN[p]} goes to Lockup!`); render(); }
+async function moveTo(p,dest){ if(dest<G.pos[p]){ G.cash[p]+=200; log(`${PN[p]} passes START (+$200).`); } G.pos[p]=dest; render(); await land(p); }
+async function land(p,dice){
+  const i=G.pos[p], s=SP[i]; render();
+  if(isBuyable(i)){
+    const o=G.owner[i];
+    if(o<0) return offerBuy(p,i);
+    if(o===p||G.mort[i]) return;
+    const r=rent(i,dice||7); log(`${PN[p]} pays $${r} rent to ${PN[o]} for ${s[0]}.`); await pay(p,r,o); return;
+  }
+  if(s[1]==='tax'){ log(`${PN[p]} pays $${s[2]} ${s[0]}.`); await pay(p,s[2],null); }
+  if(s[1]==='gojail') toJail(p);
+  if(s[1]==='fortune'||s[1]==='fund'){
+    const deck=G.decks[s[1]]; const k=deck.shift(); deck.push(k); const [text,fn]=CARDS[s[1]][k];
+    log(`${PN[p]} draws ${s[0]}: <i>${text}</i>`); msg(`<b>${s[0]}:</b> ${text}`); await sleep(p===0?900:500); await fn(p);
+  }
+}
+function offerBuy(p,i){
+  const cost=price(i);
+  if(p!==0){ // bot
+    const after=G.cash[p]-cost; const completes=SP[i][1]==='prop' && groupOf(i).every(k=>k===i||G.owner[k]===p);
+    if(after>=120 || (completes && after>=0)){ G.cash[p]-=cost; G.owner[i]=p; log(`${PN[p]} buys ${SP[i][0]} for $${cost}.`); render(); }
+    else log(`${PN[p]} doesn't buy ${SP[i][0]}.`);
+    return;
+  }
+  return new Promise(res=>{
+    msg(`<b>${SP[i][0]}</b> is for sale: $${cost}. You have $${G.cash[0]}.`); showInfo(i);
+    actions([[`Buy for $${cost}`,()=>{ if(G.cash[0]>=cost){ G.cash[0]-=cost; G.owner[i]=0; log(`You buy ${SP[i][0]}.`); render(); } else msg('Not enough cash!'); res(); },'go'],['Skip',()=>res()]]);
+  });
+}
+async function startTurn(){
+  if(G.over) return;
+  while(G.out[G.turn]) G.turn=(G.turn+1)%G.n;
+  G.doubles=0; render();
+  if(G.turn===0) humanPrompt(); else botTurn();
+}
+function humanPrompt(){
+  if(G.jail[0]){ msg('You are in Lockup. Roll doubles to get out, or pay $50.');
+    const opts=[['Roll for doubles',()=>rollTurn(0),'go'],['Pay $50',async()=>{ await pay(0,50,null); G.jail[0]=0; log('You pay $50 to leave Lockup.'); humanPrompt(); }]];
+    if(G.pass[0]) opts.push(['Use pass 🎟',()=>{ G.pass[0]--; G.jail[0]=0; log('You use a Lockup pass.'); humanPrompt(); }]);
+    actions(opts); return; }
+  msg('Your turn — roll the dice!'); actions([['🎲 Roll',()=>rollTurn(0),'go']]);
+}
+async function rollTurn(p){
+  const a=1+Math.random()*6|0, b=1+Math.random()*6|0; G.endNow=false;
+  for(let k=0;k<6;k++){ $('d1').textContent=FACES[1+Math.random()*6|0]; $('d2').textContent=FACES[1+Math.random()*6|0]; await sleep(50); }
+  $('d1').textContent=FACES[a]; $('d2').textContent=FACES[b];
+  const dbl=a===b;
+  if(G.jail[p]){
+    if(dbl){ G.jail[p]=0; log(`${PN[p]} rolls doubles and leaves Lockup.`); }
+    else { G.jail[p]++; if(G.jail[p]>3){ log(`${PN[p]} must pay $50 after 3 tries.`); if(!await pay(p,50,null)) return afterMove(p,false); G.jail[p]=0; } else { log(`${PN[p]} stays in Lockup.`); return afterMove(p,false); } }
+  } else if(dbl){ G.doubles++; if(G.doubles===3){ log(`${PN[p]} rolled doubles 3 times — speeding!`); toJail(p); return afterMove(p,false); } }
+  msg(`${PN[p]} rolled ${a+b}${dbl?' (doubles!)':''}.`);
+  for(let s=0;s<a+b;s++){ G.pos[p]=(G.pos[p]+1)%40; if(G.pos[p]===0){ G.cash[p]+=200; log(`${PN[p]} passes START (+$200).`); } render(); await sleep(70); }
+  await land(p,a+b);
+  afterMove(p, dbl && !G.jail[p] && !G.endNow);
+}
+function afterMove(p,again){
+  if(G.over) return;
+  if(G.out[p]){ G.turn=(p+1)%G.n; return startTurn(); }
+  if(p===0){
+    msg(again?'Doubles — roll again!':'Build, mortgage or end your turn.');
+    actions(again?[['🎲 Roll again',()=>rollTurn(0),'go']]:[['End turn',()=>{ G.turn=1%G.n; startTurn(); },'go']]);
+  } else { if(again) setTimeout(()=>rollTurn(p),700); else { botManage(p); G.turn=(p+1)%G.n; setTimeout(startTurn,600); } }
+}
+async function botTurn(){
+  const p=G.turn; msg(`${PN[p]} is playing…`); await sleep(700);
+  if(G.jail[p] && (G.pass[p]||G.cash[p]>400)){ if(G.pass[p]) G.pass[p]--; else await pay(p,50,null); G.jail[p]=0; log(`${PN[p]} leaves Lockup.`); }
+  rollTurn(p);
+}
+function botManage(p){
+  // unmortgage then build evenly on complete sets
+  G.owner.forEach((o,i)=>{ if(o===p&&G.mort[i]&&G.cash[p]>price(i)*0.55+300){ G.cash[p]-=Math.ceil(price(i)*0.55); G.mort[i]=false; log(`${PN[p]} unmortgages ${SP[i][0]}.`); } });
+  let built=true;
+  while(built){ built=false;
+    for(const i of G.owner.map((o,i)=>o===p&&SP[i][1]==='prop'?i:-1).filter(i=>i>=0)){
+      if(!hasSet(p,i)||groupOf(i).some(k=>G.mort[k])) continue;
+      const cost=GROUPS[SP[i][2]][1]; const minH=Math.min(...groupOf(i).map(k=>G.houses[k]));
+      if(G.houses[i]===minH && G.houses[i]<5 && G.cash[p]-cost>=200){ G.houses[i]++; G.cash[p]-=cost; built=true; log(`${PN[p]} builds on ${SP[i][0]}.`); }
+    }
+  }
+  render();
+}
+function showInfo(i){
+  const s=SP[i]; let h=`<b style="font-size:15px">${s[0]}</b><br>`;
+  if(s[1]==='prop'){
+    h+=`<span style="display:inline-block;width:40px;height:8px;background:${GROUPS[s[2]][0]}"></span> Price $${s[3]} · House $${GROUPS[s[2]][1]}<table>${MULT.map((m,k)=>`<tr><td>${k===0?'Rent (x2 with full set)':k===5?'With hotel':k+' house'+(k>1?'s':'')}</td><td>$${s[4]*m}</td></tr>`).join('')}</table>`;
+  }
+  if(s[1]==='depot') h+='Rent $25 / $50 / $100 / $200 for 1–4 depots owned.<br>';
+  if(s[1]==='util') h+='Rent: 4× dice roll (10× if both utilities owned).<br>';
+  if(isBuyable(i)) h+= G.owner[i]>=0?`Owner: <b style="color:${PCOL[G.owner[i]]}">${PN[G.owner[i]]}</b>${G.mort[i]?' (mortgaged)':''}${G.houses[i]?` · ${G.houses[i]===5?'hotel':G.houses[i]+' house(s)'}`:''}`:'Unowned';
+  $('info').innerHTML=h;
+  if(G.over) return;
+  const btn=(label,fn)=>{ const b=document.createElement('button'); b.textContent=label; b.style.margin='6px 4px 0 0'; b.onclick=()=>{ fn(); render(); showInfo(i); }; $('info').appendChild(b); };
+  if(G.owner[i]===0 && G.turn===0){
+    $('info').appendChild(document.createElement('br'));
+    if(s[1]==='prop' && hasSet(0,i) && !groupOf(i).some(k=>G.mort[k])){
+      const cost=GROUPS[s[2]][1]; const minH=Math.min(...groupOf(i).map(k=>G.houses[k])), maxH=Math.max(...groupOf(i).map(k=>G.houses[k]));
+      if(G.houses[i]<5 && G.houses[i]===minH && G.cash[0]>=cost) btn(`Build (${G.houses[i]===4?'hotel':'house'}) $${cost}`,()=>{ G.houses[i]++; G.cash[0]-=cost; log(`You build on ${s[0]}.`); });
+      if(G.houses[i]>0 && G.houses[i]===maxH) btn(`Sell house +$${cost/2}`,()=>{ G.houses[i]--; G.cash[0]+=cost/2; });
+    }
+    if(!G.mort[i] && !groupOf(i).some(k=>G.houses[k]) ) btn(`Mortgage +$${price(i)/2}`,()=>{ G.mort[i]=true; G.cash[0]+=price(i)/2; log(`You mortgage ${s[0]}.`); });
+    if(G.mort[i]){ const c=Math.ceil(price(i)*0.55); if(G.cash[0]>=c) btn(`Unmortgage $${c}`,()=>{ G.mort[i]=false; G.cash[0]-=c; }); }
+  }
+  if(G.owner[i]>0 && G.turn===0 && !G.houses[i]){
+    const d=document.createElement('div'); d.style.marginTop='6px'; d.innerHTML=`Offer $<input type="number" id="offer" value="${Math.round(price(i)*1.5)}"> <button id="offerBtn">Make offer</button>`; $('info').appendChild(d);
+    $('offerBtn').onclick=()=>{ const v=+$('offer').value, o=G.owner[i];
+      if(!(v>0)||v>G.cash[0]){ log('Invalid offer.'); return; }
+      const breaks = s[1]==='prop' && hasSet(o,i);
+      const need = price(i)*(breaks?3:1.5) * (G.cash[o]<150?0.8:1);
+      if(v>=need && !groupOf(i).some(k=>G.houses[k])){ G.cash[0]-=v; G.cash[o]+=v; G.owner[i]=0; log(`${PN[o]} accepts $${v} for ${s[0]}! 🤝`); }
+      else log(`${PN[o]} declines your $${v} offer for ${s[0]}.`);
+      render(); showInfo(i); };
+  }
+}
+$('newBtn').onclick=newGame; $('nb').onchange=newGame;
+$('endBtn').onclick=()=>{ if(!G.over) gameOver(); };
+$('rulesBtn').onclick=()=>{ $('mpanel').innerHTML=`<h2>How to play</h2><p style="text-align:left">Roll and move around the city. Land on an unowned street, bus depot or utility and you may <b>buy</b> it. Others pay you <b>rent</b> when they land on it.<br><br>Own every street of one color to double the rent and to <b>build</b> houses (build evenly) and finally a hotel — rent soars!<br><br>Click any of your properties to build, sell or mortgage. Click a bot's property to make a cash <b>offer</b>.<br><br>Pass START: +$200. Doubles: roll again (3 in a row → Lockup). Run out of money and you're bankrupt. Last player standing — or richest when you press <b>Finish & count</b> — wins.</p><button class="go" onclick="$('modal').style.display='none'">Got it</button>`; $('modal').style.display='flex'; };
+newGame();
+</script>
+</body>
+</html>

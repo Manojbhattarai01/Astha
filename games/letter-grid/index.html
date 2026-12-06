@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Letter Grid — a crossword tile game</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:#f3efe6; color:#2b2b2b; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:#264653; color:#fff; flex-wrap:wrap; gap:8px; }
+  h1 { margin:0; font-size:20px; }
+  button, select { font:inherit; border:0; border-radius:8px; padding:7px 12px; cursor:pointer; background:#fff; color:#264653; font-weight:700; }
+  button.main { background:#e76f51; color:#fff; }
+  button:disabled { opacity:.4; cursor:default; }
+  main { display:flex; gap:16px; padding:12px; flex-wrap:wrap; justify-content:center; align-items:flex-start; }
+  #board { display:grid; grid-template-columns:repeat(15,minmax(0,1fr)); gap:2px; width:min(96vw,600px); background:#264653; padding:5px; border-radius:10px; }
+  .sq { aspect-ratio:1; border-radius:3px; background:#e9e2cf; display:flex; align-items:center; justify-content:center; font-size:clamp(6px,1.4vw,10px); font-weight:800; color:#fff; position:relative; cursor:pointer; text-align:center; line-height:1; }
+  .sq.TW { background:#d1495b; } .sq.DW { background:#f4a6a6; color:#7a2030; } .sq.TL { background:#2a9d8f; } .sq.DL { background:#a8dadc; color:#1d3557; } .sq.ST { background:#f4a6a6; color:#7a2030; font-size:clamp(10px,2.4vw,18px); }
+  .tile { position:absolute; inset:0; background:#f7d58b; border-radius:3px; color:#3b2a10; display:flex; align-items:center; justify-content:center; font-size:clamp(11px,2.6vw,20px); font-weight:900; box-shadow:inset 0 -2px 0 #c9a45c; }
+  .tile sub, .rt sub { position:absolute; bottom:1px; right:2px; font-size:.45em; }
+  .tile.pend { background:#ffe8a8; box-shadow:0 0 0 2px #e76f51 inset; }
+  .tile.last { background:#ffd98c; box-shadow:0 0 0 2px #2a9d8f inset; }
+  .tile.blank { color:#9b2226; }
+  aside { width:min(96vw,320px); display:flex; flex-direction:column; gap:10px; }
+  .box { background:#fff; border-radius:12px; padding:12px; box-shadow:0 2px 8px rgba(0,0,0,.08); }
+  #rack { display:flex; gap:5px; justify-content:center; padding:10px; background:#8d6e4a; border-radius:10px; min-height:62px; }
+  .rt { width:40px; height:44px; background:#f7d58b; border-radius:5px; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:22px; position:relative; cursor:pointer; box-shadow:inset 0 -3px 0 #c9a45c; color:#3b2a10; }
+  .rt.sel { outline:3px solid #e76f51; transform:translateY(-4px); }
+  .rt.swap { outline:3px dashed #264653; }
+  .bar { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; margin-top:8px; }
+  .scores { display:flex; justify-content:space-around; font-size:18px; }
+  .scores .on { text-decoration:underline 3px #e76f51; }
+  #log { max-height:200px; overflow:auto; font-size:13px; line-height:1.5; }
+  #status { min-height:40px; }
+  #over { position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; align-items:center; justify-content:center; z-index:5; }
+  .panel { background:#fff; border-radius:14px; padding:22px; max-width:460px; text-align:center; line-height:1.5; }
+  #loading { position:fixed; inset:0; background:#f3efe6; display:flex; align-items:center; justify-content:center; font-size:20px; z-index:9; }
+</style>
+</head>
+<body>
+<div id="loading">Loading dictionary…</div>
+<header><h1>🔤 LETTER GRID</h1><div>Bot <select id="lvl"><option value="0">Easy</option><option value="1" selected>Normal</option><option value="2">Hard</option></select> <button id="rulesBtn">Rules</button> <button id="newBtn">New game</button></div></header>
+<main>
+  <div id="board"></div>
+  <aside>
+    <div class="box scores" id="scores"></div>
+    <div class="box" id="status"></div>
+    <div class="box"><div id="rack"></div>
+      <div class="bar"><button class="main" id="playBtn">Play word</button><button id="recallBtn">Recall</button><button id="shufBtn">Shuffle</button></div>
+      <div class="bar"><button id="swapBtn">Swap tiles…</button><button id="passBtn">Pass</button></div></div>
+    <div class="box"><b>Moves</b> · <small>bag: <span id="bag"></span></small><div id="log"></div></div>
+  </aside>
+</main>
+<div id="over"><div class="panel" id="overPanel"></div></div>
+<script src="words.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const N=15, C=7;
+const DIST={E:12,A:9,I:8,O:8,N:6,R:6,T:6,S:6,L:4,U:4,D:4,G:3,C:2,M:2,B:2,P:2,H:2,F:2,Y:2,W:2,K:1,V:1,X:1,J:1,Q:1,Z:1,'?':2};
+const VAL={A:1,E:1,I:1,O:1,N:1,R:1,T:1,S:1,L:1,U:1,D:2,G:2,C:3,M:3,B:3,P:3,H:3,Y:3,F:4,W:4,V:5,K:6,X:9,J:9,Q:10,Z:10,'?':0};
+// premium squares: our own layout, defined in one octant and mirrored 8 ways
+const PREM=Array.from({length:N},()=>Array(N).fill(''));
+(function(){
+  const oct={TW:[[0,4],[4,0]], DW:[[1,6],[3,3],[5,5],[2,2]], TL:[[1,1],[4,7],[6,2]], DL:[[0,0],[2,5],[3,7],[6,6],[0,7]]};
+  for(const [k,pts] of Object.entries(oct)) for(const [r,c] of pts){
+    for(const [a,b] of [[r,c],[c,r]]) for(const [y,x] of [[a,b],[a,14-b],[14-a,b],[14-a,14-b]]) PREM[y][x]=k;
+  }
+  PREM[C][C]='ST';
+})();
+let DICT, BYLEN;
+let G;
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+function initDict(){
+  const words=window.WORDLIST.split(' ');
+  DICT=new Set(words);
+  // index: BYLEN[L] = {words:[...], idx: Map("pos:letter" -> [wordIdx])}
+  BYLEN={};
+  for(const w of words){ const L=w.length; if(L>N) continue; (BYLEN[L]=BYLEN[L]||{words:[],idx:new Map()}).words.push(w.toUpperCase()); }
+  for(const L in BYLEN){ const b=BYLEN[L]; b.words.forEach((w,i)=>{ for(let p=0;p<w.length;p++){ const k=p+w[p]; let a=b.idx.get(k); if(!a) b.idx.set(k,a=[]); a.push(i); } }); }
+}
+function newGame(){
+  const bag=[]; for(const [l,n] of Object.entries(DIST)) for(let i=0;i<n;i++) bag.push(l);
+  G={ bag:shuffle(bag), board:Array.from({length:N},()=>Array(N).fill(null)), racks:[[],[]], score:[0,0], turn:0, pend:[], sel:null, swapMode:false, swapSel:new Set(), scoreless:0, over:false, last:[] };
+  fill(0); fill(1); $('log').innerHTML=''; $('over').style.display='none';
+  msg('Your turn. Click a rack tile, then a square. The first word must cover the ★.'); render();
+}
+function fill(p){ while(G.racks[p].length<7 && G.bag.length) G.racks[p].push(G.bag.pop()); }
+function msg(t){ $('status').innerHTML=t; }
+function log(t){ $('log').innerHTML=`<div>${t}</div>`+$('log').innerHTML; }
+const cellAt=(r,c)=>{ if(r<0||c<0||r>=N||c>=N) return null; const p=G.pend.find(t=>t.r===r&&t.c===c); return p?p:G.board[r][c]; };
+
+function render(){
+  const b=$('board'); b.innerHTML='';
+  for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+    const d=document.createElement('div'); const pr=PREM[r][c]; d.className='sq '+pr;
+    d.textContent = pr==='ST'?'★':pr?({TW:'3× WORD',DW:'2× WORD',TL:'3× LTR',DL:'2× LTR'})[pr]:'';
+    const t=cellAt(r,c);
+    if(t){ const isP=G.pend.includes(t); const e=document.createElement('div'); e.className='tile'+(isP?' pend':'')+(G.last.some(x=>x[0]===r&&x[1]===c)?' last':'')+(t.blank?' blank':''); e.innerHTML=`${t.l}<sub>${t.blank?'':VAL[t.l]}</sub>`; d.appendChild(e); }
+    d.onclick=()=>clickSquare(r,c);
+    b.appendChild(d);
+  }
+  const rk=$('rack'); rk.innerHTML='';
+  G.racks[0].forEach((l,i)=>{ if(l===null) return; const e=document.createElement('div'); e.className='rt'+(G.sel===i?' sel':'')+(G.swapSel.has(i)?' swap':''); e.innerHTML=`${l==='?'?'&nbsp;':l}<sub>${VAL[l]||''}</sub>`; e.onclick=()=>clickRack(i); rk.appendChild(e); });
+  $('scores').innerHTML=`<div class="${G.turn===0?'on':''}">You <b>${G.score[0]}</b></div><div class="${G.turn===1?'on':''}">Bot <b>${G.score[1]}</b></div>`;
+  $('bag').textContent=G.bag.length;
+  const my=G.turn===0&&!G.over;
+  ['playBtn','recallBtn','shufBtn','swapBtn','passBtn'].forEach(id=>$(id).disabled=!my);
+  $('swapBtn').textContent=G.swapMode?`Swap ${G.swapSel.size} tile(s)`:'Swap tiles…';
+}
+function clickRack(i){
+  if(G.turn!==0) return;
+  if(G.swapMode){ G.swapSel.has(i)?G.swapSel.delete(i):G.swapSel.add(i); render(); return; }
+  G.sel = G.sel===i?null:i; render();
+}
+function clickSquare(r,c){
+  if(G.turn!==0||G.swapMode) return;
+  const pi=G.pend.findIndex(t=>t.r===r&&t.c===c);
+  if(pi>=0){ const t=G.pend.splice(pi,1)[0]; G.racks[0][t.ri]=t.blank?'?':t.l; render(); return; }
+  if(G.board[r][c]||G.sel===null) return;
+  let l=G.racks[0][G.sel], blank=false;
+  if(l==='?'){ const a=(prompt('Blank tile — which letter?')||'').toUpperCase(); if(!/^[A-Z]$/.test(a)) return; l=a; blank=true; }
+  G.pend.push({r,c,l,blank,ri:G.sel}); G.racks[0][G.sel]=null; G.sel=null; render();
+}
+function recall(){ G.pend.forEach(t=>G.racks[0][t.ri]=t.blank?'?':t.l); G.pend=[]; G.sel=null; }
+
+// ---- move evaluation (shared by human & bot) ----
+function isEmptyBoard(){ return G.board.every(row=>row.every(x=>!x)); }
+function evaluate(tiles){ // tiles: [{r,c,l,blank}] placed on current board. returns {ok,err,score,words}
+  if(!tiles.length) return {ok:false,err:'Place some tiles first.'};
+  const get=(r,c)=>{ if(r<0||c<0||r>=N||c>=N) return null; return tiles.find(t=>t.r===r&&t.c===c)||G.board[r][c]; };
+  const rows=new Set(tiles.map(t=>t.r)), cols=new Set(tiles.map(t=>t.c));
+  const horiz = rows.size===1 && (cols.size>1 || get(tiles[0].r,tiles[0].c-1) || get(tiles[0].r,tiles[0].c+1));
+  if(rows.size>1 && cols.size>1) return {ok:false,err:'Tiles must be in a single row or column.'};
+  const [dr,dc]=horiz?[0,1]:[1,0];
+  // contiguity
+  const s=[...tiles].sort((a,b)=>a.r-b.r||a.c-b.c);
+  for(let r=s[0].r,c=s[0].c; r<=s[s.length-1].r && c<=s[s.length-1].c; r+=dr,c+=dc) if(!get(r,c)) return {ok:false,err:'Tiles must form one connected word (no gaps).'};
+  const first=isEmptyBoard();
+  if(first && !tiles.some(t=>t.r===C&&t.c===C)) return {ok:false,err:'The first word must cover the ★ centre square.'};
+  if(first && tiles.length<2) return {ok:false,err:'The first word needs at least 2 letters.'};
+  const words=[]; let total=0, touches=false;
+  const wordAt=(r,c,dr,dc)=>{ while(get(r-dr,c-dc)){ r-=dr; c-=dc; } let w='', ws=0, mul=1, cells=[];
+    while(get(r,c)){ const t=get(r,c); const isNew=tiles.includes(t); let lv=t.blank?0:VAL[t.l];
+      if(isNew){ const p=PREM[r][c]; if(p==='DL')lv*=2; if(p==='TL')lv*=3; if(p==='DW'||p==='ST')mul*=2; if(p==='TW')mul*=3; } else touches=true;
+      w+=t.l; ws+=lv; cells.push([r,c]); r+=dr; c+=dc; }
+    return {w, score:ws*mul, len:cells.length}; };
+  const main=wordAt(s[0].r,s[0].c,dr,dc);
+  if(main.len>=2) words.push(main);
+  for(const t of tiles){ const x=wordAt(t.r,t.c,dc,dr); if(x.len>=2) words.push(x); }
+  if(!words.length) return {ok:false,err:'Make a word of at least 2 letters.'};
+  if(!first && !touches) return {ok:false,err:'Your word must connect to tiles already on the board.'};
+  for(const w of words){ if(!DICT.has(w.w.toLowerCase())) return {ok:false,err:`“${w.w}” is not in the dictionary.`}; total+=w.score; }
+  if(tiles.length===7) total+=50;
+  return {ok:true, score:total, words:words.map(w=>w.w)};
+}
+function commit(p,tiles,res){
+  tiles.forEach(t=>G.board[t.r][t.c]={l:t.l,blank:t.blank});
+  G.last=tiles.map(t=>[t.r,t.c]);
+  G.score[p]+=res.score; G.scoreless=0;
+  log(`<b>${p?'Bot':'You'}</b>: ${res.words.join(', ')} — <b>+${res.score}</b>${tiles.length===7?' (all 7 tiles bonus!)':''}`);
+}
+$('playBtn').onclick=()=>{
+  const res=evaluate(G.pend);
+  if(!res.ok){ msg('⚠️ '+res.err); return; }
+  const tiles=G.pend; G.pend=[]; G.racks[0]=G.racks[0].filter(x=>x!==null);
+  commit(0,tiles,res); fill(0);
+  if(!G.racks[0].length) return endGame(0);
+  nextTurn();
+};
+$('recallBtn').onclick=()=>{ recall(); render(); };
+$('shufBtn').onclick=()=>{ recall(); shuffle(G.racks[0]); render(); };
+$('passBtn').onclick=()=>{ recall(); G.scoreless++; log('<b>You</b> passed.'); nextTurn(); };
+$('swapBtn').onclick=()=>{
+  if(!G.swapMode){ if(G.bag.length<7){ msg('Fewer than 7 tiles in the bag — swapping is not allowed.'); return; } recall(); G.swapMode=true; G.sel=null; msg('Click the tiles you want to swap, then press Swap again.'); render(); return; }
+  const idx=[...G.swapSel]; G.swapMode=false; G.swapSel.clear();
+  if(!idx.length){ msg('Swap cancelled.'); render(); return; }
+  const out=idx.map(i=>G.racks[0][i]); G.racks[0]=G.racks[0].filter((_,i)=>!idx.includes(i)); fill(0); G.bag.push(...out); shuffle(G.bag);
+  G.scoreless++; log(`<b>You</b> swapped ${out.length} tile(s).`); nextTurn();
+};
+async function nextTurn(){
+  if(G.scoreless>=4) return endGame(-1);
+  G.turn=1; G.sel=null; msg('Bot is thinking…'); render(); await sleep(400);
+  botTurn();
+  if(G.over) return;
+  if(G.scoreless>=4) return endGame(-1);
+  G.turn=0; render();
+}
+function endGame(out){
+  G.over=true;
+  const left=[0,1].map(p=>G.racks[p].filter(x=>x).reduce((s,l)=>s+VAL[l],0));
+  G.score[0]-=left[0]; G.score[1]-=left[1];
+  if(out>=0) G.score[out]+=left[1-out];
+  render();
+  const w=G.score[0]>G.score[1]?'🎉 You win!':G.score[0]<G.score[1]?'🤖 Bot wins':'It\'s a tie!';
+  $('overPanel').innerHTML=`<h2>${w}</h2><p>Final score — You ${G.score[0]} : ${G.score[1]} Bot</p><button onclick="newGame()">Play again</button>`;
+  $('over').style.display='flex';
+}
+
+// ---- bot move generator ----
+function genMoves(rack){
+  const moves=[]; const first=isEmptyBoard();
+  const cnt={}; rack.forEach(l=>cnt[l]=(cnt[l]||0)+1);
+  const fitsRack=(w,pattern)=>{ // pattern: array of fixed letters or null
+    const c={...cnt}; const used=[];
+    for(let i=0;i<w.length;i++){ if(pattern[i]){ if(pattern[i]!==w[i]) return null; continue; }
+      if(c[w[i]]>0){ c[w[i]]--; used.push({i,l:w[i],blank:false}); } else if(c['?']>0){ c['?']--; used.push({i,l:w[i],blank:true}); } else return null; }
+    return used; };
+  const formable={}; // words made only from rack letters, for windows with no fixed letters
+  for(let L=2;L<=Math.min(7,rack.length);L++){ const B=BYLEN[L]; formable[L]=B?B.words.filter(w=>fitsRack(w,Array(L).fill(null))):[]; }
+  for(const horiz of [true,false]){
+    for(let line=0;line<N;line++){
+      const at=k=>horiz?G.board[line][k]:G.board[k][line];
+      for(let st=0;st<N;st++){
+        if(st>0 && at(st-1)) continue;
+        for(let L=2;L<=Math.min(N-st,first?7:10);L++){
+          if(st+L<N && at(st+L)) continue;
+          const pattern=[]; let fixed=0, empty=0, adjacent=false, coversC=false;
+          for(let k=0;k<L;k++){ const t=at(st+k); pattern.push(t?t.l:null); if(t) fixed++; else { empty++; const r=horiz?line:st+k, c=horiz?st+k:line;
+            if(r===C&&c===C) coversC=true;
+            if((r>0&&G.board[r-1][c])||(r<N-1&&G.board[r+1][c])||(c>0&&G.board[r][c-1])||(c<N-1&&G.board[r][c+1])) adjacent=true; } }
+          if(!empty || empty>rack.length) continue;
+          if(first ? !coversC : !(fixed||adjacent)) continue;
+          const B=BYLEN[L]; if(!B) continue;
+          let cand;
+          const fixedPos=pattern.map((l,i)=>l?i:-1).filter(i=>i>=0);
+          if(fixedPos.length){ let best=null; for(const i of fixedPos){ const a=B.idx.get(i+pattern[i])||[]; if(!best||a.length<best.length) best=a; } cand=best; }
+          else cand=null;
+          const test=w=>{ const used=fitsRack(w,pattern); if(!used) return;
+            const tiles=used.map(u=>({r:horiz?line:st+u.i, c:horiz?st+u.i:line, l:u.l, blank:u.blank}));
+            const res=evaluate(tiles); if(res.ok) moves.push({tiles,res}); };
+          if(cand) for(const wi of cand) test(B.words[wi]); else for(const w of (formable[L]||[])) test(w);
+        }
+      }
+    }
+  }
+  return moves;
+}
+function botTurn(){
+  const rack=G.racks[1];
+  const moves=genMoves(rack);
+  const lvl=+$('lvl').value;
+  if(!moves.length){
+    if(G.bag.length>=7){ const out=G.racks[1].splice(0,Math.min(4,G.racks[1].length)); fill(1); G.bag.push(...out); shuffle(G.bag); log('<b>Bot</b> swapped tiles.'); }
+    else log('<b>Bot</b> passed.');
+    G.scoreless++; msg('Bot could not play. Your turn.'); return;
+  }
+  moves.sort((a,b)=>b.res.score-a.res.score);
+  const pick = lvl===2? moves[0] : lvl===1? moves[Math.floor(Math.random()*Math.min(4,moves.length))] : moves[Math.floor(moves.length*(0.4+Math.random()*0.4))];
+  pick.tiles.forEach(t=>{ const i=G.racks[1].indexOf(t.blank?'?':t.l); G.racks[1].splice(i,1); });
+  commit(1,pick.tiles,pick.res); fill(1);
+  msg(`Bot played <b>${pick.res.words[0]}</b> for ${pick.res.score}. Your turn.`);
+  if(!G.racks[1].length) endGame(1);
+}
+$('newBtn').onclick=newGame;
+$('rulesBtn').onclick=()=>{ $('overPanel').innerHTML=`<h2>How to play</h2><p style="text-align:left">Build words crossword-style. Click a tile in your rack, then click a square. Click a placed tile to take it back.<br><br>• All tiles in one turn go in a single row or column and must join the existing words (the first word covers ★).<br>• Every new word formed must be a real English word.<br>• Colored squares multiply letter (LTR) or whole word (WORD) scores — only when you first cover them.<br>• Using all 7 tiles in one turn: +50 bonus.<br>• The blank tile can be any letter (worth 0).<br>• Game ends when someone uses their last tile with the bag empty, or after 4 scoreless turns in a row.</p><button onclick="$('over').style.display='none'">Got it</button>`; $('over').style.display='flex'; };
+setTimeout(()=>{ initDict(); $('loading').style.display='none'; newGame(); },30);
+</script>
+</body>
+</html>

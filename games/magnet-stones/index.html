@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magnet Stones — don't let them click</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:#e9e4da; color:#2d2a26; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:#2d2a26; color:#f4efe6; flex-wrap:wrap; gap:8px; }
+  h1 { margin:0; font-size:20px; }
+  button, select { font:inherit; border:0; border-radius:8px; padding:7px 12px; cursor:pointer; background:#f4efe6; color:#2d2a26; font-weight:600; }
+  label { font-size:14px; }
+  main { display:flex; gap:16px; padding:14px; flex-wrap:wrap; justify-content:center; }
+  canvas { background:#c9b79c; border-radius:18px; box-shadow:0 10px 30px rgba(0,0,0,.25); touch-action:none; max-width:94vw; height:auto; cursor:crosshair; }
+  aside { width:min(94vw,300px); display:flex; flex-direction:column; gap:10px; }
+  .box { background:#fff; border-radius:12px; padding:12px; box-shadow:0 2px 8px rgba(0,0,0,.08); }
+  .pl { display:flex; align-items:center; gap:8px; padding:6px; border-radius:8px; }
+  .pl.active { background:#ffe8a3; }
+  .dots { display:flex; flex-wrap:wrap; gap:3px; }
+  .dot { width:12px; height:12px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #888, #222); }
+  #status { min-height:48px; }
+  #over { position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; align-items:center; justify-content:center; }
+  .panel { background:#fff; border-radius:14px; padding:22px; max-width:440px; text-align:center; line-height:1.5; }
+</style>
+</head>
+<body>
+<header><h1>🧲 MAGNET STONES</h1>
+<div><label>Bots <select id="nb"><option>1</option><option selected>2</option><option>3</option></select></label>
+<label><input type="checkbox" id="fields"> Show fields</label>
+<button id="rulesBtn">Rules</button> <button id="newBtn">New game</button></div></header>
+<main>
+  <canvas id="cv" width="620" height="620"></canvas>
+  <aside>
+    <div class="box" id="status"></div>
+    <div class="box" id="players"></div>
+  </aside>
+</main>
+<div id="over"><div class="panel" id="overPanel"></div></div>
+<script>
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const W=620, CX=310, CY=310, R=14;            // stone radius
+const RANGE=62;                                // magnets pull hard enough to slide below this centre distance
+const F0=1, K=F0*RANGE*RANGE;                  // force = K/d^2, static friction F0
+const NAMES=['You','Ada (bot)','Bodhi (bot)','Cleo (bot)'];
+let G, anim=null, hover=null;
+function rimR(t){ return 255*(1+0.07*Math.sin(3*t+0.6)+0.05*Math.cos(5*t)); }
+function inside(x,y,margin=R){ const dx=x-CX, dy=y-CY; return Math.hypot(dx,dy) <= rimR(Math.atan2(dy,dx)) - margin; }
+
+function newGame(){
+  const n=1+(+$('nb').value), total=24;
+  G={ n, hand:Array(n).fill(Math.floor(total/n)), stones:[], turn:0, busy:false, over:false, log:'' };
+  $('over').style.display='none'; msg('Your turn — click inside the cord to place a stone.'); draw(); panel();
+}
+function msg(t){ $('status').innerHTML=t; }
+function panel(){
+  $('players').innerHTML = NAMES.slice(0,G.n).map((nm,i)=>`<div class="pl ${i===G.turn&&!G.over?'active':''}"><b style="width:90px">${nm}</b><div class="dots">${'<div class="dot"></div>'.repeat(G.hand[i])}</div></div>`).join('');
+}
+// --- physics -----------------------------------------------------------
+function simulate(stones, onStep){
+  // stones: [{x,y,vx,vy,stuck}] ; returns set of indices that clicked together
+  const clicked=new Set(); const n=stones.length;
+  const parent=stones.map((_,i)=>i); const find=i=>parent[i]===i?i:(parent[i]=find(parent[i]));
+  let steps=0;
+  const stepOnce=()=>{
+    let moving=false;
+    const fx=new Array(n).fill(0), fy=new Array(n).fill(0);
+    for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){
+      if(find(i)===find(j)) continue;
+      const dx=stones[j].x-stones[i].x, dy=stones[j].y-stones[i].y; const d=Math.max(Math.hypot(dx,dy),1);
+      if(d>RANGE*1.6) continue;
+      const f=K/(d*d), ux=dx/d, uy=dy/d;
+      fx[i]+=f*ux; fy[i]+=f*uy; fx[j]-=f*ux; fy[j]-=f*uy;
+    }
+    // clusters move as one body
+    const groups={};
+    for(let i=0;i<n;i++){ const r=find(i); (groups[r]=groups[r]||[]).push(i); }
+    for(const g of Object.values(groups)){
+      let gx=0,gy=0; g.forEach(i=>{gx+=fx[i];gy+=fy[i];});
+      const m=g.length, F=Math.hypot(gx,gy); const s=stones[g[0]];
+      let vx=s.vx, vy=s.vy;
+      if(F>F0*m || Math.hypot(vx,vy)>0.01){
+        const net=Math.max(F-F0*m*0.6,0); // kinetic friction lower than static
+        if(F>0){ vx+= gx/F*net/m*0.9; vy+= gy/F*net/m*0.9; }
+        vx*=0.9; vy*=0.9;
+        if(Math.hypot(vx,vy)<0.02 && F<=F0*m){ vx=0; vy=0; }
+      }
+      g.forEach(i=>{ stones[i].vx=vx; stones[i].vy=vy; stones[i].x+=vx; stones[i].y+=vy; });
+      if(vx||vy) moving=true;
+    }
+    // collisions
+    for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){
+      if(find(i)===find(j)) continue;
+      const dx=stones[j].x-stones[i].x, dy=stones[j].y-stones[i].y, d=Math.hypot(dx,dy);
+      if(d<2*R){
+        const ov=(2*R-d)/2, ux=d?dx/d:1, uy=d?dy/d:0;
+        stones[i].x-=ux*ov; stones[i].y-=uy*ov; stones[j].x+=ux*ov; stones[j].y+=uy*ov;
+        parent[find(i)]=find(j); clicked.add(i); clicked.add(j);
+        const ri=find(j); for(let k=0;k<n;k++) if(find(k)===ri){ stones[k].vx=0; stones[k].vy=0; }
+      }
+    }
+    steps++;
+    return moving && steps<400;
+  };
+  if(onStep){ return { stepOnce, clicked }; }
+  while(stepOnce()){} return clicked;
+}
+function place(x,y){
+  if(G.busy||G.over) return;
+  G.busy=true;
+  const p=G.turn;
+  G.stones.push({x,y,vx:0,vy:0}); G.hand[p]--;
+  const run=simulate(G.stones,true);
+  const tick=()=>{
+    let go=true; for(let k=0;k<2&&go;k++) go=run.stepOnce();
+    draw(run.clicked);
+    if(go) anim=requestAnimationFrame(tick); else finish(p,run.clicked);
+  };
+  tick();
+}
+function finish(p,clicked){
+  let t;
+  if(clicked.size){
+    const idx=[...clicked].sort((a,b)=>b-a); idx.forEach(i=>G.stones.splice(i,1));
+    G.hand[p]+=idx.length; t=`<b>Click!</b> ${NAMES[p]} takes back ${idx.length} stones.`;
+  } else t=`${NAMES[p]} placed a stone safely.`;
+  if(G.hand[p]===0){ G.over=true; draw(); panel(); $('overPanel').innerHTML=`<h2>${p===0?'🎉 You placed all your stones!':NAMES[p]+' wins!'}</h2><button onclick="newGame()">Play again</button>`; $('over').style.display='flex'; return; }
+  G.turn=(p+1)%G.n; G.busy=false; draw(); panel();
+  if(G.turn===0) msg(t+'<br>Your turn.'); else { msg(t); setTimeout(botMove,700); }
+}
+function botMove(){
+  if(G.over) return;
+  const skill=[0,0.8,0.65,0.5][G.turn]; // error in px scaled
+  let best=null;
+  for(let k=0;k<260;k++){
+    const a=Math.random()*Math.PI*2, r=Math.sqrt(Math.random())*rimR(a);
+    const x=CX+Math.cos(a)*r, y=CY+Math.sin(a)*r; if(!inside(x,y)) continue;
+    const copy=G.stones.map(s=>({...s})); copy.push({x,y,vx:0,vy:0});
+    const clicked=simulate(copy);
+    let minD=1e9; G.stones.forEach(s=>minD=Math.min(minD,Math.hypot(s.x-x,s.y-y)));
+    const score = clicked.size? -clicked.size*100 : Math.min(minD,RANGE*2.2) + Math.random()*10;
+    if(!best||score>best.score) best={x,y,score};
+  }
+  // shaky hand
+  const jit=6*skill; let x=best.x+(Math.random()-.5)*jit, y=best.y+(Math.random()-.5)*jit;
+  if(!inside(x,y)){ x=best.x; y=best.y; }
+  place(x,y);
+}
+// --- drawing -------------------------------------------------------------
+function draw(clicked){
+  ctx.clearRect(0,0,W,W);
+  // cord
+  ctx.beginPath(); for(let t=0;t<=Math.PI*2+0.01;t+=0.02){ const r=rimR(t); const x=CX+Math.cos(t)*r, y=CY+Math.sin(t)*r; t?ctx.lineTo(x,y):ctx.moveTo(x,y); }
+  ctx.closePath(); ctx.fillStyle='#e8dcc4'; ctx.fill();
+  ctx.lineWidth=9; ctx.strokeStyle='#b5473a'; ctx.setLineDash([14,6]); ctx.stroke(); ctx.setLineDash([]);
+  if($('fields').checked){ G.stones.forEach(s=>{ ctx.beginPath(); ctx.arc(s.x,s.y,RANGE,0,7); ctx.fillStyle='rgba(239,71,111,.10)'; ctx.fill(); }); }
+  if(hover && G.turn===0 && !G.busy && inside(hover.x,hover.y)){ ctx.beginPath(); ctx.arc(hover.x,hover.y,R,0,7); ctx.fillStyle='rgba(40,40,40,.3)'; ctx.fill(); }
+  G.stones.forEach((s,i)=>{
+    const g=ctx.createRadialGradient(s.x-4,s.y-5,2,s.x,s.y,R); g.addColorStop(0,'#9a9a9a'); g.addColorStop(1,'#1d1d1d');
+    ctx.beginPath(); ctx.arc(s.x,s.y,R,0,7); ctx.fillStyle=g; ctx.fill();
+    if(clicked&&clicked.has(i)){ ctx.lineWidth=3; ctx.strokeStyle='#ffd166'; ctx.stroke(); }
+  });
+}
+function pos(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*W/r.height}; }
+cv.addEventListener('pointermove',e=>{ hover=pos(e); if(!G.busy) draw(); });
+cv.addEventListener('pointerleave',()=>{ hover=null; if(!G.busy) draw(); });
+cv.addEventListener('click',e=>{ const p=pos(e); if(G.turn!==0||G.busy) return; if(!inside(p.x,p.y)){ msg('Place the stone fully inside the cord.'); return; } place(p.x,p.y); });
+$('fields').onchange=()=>draw();
+$('newBtn').onclick=newGame; $('nb').onchange=newGame;
+$('rulesBtn').onclick=()=>{ $('overPanel').innerHTML=`<h2>How to play</h2><p style="text-align:left">All stones are strong magnets. Take turns placing <b>one stone</b> inside the cord.<br><br>If a stone gets close to others the magnets pull and they <b>click together</b>. Whoever placed the stone must take back <b>every stone that clicked</b>.<br><br>The first player to place all their stones wins. Tick <b>Show fields</b> to see each stone's danger zone (easier).</p><button onclick="$('over').style.display='none'">Got it</button>`; $('over').style.display='flex'; };
+newGame();
+</script>
+</body>
+</html>
