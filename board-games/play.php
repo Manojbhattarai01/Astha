@@ -89,6 +89,7 @@ page_head($title, $desc, 'play', [
   <div class="play-head">
     <h1><?= e($game['title']) ?></h1>
     <?php if ($game['category']): ?><span class="cat"><?= e($game['category']) ?></span><?php endif; ?>
+    <button class="btn btn-primary fs-top" type="button" onclick="bgFullscreen()" aria-label="Play fullscreen">⛶ Fullscreen</button>
   </div>
 
   <?= ad_block('play_top', 'ad-banner') ?>
