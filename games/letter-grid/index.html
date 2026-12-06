@@ -119,9 +119,13 @@ function clickSquare(r,c){
   const pi=G.pend.findIndex(t=>t.r===r&&t.c===c);
   if(pi>=0){ const t=G.pend.splice(pi,1)[0]; G.racks[0][t.ri]=t.blank?'?':t.l; render(); return; }
   if(G.board[r][c]||G.sel===null) return;
-  let l=G.racks[0][G.sel], blank=false;
-  if(l==='?'){ const a=(prompt('Blank tile — which letter?')||'').toUpperCase(); if(!/^[A-Z]$/.test(a)) return; l=a; blank=true; }
-  G.pend.push({r,c,l,blank,ri:G.sel}); G.racks[0][G.sel]=null; G.sel=null; render();
+  const l=G.racks[0][G.sel], ri=G.sel;
+  const put=(L,blank)=>{ G.pend.push({r,c,l:L,blank,ri}); G.racks[0][ri]=null; G.sel=null; render(); };
+  if(l!=='?') return put(l,false);
+  $('overPanel').innerHTML='<h3>Blank tile — pick a letter</h3><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px">'+[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(x=>`<button data-l="${x}">${x}</button>`).join('')+'</div><br><button id="blankCancel">Cancel</button>';
+  $('overPanel').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{ $('over').style.display='none'; put(b.dataset.l,true); });
+  $('blankCancel').onclick=()=>$('over').style.display='none';
+  $('over').style.display='flex';
 }
 function recall(){ G.pend.forEach(t=>G.racks[0][t.ri]=t.blank?'?':t.l); G.pend=[]; G.sel=null; }
 
