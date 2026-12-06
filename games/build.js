@@ -180,7 +180,7 @@ Sound can be switched off with the speaker button (top right); the choice is rem
 `);
 
   // PNG icons + og image are produced by shots.js (needs Playwright); copy if present
-  for (const f of ['icon-192.png', 'icon-512.png', 'og-image.png']) {
+  for (const f of ['icon-192.png', 'icon-512.png', 'og-image.png', 'cover.png']) {
     const p = path.join(ROOT, 'assets', slug, f);
     if (fs.existsSync(p)) fs.copyFileSync(p, path.join(out, f));
   }

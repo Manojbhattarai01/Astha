@@ -22,6 +22,7 @@ SEO metadata: title/description, Open Graph + Twitter cards with a 1200×630 ima
 
 ```
 node shots.js            # PNG icons + og images (needs Playwright)
+node covers.js           # 1040x780 cover art -> covers/<slug>.png (run after build.js, then build again)
 node build.js            # all games  ->  dist/<slug>/ and dist/<slug>.zip
 BASE_URL=https://your.domain node build.js   # also adds canonical URLs + sitemap.xml
 ```
