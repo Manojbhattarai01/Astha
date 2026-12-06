@@ -290,7 +290,7 @@ function clack(vol){if(!S.sound)return;try{AC=AC||new(window.AudioContext||windo
   s.connect(f).connect(g).connect(AC.destination);s.start()}catch(_){}}
 
 /* the roll: each free die gets a fair value, then tumbles across the felt in two bounces */
-function doRoll(){S.rollsLeft--;S.rolled=true;
+function doRoll(){S.rollsLeft--;S.rolled=true;S.rolling=true;
   const rl=dice.filter(d=>!d.held),sp=pickSpots(rl.length,[]),{m,aw,ah}=dims();
   dice.forEach(d=>d.el.classList.remove('idle'));
   const T=(p,k)=>`translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) scale(${k})`,mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
@@ -307,7 +307,7 @@ function doRoll(){S.rollsLeft--;S.rolled=true;
     d.cube.animate([{transform:cubeT(r0)},{transform:cubeT(r1)}],{duration:dur*.9,delay,easing:'cubic-bezier(.2,.55,.3,1)',fill:'backwards'});
     [.18,.4,.62].forEach((t,k)=>setTimeout(()=>clack([.5,.32,.18][k]),delay+dur*t));
     return a.finished.catch(()=>{}).then(()=>{d.r={x:mod(r1.x),y:mod(r1.y),z:mod(r1.z)};d.cube.style.transform=cubeT(d.r)})});
-  render();return Promise.all(jobs)}
+  render();return Promise.all(jobs).then(()=>{S.rolling=false;render()})}
 
 async function humanRoll(){if(S.busy||S.over||S.rollsLeft<=0||!isHuman(S.cur))return;S.busy=true;render();await doRoll();S.busy=false;render()}
 
@@ -345,7 +345,7 @@ async function botTurn(){const g=S.gen,ok=()=>g===S.gen;S.busy=true;render();
 function render(){
   for(const p of [0,1]){const sc=S.scores[p];
     for(const c of ALL){const el=cells[p][c];let cls='cell c'+(p+1),t='';
-      if(c in sc){cls+=' done';t=sc[c]}else if(p===S.cur&&S.rolled&&!S.over){cls+=' pv';t=score(c,vals());if(isHuman(p)&&!S.busy)cls+=' can'}
+      if(c in sc){cls+=' done';t=sc[c]}else if(p===S.cur&&S.rolled&&!S.rolling&&!S.over){cls+=' pv';t=score(c,vals());if(isHuman(p)&&!S.busy)cls+=' can'}
       if(p!==S.cur&&!S.over)cls+=' dim';el.className=cls;el.textContent=t}
     const u=upSum(p),rg=rings[p];rg.classList.toggle('got',u>=63);rg.style.setProperty('--pct',Math.min(100,u/63*100)+'%');
     rg.innerHTML=u>=63?'+35':`${u}<small>/63</small>`;
@@ -357,14 +357,14 @@ function render(){
   $('#bigLbl').textContent=lbl;rollBtn.classList.toggle('small',lbl.length>6);
   rollBtn.disabled=S.over||!me||S.busy||S.rollsLeft<=0;
   holdTray.classList.toggle('off',!canTouch());
-  hint.textContent=S.over?'':!me?'Bot is playing':!S.rolled?`${S.mode==='bot'?'Your':S.names[S.cur]+"'s"} turn — roll!`:S.rollsLeft>0?'Tap or drag dice to keep':'Choose a box to score';
-  dice.forEach(d=>d.el.setAttribute('aria-label',`Die showing ${d.v}${d.held?', kept':''}`))}
+  hint.textContent=S.over?'':!me?'Bot is playing':S.rolling?'Rolling…':!S.rolled?`${S.mode==='bot'?'Your':S.names[S.cur]+"'s"} turn — roll!`:S.rollsLeft>0?'Tap or drag dice to keep':'Choose a box to score';
+  if(!S.rolling)dice.forEach(d=>d.el.setAttribute('aria-label',`Die showing ${d.v}${d.held?', kept':''}`))}
 let tt;function toast(t){toastEl.textContent=t;toastEl.style.color=S.cur?'var(--p2)':'var(--p1)';toastEl.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('show'),1300)}
 function showEnd(){const a=total(0),b=total(1);
   $('#endT').textContent=a===b?'A tie!':S.mode==='bot'?(a>b?'You win!':'The bot wins'):`${S.names[a>b?0:1]} wins!`;
   $('#endS').innerHTML=`<span style="background:var(--p1)">${a}</span><span style="background:var(--p2)">${b}</span>`;$('#end').hidden=false}
 
-function newGame(mode){S.gen++;S.mode=mode;S.cur=0;S.rollsLeft=3;S.rolled=false;S.busy=false;S.over=false;S.scores=[{},{}];S.started=true;
+function newGame(mode){S.gen++;S.mode=mode;S.cur=0;S.rollsLeft=3;S.rolled=false;S.busy=false;S.over=false;S.rolling=false;S.scores=[{},{}];S.started=true;
   S.names=mode==='bot'?['You','Bot']:['Player 1','Player 2'];app.classList.remove('flip');
   dice.forEach(d=>{d.el.getAnimations({subtree:true}).forEach(a=>a.cancel());d.held=false;rollTray.appendChild(d.el);d.el.classList.add('idle')});
   const sp=pickSpots(5,[]);dice.forEach((d,i)=>{d.fx=sp[i].fx;d.fy=sp[i].fy;place(d)});
