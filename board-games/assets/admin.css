@@ -157,3 +157,7 @@ h3.sub { margin: 10px 0 14px; padding-top: 18px; border-top: 1px solid var(--lin
 .checks li { padding: 10px 14px; border-radius: 10px; }
 .checks li.ok { background: #e6f7ea; color: #1f5f2c; }
 .checks li.warn { background: #fff4d6; color: #7a5200; }
+.alert.recover { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+details.backups { padding: 14px 20px; }
+details.backups summary { cursor: pointer; font-weight: 600; }
+details.backups select { margin-top: 8px; }

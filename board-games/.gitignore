@@ -5,3 +5,6 @@ uploads/*
 ads.txt
 games/.tmp-*
 games/.old-*
+data/.*.lock
+data/backups/
+data/*.tmp

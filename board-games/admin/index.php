@@ -221,6 +221,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 flash($msg);
                 redirect('?tab=games');
 
+            case 'games_recover':
+                $games = games_all();
+                $order = (count($games) + 1) * 10;
+                $n = 0;
+                foreach (orphan_game_folders() as $slug => $entry) {
+                    $games[] = recover_game($slug, $entry, $order);
+                    $order += 10;
+                    $n++;
+                }
+                games_save($games);
+                flash($n . ' game(s) restored and live again. Open each one with Edit to set its category, description and picture.');
+                redirect('?tab=games');
+
+            case 'games_restore_backup':
+                $file = (string) ($_POST['backup'] ?? '');
+                $backups = games_backups();
+                if (!isset($backups[$file]) || ($list = store_read($file)) === null) {
+                    throw new RuntimeException('That backup could not be read.');
+                }
+                $list = array_values(array_filter($list, fn($g) => is_dir(GAMES_DIR . '/' . $g['slug'])));
+                games_save($list);
+                flash('Games list restored from backup (' . count($list) . ' games).');
+                redirect('?tab=games');
+
             case 'game_delete':
                 $slug = (string) ($_POST['slug'] ?? '');
                 $games = games_all();
@@ -596,6 +620,23 @@ $siteUrl = '../';
       </form>
     </section>
     <?php } else { ?>
+    <?php $orphans = orphan_game_folders(); if ($orphans): ?>
+      <div class="alert info recover">
+        <div><b><?= count($orphans) ?> game<?= count($orphans) > 1 ? 's are' : ' is' ?> on your server but missing from this list:</b>
+          <?= e(implode(', ', array_keys($orphans))) ?></div>
+        <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="games_recover"><button class="btn primary">Restore <?= count($orphans) > 1 ? 'them' : 'it' ?></button></form>
+      </div>
+    <?php endif; ?>
+    <?php $backups = games_backups(); if ($backups): ?>
+      <details class="card backups"><summary>Restore the games list from a backup</summary>
+        <form method="post" class="form" onsubmit="return confirm('Replace the current games list with this backup?')">
+          <?= csrf_field() ?><input type="hidden" name="action" value="games_restore_backup">
+          <p class="help">A copy of your games list is kept every day for 30 days. Game files are never deleted by this.</p>
+          <select name="backup"><?php foreach ($backups as $f => $label): ?><option value="<?= e($f) ?>"><?= e($label) ?></option><?php endforeach; ?></select>
+          <div class="actions"><button class="btn">Restore this backup</button></div>
+        </form>
+      </details>
+    <?php endif; ?>
     <div class="toolbar">
       <p class="help">Games appear in the homepage grid in this order. Use the arrows to move them.</p>
       <a class="btn primary" href="?tab=games&new=1">＋ Add game</a>

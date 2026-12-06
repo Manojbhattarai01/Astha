@@ -29,25 +29,112 @@ function store_path(string $name): string
     return DATA_DIR . '/' . preg_replace('/[^a-z0-9_-]/i', '', $name) . '.php';
 }
 
+/** Read one data file. Returns null when it is missing or not valid. */
+function store_read(string $file): ?array
+{
+    for ($try = 0; $try < 5; $try++) {
+        if (!is_file($file)) {
+            return null;
+        }
+        $raw = @file_get_contents($file);
+        if ($raw !== false && $raw !== '') {
+            $data = json_decode((string) preg_replace('/^<\?php exit;\s*\?>\s*/', '', $raw), true);
+            if (is_array($data)) {
+                return $data;
+            }
+        }
+        usleep(30000); // another request may be writing right now: try again
+    }
+    return null;
+}
+
+function store_backup_dir(): string
+{
+    return DATA_DIR . '/backups';
+}
+
+/** Newest good copy: the main file, then the previous version, then the daily backups. */
 function store_load(string $name, $default = [])
 {
     $file = store_path($name);
-    if (!is_file($file)) {
-        return $default;
+    $data = store_read($file);
+    if ($data !== null) {
+        return $data;
     }
-    $raw = (string) file_get_contents($file);
-    $raw = preg_replace('/^<\?php exit;\s*\?>\s*/', '', $raw);
-    $data = json_decode($raw, true);
-    return is_array($data) ? $data : $default;
+    $candidates = [DATA_DIR . '/' . basename($file, '.php') . '.bak.php'];
+    $daily = glob(store_backup_dir() . '/' . basename($file, '.php') . '-*.php') ?: [];
+    rsort($daily);
+    foreach (array_merge($candidates, $daily) as $f) {
+        if (($data = store_read($f)) !== null) {
+            return $data;
+        }
+    }
+    return $default;
 }
 
+/** True when there is any saved copy (so defaults must never overwrite it). */
+function store_exists(string $name): bool
+{
+    $base = basename(store_path($name), '.php');
+    return is_file(store_path($name)) || is_file(DATA_DIR . "/$base.bak.php") || (bool) glob(store_backup_dir() . "/$base-*.php");
+}
+
+/** Save safely: write a temp file and swap it in, so readers never see a half-written file. */
 function store_save(string $name, $data): void
 {
     if (!is_dir(DATA_DIR)) {
         mkdir(DATA_DIR, 0755, true);
     }
+    $file = store_path($name);
+    $base = basename($file, '.php');
     $json = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-    file_put_contents(store_path($name), "<?php exit; ?>\n" . $json, LOCK_EX);
+    if ($json === false) {
+        return;
+    }
+    // Keep the previous version and one copy per day (last 30 days) of the important files.
+    if (in_array($name, ['games', 'pages', 'settings', 'admin'], true) && store_read($file) !== null) {
+        @copy($file, DATA_DIR . "/$base.bak.php");
+        $dir = store_backup_dir();
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+        $today = "$dir/$base-" . date('Y-m-d') . '.php';
+        if (!is_file($today)) {
+            @copy($file, $today);
+            $old = glob("$dir/$base-*.php") ?: [];
+            sort($old);
+            foreach (array_slice($old, 0, max(0, count($old) - 30)) as $f) {
+                @unlink($f);
+            }
+        }
+    }
+    $tmp = $file . '.' . bin2hex(random_bytes(4)) . '.tmp';
+    if (file_put_contents($tmp, "<?php exit; ?>\n" . $json, LOCK_EX) === false) {
+        @unlink($tmp);
+        return;
+    }
+    if (!@rename($tmp, $file)) { // Windows hosts: rename can't replace, fall back
+        file_put_contents($file, "<?php exit; ?>\n" . $json, LOCK_EX);
+        @unlink($tmp);
+    }
+}
+
+/** Read-modify-write under a lock, so two visitors can't overwrite each other. */
+function store_update(string $name, callable $fn, $default = [])
+{
+    if (!is_dir(DATA_DIR)) {
+        mkdir(DATA_DIR, 0755, true);
+    }
+    $lock = fopen(DATA_DIR . '/.' . preg_replace('/[^a-z0-9_-]/i', '', $name) . '.lock', 'c');
+    flock($lock, LOCK_EX);
+    try {
+        $data = $fn(store_load($name, $default));
+        store_save($name, $data);
+        return $data;
+    } finally {
+        flock($lock, LOCK_UN);
+        fclose($lock);
+    }
 }
 
 /* ----------------------------------------------------------------- defaults */
@@ -197,7 +284,9 @@ function games_all(): array
     $games = store_load('games', null);
     if ($games === null) {
         $games = default_games();
-        store_save('games', $games);
+        if (!store_exists('games')) { // brand-new site only: never overwrite an existing list
+            store_save('games', $games);
+        }
     }
     // Upgrade games saved by an older version: add the SEO fields.
     $changed = false;
@@ -213,16 +302,64 @@ function games_all(): array
         }
     }
     unset($g);
-    if ($changed) {
+    if ($changed && store_read(store_path('games')) !== null) {
         store_save('games', $games);
     }
+    // Play counts live in their own file (written on every visit).
+    $plays = store_load('plays', []);
+    foreach ($games as &$g) {
+        $g['plays'] = (int) ($g['plays'] ?? 0) + (int) ($plays[$g['slug']] ?? 0);
+    }
+    unset($g);
     usort($games, fn($a, $b) => ($a['order'] <=> $b['order']) ?: strcmp($a['title'], $b['title']));
     return $games;
 }
 
 function games_save(array $games): void
 {
+    // Totals already include the separate play counter: keep them here and reset the counter.
+    $lock = data_lock('plays');
+    flock($lock, LOCK_EX);
+    $plays = store_load('plays', []);
+    foreach ($games as &$g) {
+        $g['plays'] = max((int) ($g['plays'] ?? 0), 0);
+    }
+    unset($g);
     store_save('games', array_values($games));
+    if ($plays) {
+        store_save('plays', []);
+    }
+    flock($lock, LOCK_UN);
+    fclose($lock);
+}
+
+function data_lock(string $name)
+{
+    if (!is_dir(DATA_DIR)) {
+        @mkdir(DATA_DIR, 0755, true);
+    }
+    return fopen(DATA_DIR . '/.' . $name . '.lock', 'c');
+}
+
+/** Count a visit to a game. Only real visits: not the offline downloader. */
+function count_play(string $slug): void
+{
+    $mode = $_SERVER['HTTP_SEC_FETCH_MODE'] ?? 'navigate';
+    if ($mode !== 'navigate' || !empty($_SERVER['HTTP_SERVICE_WORKER'])) {
+        return;
+    }
+    $_SESSION['played'] ??= [];
+    if (!empty($_SESSION['played'][$slug])) {
+        return;
+    }
+    $_SESSION['played'][$slug] = 1;
+    $lock = data_lock('plays');
+    flock($lock, LOCK_EX);
+    $plays = store_load('plays', []);
+    $plays[$slug] = (int) ($plays[$slug] ?? 0) + 1;
+    store_save('plays', $plays);
+    flock($lock, LOCK_UN);
+    fclose($lock);
 }
 
 function game_find(string $slug): ?array
@@ -265,7 +402,9 @@ function pages_all(): array
     $pages = store_load('pages', null);
     if ($pages === null) {
         $pages = default_pages();
-        store_save('pages', $pages);
+        if (!store_exists('pages')) {
+            store_save('pages', $pages);
+        }
     }
     return $pages;
 }

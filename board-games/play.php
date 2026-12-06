@@ -18,19 +18,7 @@ if (pretty_urls() && str_contains($_SERVER['REQUEST_URI'] ?? '', 'play.php')) {
     redirect(game_url($game['slug']), 301);
 }
 
-// Count one play per game per visitor session.
-$_SESSION['played'] ??= [];
-if (empty($_SESSION['played'][$game['slug']])) {
-    $_SESSION['played'][$game['slug']] = 1;
-    $all = store_load('games', []);
-    foreach ($all as &$g) {
-        if ($g['slug'] === $game['slug']) {
-            $g['plays'] = (int) $g['plays'] + 1;
-        }
-    }
-    unset($g);
-    games_save($all);
-}
+count_play($game['slug']);
 
 $src = game_src($game);
 $others = array_values(array_filter(games_all(), fn($g) => !empty($g['enabled']) && $g['slug'] !== $game['slug']));

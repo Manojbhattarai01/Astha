@@ -250,3 +250,80 @@ function links_text(array $links): string
 {
     return implode("\n", array_map(fn($l) => $l['label'] . ' | ' . $l['url'], $links));
 }
+
+/* --------------------------------------------------------- game recovery */
+
+/** Game folders on the server that are not in the games list (e.g. after the list was lost). */
+function orphan_game_folders(): array
+{
+    $known = array_column(games_all(), 'slug');
+    $out = [];
+    foreach (glob(GAMES_DIR . '/*', GLOB_ONLYDIR) ?: [] as $dir) {
+        $slug = basename($dir);
+        if ($slug[0] === '.' || in_array($slug, $known, true) || !preg_match('/^[a-z0-9-]+$/', $slug)) {
+            continue;
+        }
+        $entry = is_file("$dir/index.html") ? 'index.html' : (is_file("$dir/index.htm") ? 'index.htm' : '');
+        if ($entry === '') {
+            $html = glob("$dir/*.htm*") ?: [];
+            $entry = $html ? basename($html[0]) : '';
+        }
+        if ($entry !== '') {
+            $out[$slug] = $entry;
+        }
+    }
+    return $out;
+}
+
+function recover_game(string $slug, string $entry, int $order): array
+{
+    $dir = GAMES_DIR . '/' . $slug;
+    $title = '';
+    if (preg_match('#<title[^>]*>(.*?)</title>#is', (string) @file_get_contents("$dir/$entry"), $m)) {
+        $title = trim(html_entity_decode(strip_tags($m[1]), ENT_QUOTES, 'UTF-8'));
+    }
+    if ($title === '') {
+        $title = ucwords(str_replace('-', ' ', $slug));
+    }
+    $thumb = '';
+    foreach (['thumbnail', 'thumb', 'cover', 'icon', 'screenshot'] as $b) {
+        foreach (['png', 'jpg', 'jpeg', 'webp', 'gif'] as $x) {
+            if (!$thumb && is_file("$dir/$b.$x")) {
+                $thumb = "games/$slug/$b.$x";
+            }
+        }
+    }
+    if (!$thumb) { // picture uploaded in the admin panel earlier
+        $up = glob(UPLOADS_DIR . '/thumb-' . $slug . '-*.*') ?: [];
+        usort($up, fn($a, $b) => filemtime($b) <=> filemtime($a));
+        if ($up) {
+            $thumb = 'uploads/' . basename($up[0]);
+        }
+    }
+    return [
+        'id' => $slug, 'slug' => $slug, 'title' => mb_substr($title, 0, 80), 'category' => 'Games',
+        'description' => '', 'seo_title' => '', 'seo_description' => '', 'content' => '',
+        'emoji' => '🎮', 'color' => '#7b61ff', 'thumb' => $thumb, 'entry' => $entry,
+        'enabled' => true, 'featured' => false, 'order' => $order, 'plays' => 0,
+        'created' => date('c', filemtime($dir)), 'updated' => date('c'),
+    ];
+}
+
+/** Saved copies of the games list, newest first: [file => label]. */
+function games_backups(): array
+{
+    $out = [];
+    $files = glob(store_backup_dir() . '/games-*.php') ?: [];
+    rsort($files);
+    foreach ($files as $f) {
+        $list = store_read($f);
+        if ($list !== null) {
+            $out[$f] = substr(basename($f, '.php'), 6) . ' — ' . count($list) . ' games';
+        }
+    }
+    $bak = DATA_DIR . '/games.bak.php';
+    if (($list = store_read($bak)) !== null) {
+        $out = [$bak => 'Previous version (' . date('Y-m-d H:i', filemtime($bak)) . ') — ' . count($list) . ' games'] + $out;
+    }
+    return $out;
+}
