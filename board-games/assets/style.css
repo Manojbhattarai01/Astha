@@ -398,3 +398,7 @@ body.pseudo-full { overflow: hidden; }
 @media (display-mode: standalone) {
   .site-header { padding-top: env(safe-area-inset-top); }
 }
+.offline-status { font-size: 14px; color: var(--muted); display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.offline-status[hidden] { display: none; }
+.offline-status.ok { color: #51cf66; font-weight: 600; }
+.offline-status button { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 5px 12px; font: 600 13px var(--font); cursor: pointer; }

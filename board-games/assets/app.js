@@ -129,3 +129,46 @@ function bgRestart() {
     }, 4000);
   }
 })();
+
+/* ---------- "Ready offline" status on the homepage ---------- */
+(function () {
+  var el = document.getElementById('offline-status');
+  if (!el || document.body.dataset.pwa !== '1' || !('serviceWorker' in navigator) || !window.caches) return;
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.game-card[data-src]'));
+  if (!cards.length) return;
+  var tries = 0;
+
+  function ready(card) {
+    return Promise.all([caches.match(card.href, { ignoreVary: true }), caches.match(card.dataset.src, { ignoreVary: true })])
+      .then(function (r) { return !!(r[0] && r[1]); });
+  }
+  function check() {
+    Promise.all(cards.map(ready)).then(function (res) {
+      var n = res.filter(Boolean).length, total = cards.length;
+      cards.forEach(function (c, i) { c.classList.toggle('is-offline', res[i]); });
+      el.hidden = false;
+      if (n === total) {
+        el.className = 'offline-status ok';
+        el.textContent = '✓ All ' + total + ' games work offline';
+        return;
+      }
+      el.className = 'offline-status';
+      if (!navigator.onLine) { el.textContent = '📴 ' + n + ' of ' + total + ' games saved for offline'; return; }
+      el.innerHTML = '⏳ Saving games for offline… ' + n + '/' + total + ' <button type="button">Save now</button>';
+      el.querySelector('button').onclick = saveNow;
+      if (++tries < 40) setTimeout(check, 2500);
+    });
+  }
+  function saveNow() {
+    el.innerHTML = '⏳ Saving games for offline…';
+    navigator.serviceWorker.ready.then(function (reg) {
+      var urls = [];
+      cards.forEach(function (c) { urls.push(new URL(c.href).pathname + new URL(c.href).search, new URL(c.dataset.src, location.href).pathname); });
+      (navigator.serviceWorker.controller || reg.active).postMessage({ type: 'save', urls: urls });
+      tries = 0;
+      setTimeout(check, 3000);
+    });
+  }
+  navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && /saved|offline-/.test(e.data.type)) check(); });
+  navigator.serviceWorker.ready.then(function () { setTimeout(check, 1500); });
+})();

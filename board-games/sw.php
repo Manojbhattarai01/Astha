@@ -1,7 +1,7 @@
 <?php
 /**
- * Service worker: makes the site work offline once it has been opened (or added to the home screen).
- * Served from the site root so it controls every page.
+ * Service worker: makes the site and its games work offline once it has been opened
+ * (or added to the home screen). Served from the site root so it controls every page.
  */
 require __DIR__ . '/inc/app.php';
 
@@ -11,6 +11,7 @@ header('Service-Worker-Allowed: ' . base_url());
 
 $s = settings();
 $base = base_url();
+$AD_HOSTS = '/(googlesyndication|doubleclick|google-analytics|googletagmanager|googleadservices|adservice\.google|fundingchoicesmessages|adtrafficquality|googleads)/i';
 
 // Core files every page needs.
 $core = [$base, asset('assets/style.css'), asset('assets/app.js'), $base . 'manifest.php',
@@ -19,42 +20,60 @@ if ($s['site']['logo']) {
     $core[] = $base . ltrim($s['site']['logo'], '/');
 }
 
-// Every game page and info page.
 $pages = [];
-$files = [];
-$budget = 40 * 1024 * 1024; // download at most ~40 MB of game files up front; bigger games are saved when first played
-$stamp = [filemtime(__FILE__), filemtime(APP_ROOT . '/inc/app.php'), filemtime(APP_ROOT . '/play.php'), filemtime(APP_ROOT . '/index.php')];
-// (Data files are not stamped: play counts change them on every visit. Pages are
-// always fetched fresh when online, so edits still show up.)
+$games = []; // one list of files per game, saved game by game
+$external = [];
+$budget = 30 * 1024 * 1024; // phones (iPhone especially) give each site limited space
+$stamp = [filemtime(__FILE__), filemtime(APP_ROOT . '/inc/app.php'), filemtime(APP_ROOT . '/play.php'), filemtime(APP_ROOT . '/index.php'), filemtime(APP_ROOT . '/assets/app.js'), filemtime(APP_ROOT . '/assets/style.css')];
+
 foreach (games_all() as $g) {
     if (empty($g['enabled'])) {
         continue;
     }
     $pages[] = game_url($g['slug']);
-    if ($t = thumb_url($g)) {
-        if (!preg_match('#^https?://#', $t)) {
-            $files[] = $t;
-        }
-    }
     $dir = GAMES_DIR . '/' . $g['slug'];
     if (!is_dir($dir)) {
         continue;
     }
-    $list = [];
+    $entry = game_src($g);
+    $list = [$entry];
+    if (($t = thumb_url($g)) && !preg_match('#^https?://#', $t)) {
+        $list[] = $t;
+    }
     $size = 0;
     $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS));
     foreach ($it as $f) {
-        if (!$f->isFile() || str_starts_with($f->getFilename(), '.')) {
+        $name = $f->getFilename();
+        if (!$f->isFile() || $name[0] === '.' || preg_match('/^(cover|thumbnail)\.(png|jpe?g|webp)$/i', $name)) {
             continue;
         }
         $rel = substr(str_replace('\\', '/', $f->getPathname()), strlen(GAMES_DIR) + 1);
         $list[] = $base . 'games/' . implode('/', array_map('rawurlencode', explode('/', $rel)));
         $size += $f->getSize();
         $stamp[] = $f->getMTime();
+        // Find fonts / libraries the game loads from other websites (CDNs) so they are saved too.
+        if (preg_match('/\.(html?|js|mjs|css)$/i', $name) && $f->getSize() < 3 * 1024 * 1024) {
+            preg_match_all('#https?://[a-z0-9.-]+\.[a-z]{2,}(?::\d+)?/[^\s"\'()<>\\\\`{}]*#i', (string) file_get_contents($f->getPathname()), $m);
+            foreach ($m[0] as $u) {
+                $u = rtrim($u, '.,;');
+                $host = (string) parse_url($u, PHP_URL_HOST);
+                $path = (string) parse_url($u, PHP_URL_PATH);
+                if (preg_match($AD_HOSTS, $host) || str_contains($u, '$')) {
+                    continue;
+                }
+                $isAsset = preg_match('/\.(js|mjs|css|woff2?|ttf|otf|png|jpe?g|gif|webp|svg|mp3|ogg|wav|m4a|json|wasm)$/i', $path)
+                    || preg_match('/^(fonts\.googleapis\.com|cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com|ajax\.googleapis\.com|code\.jquery\.com|cdn\.tailwindcss\.com|esm\.sh|cdn\.skypack\.dev)$/i', $host);
+                if ($isAsset && count($external) < 150) {
+                    $external[] = html_entity_decode($u, ENT_QUOTES);
+                }
+            }
+        }
     }
     if ($size <= $budget) {
         $budget -= $size;
-        array_push($files, ...$list);
+        $games[] = array_values(array_unique($list));
+    } else {
+        $games[] = [$entry]; // too big to save up front: saved the first time it is played
     }
 }
 foreach (pages_all() as $p) {
@@ -63,14 +82,15 @@ foreach (pages_all() as $p) {
     }
 }
 
-$version = substr(md5(json_encode([$core, $pages, $files, $stamp])), 0, 12);
+$version = substr(md5(json_encode([$core, $pages, $games, $external, $stamp])), 0, 12);
 $cfg = json_encode([
-    'version' => $version,
-    'base'    => $base,
-    'core'    => array_values(array_unique($core)),
-    'pages'   => array_values(array_unique($pages)),
-    'files'   => array_values(array_unique($files)),
-    'name'    => $s['site']['name'],
+    'version'  => $version,
+    'base'     => $base,
+    'core'     => array_values(array_unique($core)),
+    'pages'    => array_values(array_unique($pages)),
+    'games'    => $games,
+    'external' => array_values(array_unique($external)),
+    'name'     => $s['site']['name'],
 ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 ?>
 /* <?= e($s['site']['name']) ?> — offline support. Version <?= $version ?> */
@@ -78,13 +98,38 @@ const CFG = <?= $cfg ?>;
 const PRE = 'bg-pre-' + CFG.version;
 const RUN = 'bg-run';
 const SKIP = /\/(admin\/|contact\.php|sw\.php|sitemap|robots)/;
+const ADS = <?= $AD_HOSTS ?>;
+
+// Safari refuses redirected responses for page loads, so store a clean copy.
+async function clean(res) {
+  if (!res || !res.redirected) return res;
+  const body = await res.blob();
+  return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
+}
+
+async function save(cache, url) {
+  const external = !url.startsWith('/') && new URL(url).origin !== location.origin;
+  const req = new Request(url, external ? { mode: 'no-cors' } : { cache: 'reload', credentials: 'same-origin' });
+  const res = await fetch(req);
+  if (!external && !res.ok) throw new Error(url + ' ' + res.status);
+  await cache.put(url, await clean(res));
+}
+
+async function saveAll(urls) {
+  const cache = await caches.open(PRE);
+  // A few at a time: phones don't like dozens of parallel downloads.
+  const queue = urls.slice();
+  const worker = async () => { while (queue.length) { const u = queue.shift(); try { if (!(await cache.match(u))) await save(cache, u); } catch (e) {} } };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(PRE);
-    await cache.addAll(CFG.core);
-    // Pages and game files: best effort, one failure must not stop the rest.
-    await Promise.allSettled([...CFG.pages, ...CFG.files].map((u) => cache.add(new Request(u, { cache: 'reload' }))));
+    for (const u of CFG.core) { try { await save(cache, u); } catch (e) {} }
+    await saveAll(CFG.pages);
+    for (const files of CFG.games) await saveAll(files);
+    await saveAll(CFG.external);
     await self.skipWaiting();
   })());
 });
@@ -96,21 +141,31 @@ self.addEventListener('activate', (event) => {
       if (k.startsWith('bg-pre-') && k !== PRE) await caches.delete(k);
     }
     await self.clients.claim();
-    if (first) {
-      for (const c of await self.clients.matchAll({ type: 'window' })) c.postMessage({ type: 'offline-ready' });
-    }
+    for (const c of await self.clients.matchAll({ type: 'window' })) c.postMessage({ type: first ? 'offline-ready' : 'offline-updated' });
   })());
 });
 
-// Safari refuses redirected responses for page loads, so store a clean copy.
-async function clean(res) {
-  if (!res.redirected) return res;
-  const body = await res.blob();
-  return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
-}
+// Page asks: "save these now" (e.g. a game that was too big to save up front).
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'save' && Array.isArray(event.data.urls)) {
+    event.waitUntil(saveAll(event.data.urls).then(() => event.source && event.source.postMessage({ type: 'saved' })));
+  }
+});
 
+// Look in every cache, also trying the other address style for game pages.
 async function fromCache(req) {
-  return (await caches.match(req, { ignoreVary: true })) || (await caches.match(req.url.split('#')[0], { ignoreVary: true }));
+  const opts = { ignoreVary: true };
+  const url = new URL(req.url);
+  url.hash = '';
+  let hit = await caches.match(req, opts) || await caches.match(url.href, opts);
+  if (hit) return hit;
+  const g = url.searchParams.get('g') || (url.pathname.match(/\/game\/([a-z0-9-]+)\/?$/) || [])[1];
+  if (g) {
+    hit = await caches.match(CFG.base + 'game/' + g, opts) || await caches.match(CFG.base + 'play.php?g=' + g, opts);
+    if (hit) return hit;
+  }
+  if (url.pathname.endsWith('/')) return caches.match(url.pathname.slice(0, -1), opts);
+  return caches.match(url.pathname + '/', opts);
 }
 
 function offlinePage() {
@@ -121,32 +176,37 @@ a{display:inline-block;margin-top:16px;background:#f6b73c;color:#1b1400;padding:
   return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 }
 
+async function put(req, res) {
+  try { (await caches.open(RUN)).put(req, res); } catch (e) {}
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // Google Fonts: keep a copy so the site looks right offline.
-  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+  if (url.origin !== location.origin) {
+    if (ADS.test(url.hostname)) return; // ads always come from the network
+    // Fonts and libraries from other websites: saved copy first, so games work offline.
     event.respondWith((async () => {
-      const hit = await caches.match(req);
+      const hit = await caches.match(req, { ignoreVary: true }) || await caches.match(req.url, { ignoreVary: true });
       if (hit) return hit;
       try {
         const res = await fetch(req);
-        (await caches.open(RUN)).put(req, res.clone());
+        if (res.ok || res.type === 'opaque') put(req, res.clone());
         return res;
-      } catch (e) { return new Response('', { status: 503 }); }
+      } catch (e) { return new Response('', { status: 504, statusText: 'Offline' }); }
     })());
     return;
   }
-  if (url.origin !== location.origin || SKIP.test(url.pathname)) return; // ads etc. go straight to the network
+  if (SKIP.test(url.pathname)) return;
 
   // Website pages: newest version when online, saved copy when offline.
-  if (req.mode === 'navigate' && req.destination === 'document') {
+  if (req.mode === 'navigate' && req.destination !== 'iframe') {
     event.respondWith((async () => {
       try {
         const res = await clean(await fetch(req));
-        if (res.ok) (await caches.open(RUN)).put(req, res.clone());
+        if (res.ok) put(req, res.clone());
         return res;
       } catch (e) {
         return (await fromCache(req)) || offlinePage();
@@ -155,14 +215,15 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Game files, pictures, CSS, JS: saved copy first (fast, works offline), refreshed in the background.
+  // Game files (also the game inside the page), pictures, CSS, JS: saved copy first, refreshed in the background.
   event.respondWith((async () => {
     const hit = await fromCache(req);
     const net = fetch(req).then(async (res) => {
-      if (res.ok && res.type === 'basic' && !res.redirected) (await caches.open(RUN)).put(req, res.clone());
+      res = await clean(res);
+      if (res.ok) put(req, res.clone());
       return res;
     }).catch(() => null);
     if (hit) { event.waitUntil(net); return hit; }
-    return (await net) || new Response('', { status: 504, statusText: 'Offline' });
+    return (await net) || new Response('Offline', { status: 504, statusText: 'Offline' });
   })());
 });

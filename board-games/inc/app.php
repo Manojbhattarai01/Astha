@@ -350,6 +350,12 @@ function page_url(string $slug): string
     return pretty_urls() ? base_url() . rawurlencode($slug) : base_url() . 'page.php?p=' . rawurlencode($slug);
 }
 
+/** Address of the game's own start file (loaded inside the game page). */
+function game_src(array $g): string
+{
+    return base_url() . 'games/' . rawurlencode($g['slug']) . '/' . implode('/', array_map('rawurlencode', explode('/', $g['entry'])));
+}
+
 /** Turn a menu link typed in the admin into a working URL. */
 function link_url(string $u): string
 {

@@ -60,7 +60,9 @@ After the first visit, all games are saved on the device and keep working withou
 - Ads, the contact form and games that load things from other websites need internet.
 - The site must use **https** (normal on all hosting with a free SSL certificate).
 - Turn it off or change the app name in **Site & Branding**. Replace the PNGs in `assets/icons/` to change the app icon.
-- Files: `manifest.php` (app details), `sw.php` (offline engine). Games bigger than ~40 MB in total are saved the first time they are played instead of up front.
+- The homepage shows **"✓ All N games work offline"** once everything is saved on the device (or a **Save now** button).
+- Fonts and libraries that uploaded games load from other websites (CDNs) are saved too.
+- Files: `manifest.php` (app details), `sw.php` (offline engine). If games add up to more than ~30 MB, the extra ones are saved the first time they are played.
 
 ## Game zip format
 Zip a folder that contains an `index.html` (any HTML5/JavaScript game):

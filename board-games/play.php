@@ -32,7 +32,7 @@ if (empty($_SESSION['played'][$game['slug']])) {
     games_save($all);
 }
 
-$src = base_url() . 'games/' . rawurlencode($game['slug']) . '/' . implode('/', array_map('rawurlencode', explode('/', $game['entry'])));
+$src = game_src($game);
 $others = array_values(array_filter(games_all(), fn($g) => !empty($g['enabled']) && $g['slug'] !== $game['slug']));
 $more = array_slice($others, 0, 6);
 

@@ -39,6 +39,7 @@ page_head($s['site']['seo_title'] ?: $s['site']['name'], $s['site']['meta_descri
       <div class="hero-actions">
         <?php if ($home['hero_button']): ?><a class="btn btn-primary" href="#games"><?= e($home['hero_button']) ?></a><?php endif; ?>
         <span class="hero-count"><strong><?= count($games) ?></strong> games ready to play</span>
+        <span class="offline-status" id="offline-status" hidden></span>
       </div>
     </div>
   </section>
@@ -75,7 +76,7 @@ page_head($s['site']['seo_title'] ?: $s['site']['name'], $s['site']['meta_descri
           $thumb = thumb_url($g);
           $color = hex_color($g['color'] ?? '', '#7b61ff');
           ?>
-        <a class="game-card" href="<?= e(game_url($g['slug'])) ?>"
+        <a class="game-card" href="<?= e(game_url($g['slug'])) ?>" data-src="<?= e(game_src($g)) ?>"
            data-title="<?= e(strtolower($g['title'] . ' ' . $g['description'])) ?>"
            data-cat="<?= e(strtolower(trim($g['category']))) ?>"
            style="--c:<?= e($color) ?>">
