@@ -1,0 +1,43 @@
+{
+  "slug": "petdoku",
+  "name": "Petdoku",
+  "title": "Petdoku \u2013 Cute Pet Logic Puzzle | Free Daily Brain Game Online",
+  "h1": "Petdoku \u2013 place the pets, one per row, column and color",
+  "description": "Petdoku is a relaxing yet tricky logic puzzle: place one pet in every row, column and color region without any pets touching. Endless levels, a daily puzzle, hints, cute pets to unlock. Free, mobile friendly.",
+  "keywords": "petdoku, cat puzzle, queens puzzle, star battle, logic puzzle, daily puzzle, brain game, color region puzzle, free puzzle game, cats game",
+  "genre": [
+    "Puzzle",
+    "Logic"
+  ],
+  "playMode": [
+    "SinglePlayer"
+  ],
+  "maxPlayers": 1,
+  "theme": "#b0558a",
+  "themeDark": "#8a3a69",
+  "themeSoft": "#f3dce8",
+  "bg": "#f7efe5",
+  "bg2": "#efe1d3",
+  "faq": [
+    [
+      "How do you play Petdoku?",
+      "Put exactly one pet in every row, every column and every color region. Pets may never touch each other, not even diagonally. Tap a square once to mark it with an X, tap again to place a pet."
+    ],
+    [
+      "What do the hearts mean?",
+      "You have three hearts per level. Placing a pet where it can't go costs a heart. Lose all three and you retry the level. Finishing with more hearts earns more stars."
+    ],
+    [
+      "Does every puzzle have one solution?",
+      "Yes. Every level is checked by a solver so there is exactly one correct answer that can be found by logic alone."
+    ],
+    [
+      "How do I unlock new pets?",
+      "Collect stars by finishing levels. Stars unlock the dog, bunny, panda and fox."
+    ],
+    [
+      "Is there a daily puzzle?",
+      "Yes, a new daily Petdoku appears every day. Solve it daily to grow your streak."
+    ]
+  ]
+}

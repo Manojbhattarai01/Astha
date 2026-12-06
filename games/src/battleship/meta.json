@@ -1,0 +1,21 @@
+{
+  "slug": "battleship",
+  "name": "Battleship",
+  "title": "Battleship Online – Free Sea Battle Game vs Computer or 2 Players",
+  "h1": "Battleship – the classic naval strategy game, free online",
+  "description": "Hide your fleet, call your shots and sink every enemy ship! Free Battleship (sea battle) game against a smart computer or a friend with pass-and-play. Explosive sounds, mobile friendly, no download.",
+  "keywords": "battleship, battleship game, sea battle, battleships online, naval battle, battleship vs computer, 2 player battleship, free battleship game, strategy game",
+  "genre": ["Strategy", "Board game"],
+  "theme": "#1d6fa3",
+  "themeDark": "#124c73",
+  "themeSoft": "#cfe7f6",
+  "bg": "#e6f3fb",
+  "bg2": "#d2e7f5",
+  "faq": [
+    ["What are the rules of Battleship?", "Each player secretly places 5 ships on a 10×10 grid: a Carrier (5), Battleship (4), Cruiser (3), Submarine (3) and Destroyer (2). Players take turns firing at a square of the enemy grid and are told hit or miss. Sink all five enemy ships to win."],
+    ["How do I place my ships?", "Ships start in random positions. Tap a ship to pick it up, tap the board to drop it, and use Rotate to switch between horizontal and vertical. Tap Shuffle for a new random layout."],
+    ["What is the 'Hit = shoot again' rule?", "An optional house rule: every time you score a hit you get another shot. It makes the game faster and more exciting."],
+    ["How smart is the computer?", "Easy fires at random. Normal hunts in a checkerboard pattern and follows up hits. Hard uses a probability map of where the remaining ships can still fit."],
+    ["Can two people play on one device?", "Yes. In 2 Players mode a cover screen hides each fleet while you pass the device."]
+  ]
+}

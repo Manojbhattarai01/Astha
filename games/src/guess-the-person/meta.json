@@ -1,0 +1,23 @@
+{
+  "slug": "guess-the-person",
+  "name": "Guess the Person",
+  "short": "Guess Person",
+  "title": "Guess the Person – Free Face Guessing Game vs Bot or 2 Players Online",
+  "h1": "Guess the Person – the classic “who is it?” face guessing game",
+  "description": "Ask yes-or-no questions, flip down faces and find your opponent's secret person first. Play free against a smart bot or with a friend on one device. Mobile friendly, no download.",
+  "keywords": "guess the person, who is it game, face guessing game, guess the character, yes no question game, 2 player game, pass and play, game vs computer, free online game, kids board game",
+  "genre": ["Board game", "Deduction", "Family"],
+  "theme": "#f0876a",
+  "themeDark": "#c4573c",
+  "themeSoft": "#ffd9cb",
+  "bg": "#f6a283",
+  "bg2": "#ffe1d4",
+  "appW": "760px",
+  "faq": [
+    ["How do you play Guess the Person?", "Each player secretly picks one of the 24 people. On your turn ask one yes-or-no question such as “Does your person wear glasses?”. Faces that don't match the answer flip down automatically. Guess the secret person before your opponent guesses yours."],
+    ["What happens if I guess wrong?", "A wrong guess loses the round immediately, just like the classic tabletop game, so only guess when you are confident."],
+    ["Can I play with a friend?", "Yes. Choose 2 Players to play pass-and-play on one phone, tablet or computer. A cover screen hides each player's board between turns."],
+    ["How smart is the bot?", "Easy asks random questions, Normal usually picks good questions, and Hard always asks the question that splits its remaining suspects most evenly."],
+    ["Is it free?", "Yes, completely free with no sign-up and no download. It works in any modern browser and offline after the first visit."]
+  ]
+}

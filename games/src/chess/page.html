@@ -1,0 +1,35 @@
+<section class="screen menu active" id="menu">
+  <div class="logo-wrap">{{LOGO}}</div>
+  <h2>Chess</h2>
+  <p class="tagline">The king of games – challenge the computer or a friend.</p>
+  <div class="menu-card">
+    <h3>Computer level</h3>
+    <div class="seg" id="lvlSeg"><button data-v="1">Beginner</button><button data-v="2" class="on">Easy</button><button data-v="3">Medium</button><button data-v="4">Hard</button></div>
+    <h3>Play as</h3>
+    <div class="seg" id="colorSeg"><button data-v="w" class="on">♔ White</button><button data-v="r">🎲 Random</button><button data-v="b">♚ Black</button></div>
+    <button class="btn block" id="btnBot"><span class="emoji">🤖</span> Play vs Computer</button>
+    <button class="btn secondary block" id="btnPvp"><span class="emoji">👫</span> 2 Players · Same Device</button>
+    <label class="toggle"><input type="checkbox" id="autoFlip" checked> <span>Auto-flip board in 2 player mode</span></label>
+  </div>
+  <div class="stat-row" id="stats"></div>
+</section>
+
+<section class="screen" id="game">
+  <div class="layout">
+    <div class="board-col">
+      <div class="player-bar top" id="barTop"><span class="pname" id="nameTop">Computer</span><span class="caps" id="capsTop"></span></div>
+      <div class="board-frame"><div class="board" id="board"></div></div>
+      <div class="player-bar bottom" id="barBottom"><span class="pname" id="nameBottom">You</span><span class="caps" id="capsBottom"></span></div>
+    </div>
+    <div class="side-col">
+      <div class="status" id="status">White to move</div>
+      <div class="ctrl">
+        <button class="btn secondary small" id="btnUndo">↶ Undo</button>
+        <button class="btn secondary small" id="btnHint">💡 Hint</button>
+        <button class="btn secondary small" id="btnFlip">⇅ Flip</button>
+        <button class="btn secondary small" id="btnResign">🏳 Resign</button>
+      </div>
+      <ol class="moves" id="moves"></ol>
+    </div>
+  </div>
+</section>

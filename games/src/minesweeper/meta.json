@@ -1,0 +1,22 @@
+{
+  "slug": "minesweeper",
+  "name": "Minesweeper",
+  "title": "Minesweeper Online – Free Classic Minesweeper & 2 Player Mine Hunt",
+  "h1": "Minesweeper – classic mine-clearing logic game, free online",
+  "description": "Play free Minesweeper online: Beginner, Intermediate and Expert boards, safe first click, flags, chording and best times. Plus Mine Hunt – a 2-player duel to capture the most mines against a bot or a friend.",
+  "keywords": "minesweeper, minesweeper online, free minesweeper, classic minesweeper, mine sweeper game, minesweeper 2 player, mine hunt, minesweeper flags, logic game, puzzle game",
+  "genre": ["Puzzle", "Logic"],
+  "theme": "#4a9c3b",
+  "themeDark": "#33722a",
+  "themeSoft": "#d6efcf",
+  "bg": "#eef6e8",
+  "bg2": "#dbead2",
+  "appW": "760px",
+  "faq": [
+    ["How do you play Minesweeper?", "Reveal every square that doesn't hide a mine. A number shows how many mines touch that square, including diagonals. Use the numbers to work out where the mines are and flag them."],
+    ["How do I place a flag on mobile?", "Long-press a square, or switch the mode button to 🚩 and tap. On a computer, right-click to flag."],
+    ["What is chording?", "Tap a revealed number that already has the right number of flags around it to open all its other neighbours at once."],
+    ["Is the first click always safe?", "Yes. Your first click is never a mine and always opens an area so you have something to work with."],
+    ["What is Mine Hunt?", "A two-player twist: players take turns revealing squares on a 16×16 board with 51 mines. Find a mine and you capture it and go again. First to 26 mines wins. Play against the bot or a friend."]
+  ]
+}

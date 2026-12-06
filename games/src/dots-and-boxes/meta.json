@@ -1,0 +1,22 @@
+{
+  "slug": "dots-and-boxes",
+  "name": "Dots and Boxes",
+  "short": "Dots & Boxes",
+  "title": "Dots and Boxes Online – Free Game vs Computer or 2 Players",
+  "h1": "Dots and Boxes – the classic pencil-and-paper strategy game",
+  "description": "Connect the dots, close boxes and claim the most squares! Free Dots and Boxes game against a cunning computer or a friend on one device. Four board sizes, satisfying sounds, mobile friendly.",
+  "keywords": "dots and boxes, dots and boxes online, dot game, boxes game, connect the dots game, squares game, pen and paper game, 2 player game, dots and boxes vs computer, strategy game",
+  "genre": ["Strategy", "Board game", "Family"],
+  "theme": "#8a5cf6",
+  "themeDark": "#6237c9",
+  "themeSoft": "#e6dcff",
+  "bg": "#f5f1ff",
+  "bg2": "#e8e0fb",
+  "faq": [
+    ["How do you play Dots and Boxes?", "Players take turns drawing one line between two neighbouring dots. If your line completes the fourth side of a box, you claim it and must draw another line. When every box is claimed, the player with the most boxes wins."],
+    ["Do I get another turn when I close a box?", "Yes. Completing a box always earns an extra move – which can let you take a whole chain of boxes in one turn."],
+    ["What is the best strategy?", "Avoid drawing the third side of a box, because your opponent can take it. In the endgame, control the long chains: sometimes it's best to give away two boxes (a ‘double-cross’) so your opponent has to open the next chain for you."],
+    ["How clever is the computer?", "Easy plays loosely, Normal never gives away boxes needlessly, and Hard also knows the double-cross trick for winning the endgame."],
+    ["Can two people play?", "Yes – choose 2 Players and take turns on the same device."]
+  ]
+}

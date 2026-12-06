@@ -1,0 +1,39 @@
+<section class="screen menu active" id="menu">
+  <div class="logo-wrap">{{LOGO}}</div>
+  <h2>Battleship</h2>
+  <p class="tagline">Hide your fleet. Call your shots. Sink them all!</p>
+  <div class="menu-card">
+    <h3>Rules</h3>
+    <div class="seg" id="ruleSeg"><button data-v="classic" class="on">Classic</button><button data-v="again">Hit = shoot again</button></div>
+    <h3>Computer</h3>
+    <div class="seg" id="diffSeg"><button data-v="easy">Easy</button><button data-v="normal" class="on">Normal</button><button data-v="hard">Hard</button></div>
+    <button class="btn block" id="btnBot"><span class="emoji">🤖</span> Play vs Computer</button>
+    <button class="btn secondary block" id="btnPvp"><span class="emoji">👫</span> 2 Players · Pass &amp; Play</button>
+  </div>
+  <div class="stat-row" id="stats"></div>
+</section>
+
+<section class="screen" id="place">
+  <div class="banner" id="placeTitle">Position your fleet</div>
+  <div class="grid-holder"><div class="sea big" id="placeGrid"></div></div>
+  <div class="fleet-list" id="fleetList"></div>
+  <div class="place-actions">
+    <button class="btn secondary small" id="btnShuffle">🎲 Shuffle</button>
+    <button class="btn secondary small" id="btnRotate">⟳ Rotate</button>
+    <button class="btn small" id="btnReady">Ready! ⚓</button>
+  </div>
+</section>
+
+<section class="screen" id="game">
+  <div class="hud">
+    <div class="pill p1" id="hud0"><span id="nm0">You</span> <b id="left0">5</b>🚢</div>
+    <div class="pill" id="shotsPill">🎯 0</div>
+    <div class="pill p2" id="hud1"><span id="nm1">CPU</span> <b id="left1">5</b>🚢</div>
+  </div>
+  <div class="banner" id="banner">Fire at the enemy waters!</div>
+  <div class="label" id="enemyLabel">Enemy waters</div>
+  <div class="grid-holder" id="enemyHolder"><div class="sea big" id="enemyGrid"></div></div>
+  <div class="enemy-fleet" id="enemyFleet"></div>
+  <div class="label" id="ownLabel">Your fleet</div>
+  <div class="grid-holder" id="ownHolder"><div class="sea small" id="ownGrid"></div></div>
+</section>

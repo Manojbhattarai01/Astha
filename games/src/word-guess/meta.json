@@ -1,0 +1,22 @@
+{
+  "slug": "word-guess",
+  "name": "Word Guess",
+  "title": "Word Guess – Free Daily 5-Letter Word Puzzle, Unlimited & 2 Player",
+  "h1": "Word Guess – guess the hidden five-letter word in six tries",
+  "description": "Guess the hidden 5-letter word in 6 tries. Colored tiles show which letters are right. Play the free daily word puzzle, unlimited practice, race a word bot, or challenge a friend with your own secret word.",
+  "keywords": "word guess, word game, 5 letter word game, daily word puzzle, word puzzle, unlimited word game, word game 2 player, guess the word, vocabulary game, free word game",
+  "genre": ["Word game", "Puzzle"],
+  "theme": "#3fa66b",
+  "themeDark": "#2a7d4f",
+  "themeSoft": "#d4f0df",
+  "bg": "#f4f7f2",
+  "bg2": "#e2ebe0",
+  "extraFiles": ["words.js"],
+  "faq": [
+    ["How do you play Word Guess?", "Type any valid 5-letter word and press Enter. Green tiles are the right letter in the right spot, yellow tiles are in the word but in a different spot, and grey letters are not in the word. Find the word within 6 guesses."],
+    ["Is there a new word every day?", "Yes. The Daily puzzle is the same for everyone and changes at midnight. You can also play Unlimited mode as often as you like."],
+    ["What is Hard mode?", "In Hard mode every green letter must stay in place and every yellow letter must be used in your next guesses."],
+    ["How does playing against the bot work?", "You and the bot solve the same hidden word. The bot's colored rows (without letters) appear as you play. Whoever needs fewer guesses wins."],
+    ["Can I challenge a friend?", "Yes. In 2 Players mode each player secretly types a word for the other to guess. Fewest guesses wins."]
+  ]
+}

@@ -1,0 +1,37 @@
+<section class="screen menu active" id="menu">
+  <div class="logo-wrap">{{LOGO}}</div>
+  <h2>Dominoes</h2>
+  <p class="tagline">Match the ends, empty your hand, and race to victory!</p>
+  <div class="menu-card">
+    <h3>Play to</h3>
+    <div class="seg" id="targetSeg"><button data-v="50">50</button><button data-v="100" class="on">100</button><button data-v="150">150</button></div>
+    <h3>Bot level</h3>
+    <div class="seg" id="diffSeg"><button data-v="easy">Easy</button><button data-v="normal" class="on">Normal</button><button data-v="hard">Hard</button></div>
+    <button class="btn block" id="btnBot"><span class="emoji">🤖</span> Play vs Bot</button>
+    <button class="btn secondary block" id="btnPvp"><span class="emoji">👫</span> 2 Players · Pass &amp; Play</button>
+  </div>
+  <div class="stat-row" id="stats"></div>
+</section>
+
+<section class="screen" id="game">
+  <div class="hud">
+    <div class="pill p1" id="sc0"><span id="nm0">You</span> <b id="pt0">0</b></div>
+    <div class="pill" id="targetPill">🎯 100</div>
+    <div class="pill p2" id="sc1"><span id="nm1">Bot</span> <b id="pt1">0</b></div>
+  </div>
+  <div class="opp-hand" id="oppHand"></div>
+  <div class="table" id="table">
+    <div class="chain" id="chain"></div>
+    <div class="bone" id="bone"><span class="bone-stack"></span><b id="boneCount">14</b></div>
+  </div>
+  <div class="banner" id="banner">Your turn</div>
+  <div class="end-choice hidden" id="endChoice">
+    <button class="btn small" id="playLeft">⬅ Left end</button>
+    <button class="btn small" id="playRight">Right end ➡</button>
+  </div>
+  <div class="hand" id="hand"></div>
+  <div class="actions-row">
+    <button class="btn secondary small" id="btnDraw">🂠 Draw</button>
+    <button class="btn secondary small hidden" id="btnPass">Pass ⏭</button>
+  </div>
+</section>

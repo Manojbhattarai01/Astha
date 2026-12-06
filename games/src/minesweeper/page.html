@@ -1,0 +1,36 @@
+<section class="screen menu active" id="menu">
+  <div class="logo-wrap">{{LOGO}}</div>
+  <h2>Minesweeper</h2>
+  <p class="tagline">Clear the field. Trust the numbers. Don't touch the mines!</p>
+  <div class="menu-card">
+    <h3>Classic</h3>
+    <div class="seg" id="diffSeg"><button data-v="beginner" class="on">Beginner</button><button data-v="intermediate">Medium</button><button data-v="expert">Expert</button></div>
+    <button class="btn block" id="btnClassic"><span class="emoji">💣</span> Play Classic</button>
+  </div>
+  <div class="menu-card">
+    <h3>Mine Hunt · 2 player duel</h3>
+    <div class="seg" id="botSeg"><button data-v="easy">Easy bot</button><button data-v="normal" class="on">Normal</button><button data-v="hard">Hard</button></div>
+    <button class="btn block" id="btnBot"><span class="emoji">🤖</span> Mine Hunt vs Bot</button>
+    <button class="btn secondary block" id="btnPvp"><span class="emoji">👫</span> Mine Hunt · 2 Players</button>
+  </div>
+  <div class="stat-row" id="stats"></div>
+</section>
+
+<section class="screen" id="game">
+  <div class="hud" id="classicHud">
+    <div class="pill" id="minesLeft">💣 10</div>
+    <button class="face-btn" id="faceBtn" aria-label="New game">🙂</button>
+    <div class="pill timer" id="timer">⏱ 0</div>
+  </div>
+  <div class="hud hidden" id="duelHud">
+    <div class="pill p1" id="d0"><span id="dn0">You</span> <b id="ds0">0</b></div>
+    <div class="pill" id="dneed">First to 26</div>
+    <div class="pill p2" id="d1"><span id="dn1">Bot</span> <b id="ds1">0</b></div>
+  </div>
+  <div class="banner hidden" id="banner"></div>
+  <div class="field-scroll"><div class="field" id="field"></div></div>
+  <div class="ms-tools" id="msTools">
+    <button class="mode-btn" id="modeBtn"><span class="m dig on">⛏️ Dig</span><span class="m flag">🚩 Flag</span></button>
+    <p class="hint-line">Long-press or right-click to flag · tap a number to chord</p>
+  </div>
+</section>

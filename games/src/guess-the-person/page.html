@@ -1,0 +1,31 @@
+<section class="screen menu active" id="menu">
+  <div class="logo-wrap">{{LOGO}}</div>
+  <h2>Guess the Person</h2>
+  <p class="tagline">Ask clever yes/no questions, flip the faces, and unmask the secret person first!</p>
+  <div class="menu-card">
+    <h3>Play vs Bot</h3>
+    <div class="seg" id="diffSeg"><button data-v="easy">Easy</button><button data-v="normal" class="on">Normal</button><button data-v="hard">Hard</button></div>
+    <button class="btn block" id="btnBot"><span class="emoji">🤖</span> Play vs Bot</button>
+    <button class="btn secondary block" id="btnPvp"><span class="emoji">👫</span> 2 Players · Pass &amp; Play</button>
+  </div>
+  <div class="stat-row" id="stats"></div>
+</section>
+
+<section class="screen" id="pick">
+  <div class="banner pick-title" id="pickTitle">Choose your secret person</div>
+  <div class="board pick-board" id="pickBoard"></div>
+  <div class="bottom-bar"><button class="btn secondary" id="btnRandom">🎲 Pick for me</button></div>
+</section>
+
+<section class="screen" id="game">
+  <div class="hud">
+    <button class="pill mine" id="mySecret" aria-label="Show your secret person"><span class="mini" id="mineMini"></span><span id="mineLabel">You</span> · <b id="myLeft">24</b></button>
+    <div class="pill opp" id="oppPill"><span id="oppLabel">🤖 Bot</span> · <b id="oppLeft">24</b></div>
+  </div>
+  <div class="bubble" id="bubble"><span id="bubbleText">Your turn! Ask a question.</span></div>
+  <div class="board" id="board"></div>
+  <div class="ask-bar" id="askBar">
+    <div class="cats" id="cats"></div>
+    <button class="btn guess-btn" id="btnGuess">🎯 Make a guess</button>
+  </div>
+</section>

@@ -1,0 +1,21 @@
+{
+  "slug": "sudoku",
+  "name": "Sudoku",
+  "title": "Sudoku – Free Online Sudoku Puzzles, Daily Challenge & 2 Player Duel",
+  "h1": "Play Sudoku online – easy to expert, daily puzzle and Sudoku duel",
+  "description": "Play free Sudoku in your browser: unlimited puzzles from easy to expert, a daily challenge, pencil notes, hints and undo – plus a unique Sudoku Duel against a bot or a friend. Mobile friendly, no ads, no sign-up.",
+  "keywords": "sudoku, free sudoku, sudoku online, daily sudoku, easy sudoku, hard sudoku, expert sudoku, sudoku duel, 2 player sudoku, number puzzle, brain game",
+  "genre": ["Puzzle", "Logic", "Number"],
+  "theme": "#5b6cf0",
+  "themeDark": "#3c49b8",
+  "themeSoft": "#dfe3ff",
+  "bg": "#f1f3ff",
+  "bg2": "#e2e6fb",
+  "faq": [
+    ["What are the rules of Sudoku?", "Fill the 9×9 grid so that every row, every column and every 3×3 box contains the digits 1 to 9 exactly once. Some digits are given; use logic to find the rest."],
+    ["Does every puzzle have a unique solution?", "Yes. Every puzzle is generated and then verified by a solver to have exactly one solution, so you never need to guess."],
+    ["What is Sudoku Duel?", "A turn-based battle on one shared puzzle. Each turn you place one digit: correct digits score points (with bonuses for completing a row, column or box), wrong digits cost a point. Play against the bot or pass-and-play with a friend."],
+    ["How do notes work?", "Turn on Notes (pencil) and tap digits to write small candidate numbers in a cell. Notes are cleared automatically when you place a digit in the same row, column or box."],
+    ["How many mistakes can I make?", "In classic mode you can make three mistakes. On the third the game ends, but you can retry the same puzzle."]
+  ]
+}

@@ -1,0 +1,28 @@
+<section class="screen menu active" id="menu">
+  <div class="logo-wrap">{{LOGO}}</div>
+  <h2>Word Guess</h2>
+  <p class="tagline">Find the hidden 5-letter word in 6 tries.</p>
+  <div class="menu-card">
+    <button class="btn block" id="btnDaily"><span class="emoji">📅</span> Daily Word <span id="dailyMark"></span></button>
+    <button class="btn secondary block" id="btnEndless"><span class="emoji">♾️</span> Unlimited</button>
+    <h3>Challenge</h3>
+    <div class="seg" id="botSeg"><button data-v="easy">Easy bot</button><button data-v="normal" class="on">Normal</button><button data-v="hard">Genius</button></div>
+    <button class="btn secondary block" id="btnBot"><span class="emoji">🤖</span> Race the Bot</button>
+    <button class="btn secondary block" id="btnPvp"><span class="emoji">👫</span> 2 Players · Secret Words</button>
+    <label class="toggle"><input type="checkbox" id="hardMode"> <span>Hard mode (must use revealed hints)</span></label>
+  </div>
+  <div class="stat-row" id="stats"></div>
+</section>
+
+<section class="screen" id="game">
+  <div class="hud">
+    <div class="pill" id="modeLabel">Daily</div>
+    <div class="pill" id="streakPill">🔥 0</div>
+  </div>
+  <div class="vs-row hidden" id="vsRow">
+    <div class="vs-me"><small id="vsMeName">You</small></div>
+    <div class="bot-board" id="botBoard"></div>
+  </div>
+  <div class="wboard" id="wboard"></div>
+  <div class="kb" id="kb"></div>
+</section>

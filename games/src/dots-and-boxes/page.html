@@ -1,0 +1,25 @@
+<section class="screen menu active" id="menu">
+  <div class="logo-wrap">{{LOGO}}</div>
+  <h2>Dots &amp; Boxes</h2>
+  <p class="tagline">Draw lines, close boxes, steal the chains!</p>
+  <div class="menu-card">
+    <h3>Board size</h3>
+    <div class="seg" id="sizeSeg"><button data-v="3">3×3</button><button data-v="4" class="on">4×4</button><button data-v="5">5×5</button><button data-v="6">6×6</button></div>
+    <h3>Computer</h3>
+    <div class="seg" id="diffSeg"><button data-v="easy">Easy</button><button data-v="normal" class="on">Normal</button><button data-v="hard">Hard</button></div>
+    <button class="btn block" id="btnBot"><span class="emoji">🤖</span> Play vs Computer</button>
+    <button class="btn secondary block" id="btnPvp"><span class="emoji">👫</span> 2 Players · Same Device</button>
+  </div>
+  <div class="stat-row" id="stats"></div>
+</section>
+
+<section class="screen" id="game">
+  <div class="hud">
+    <div class="pill p1" id="s0"><span id="n0">You</span> <b id="b0">0</b></div>
+    <div class="pill" id="leftPill">16 left</div>
+    <div class="pill p2" id="s1"><span id="n1">CPU</span> <b id="b1">0</b></div>
+  </div>
+  <div class="banner" id="banner">Your turn – draw a line</div>
+  <div class="dots-wrap"><svg id="dots" class="dots" xmlns="http://www.w3.org/2000/svg"></svg></div>
+  <div class="db-actions"><button class="btn secondary small" id="btnUndo">↶ Undo</button><button class="btn secondary small" id="btnRestart">⟲ Restart</button></div>
+</section>

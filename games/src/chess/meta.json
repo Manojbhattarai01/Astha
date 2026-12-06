@@ -1,0 +1,23 @@
+{
+  "slug": "chess",
+  "name": "Chess",
+  "title": "Play Chess Online Free – vs Computer or 2 Players on One Device",
+  "h1": "Play chess online – against the computer or a friend",
+  "description": "Free online chess with full rules – castling, en passant, promotion, check, checkmate and draws. Play the computer at 4 levels or a friend on the same device. Hints, undo, move list and great sounds. Mobile friendly.",
+  "keywords": "chess, play chess online, free chess, chess vs computer, chess game, 2 player chess, chess for beginners, chess ai, pass and play chess, chess board",
+  "genre": ["Board game", "Strategy"],
+  "theme": "#a0673a",
+  "themeDark": "#774a26",
+  "themeSoft": "#f1ddc7",
+  "bg": "#f7efe6",
+  "bg2": "#ecdcc9",
+  "appW": "980px",
+  "extraFiles": ["engine.js"],
+  "faq": [
+    ["Does this chess game follow all the official rules?", "Yes: castling, en passant, pawn promotion, check, checkmate, stalemate, the 50-move rule, threefold repetition and insufficient material are all implemented."],
+    ["How strong is the computer?", "Choose from Beginner, Easy, Medium and Hard. Beginner makes friendly mistakes; Hard searches several moves ahead and punishes blunders."],
+    ["Can I play chess with a friend on one device?", "Yes. Pick 2 Players. The board can flip automatically so each player sees their own pieces at the bottom."],
+    ["Can I take back a move?", "Yes, the Undo button takes back your last move (and the computer's reply)."],
+    ["Is there a hint feature?", "Yes. Tap Hint and the engine will highlight a strong move for you."]
+  ]
+}

@@ -1,0 +1,41 @@
+<section class="screen menu active" id="menu">
+  <div class="logo-wrap">{{LOGO}}</div>
+  <h2>Petdoku</h2>
+  <p class="tagline">One pet per row, column &amp; color — and no pets touching!</p>
+  <div class="menu-card">
+    <button class="btn block" id="btnContinue"><span class="emoji">▶</span> <span id="contLabel">Play Level 1</span></button>
+    <button class="btn secondary block" id="btnDaily"><span class="emoji">📅</span> Daily Puzzle <span class="daily-badge" id="dailyBadge"></span></button>
+    <button class="btn secondary block" id="btnLevels"><span class="emoji">🗺️</span> All Levels</button>
+    <button class="btn secondary block" id="btnPets"><span class="emoji">🐾</span> My Pets</button>
+  </div>
+  <div class="stat-row" id="stats"></div>
+</section>
+
+<section class="screen" id="levels">
+  <div class="banner">Choose a level</div>
+  <div class="level-grid" id="levelGrid"></div>
+</section>
+
+<section class="screen" id="game">
+  <div class="lvl-head">
+    <span class="diff-chip" id="diffChip">EASY</span>
+    <div class="lvl-title" id="lvlTitle">Level 1</div>
+  </div>
+  <div class="hud">
+    <div class="pill"><span class="pet-mini" id="petMini"></span><b id="petCount">0/5</b></div>
+    <div class="pill hearts" id="hearts"></div>
+    <div class="pill timer" id="timer">0:00</div>
+  </div>
+  <div class="rules">
+    <div class="rule"><span class="ri">🎨</span>1 pet per color</div>
+    <div class="rule"><span class="ri">➕</span>1 per row &amp; column</div>
+    <div class="rule"><span class="ri">🚫</span>Pets can't touch</div>
+  </div>
+  <div class="grid-wrap"><div class="grid" id="grid"></div></div>
+  <div class="tools">
+    <button class="tool" id="btnUndo"><span class="tool-ic">↶</span>Undo</button>
+    <button class="tool" id="btnAutoX"><span class="tool-ic">✖</span><span id="autoXLabel">Auto-X on</span></button>
+    <button class="tool" id="btnRestart"><span class="tool-ic">⟲</span>Restart</button>
+    <button class="tool hint" id="btnHint"><span class="tool-ic">💡</span>Hint<span class="badge" id="hintCount">3</span></button>
+  </div>
+</section>

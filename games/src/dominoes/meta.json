@@ -1,0 +1,21 @@
+{
+  "slug": "dominoes",
+  "name": "Dominoes",
+  "title": "Dominoes Online – Free Draw Dominoes vs Computer or 2 Players",
+  "h1": "Play Dominoes online – classic Draw Dominoes",
+  "description": "Play classic Draw Dominoes free in your browser. Match the ends, draw from the boneyard and race to 100 points against a clever bot or a friend on the same device. Beautiful, mobile friendly, no download.",
+  "keywords": "dominoes, domino game, draw dominoes, dominoes online, free dominoes, dominoes vs computer, 2 player dominoes, double six dominoes, block dominoes, tile game",
+  "genre": ["Board game", "Tile game", "Strategy"],
+  "theme": "#1f8a5b",
+  "themeDark": "#146243",
+  "themeSoft": "#cdeedd",
+  "bg": "#eaf6ef",
+  "bg2": "#d5ecdf",
+  "faq": [
+    ["How do you play Draw Dominoes?", "Each player gets 7 tiles from a double-six set. Take turns placing a tile so its number matches an open end of the line. If you can't play, draw from the boneyard until you can. Empty your hand first to win the round."],
+    ["Who goes first?", "In the first round the player holding the highest double starts with it (or the heaviest tile if nobody has a double). After that, the winner of the previous round starts."],
+    ["How is scoring done?", "The player who empties their hand scores the total pips left in the opponent's hand. If the game is blocked, the player with the lighter hand wins and scores the opponent's pips. First to the target score (100 by default) wins the match."],
+    ["Can I play with a friend?", "Yes. Choose 2 Players for pass-and-play on one device. A privacy screen hides your tiles while you hand the device over."],
+    ["Is this dominoes game free?", "Yes, it's free with no sign-up, works on phones and computers, and plays offline after the first load."]
+  ]
+}
