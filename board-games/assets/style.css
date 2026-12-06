@@ -1,4 +1,5 @@
 /* Board Games — public site styles */
+[hidden] { display: none !important; }
 :root {
   --primary: #f6b73c;
   --accent: #7b61ff;

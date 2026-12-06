@@ -4,7 +4,13 @@ require __DIR__ . '/inc/app.php';
 $s = settings();
 $home = $s['home'];
 $games = array_values(array_filter(games_all(), fn($g) => !empty($g['enabled'])));
-$categories = array_values(array_unique(array_filter(array_map(fn($g) => trim($g['category']), $games))));
+$categories = [];
+foreach ($games as $g) {
+    foreach (game_cats($g) as $c) {
+        $categories[strtolower($c)] ??= $c;
+    }
+}
+$categories = array_values($categories);
 $every = max(0, (int) $s['ads']['grid_every']);
 $gridAd = ad_block('grid', 'ad-grid');
 
@@ -78,7 +84,7 @@ page_head($s['site']['seo_title'] ?: $s['site']['name'], $s['site']['meta_descri
           ?>
         <a class="game-card" href="<?= e(game_url($g['slug'])) ?>" data-src="<?= e(game_src($g)) ?>"
            data-title="<?= e(strtolower($g['title'] . ' ' . $g['description'])) ?>"
-           data-cat="<?= e(strtolower(trim($g['category']))) ?>"
+           data-cat="|<?= e(strtolower(implode('|', game_cats($g)))) ?>|"
            style="--c:<?= e($color) ?>">
           <div class="game-thumb">
             <?php if ($thumb): ?>

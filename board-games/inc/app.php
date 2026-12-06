@@ -305,6 +305,11 @@ function games_all(): array
     if ($changed && store_read(store_path('games')) !== null) {
         store_save('games', $games);
     }
+    // Ready-made page text (inc/game-texts.json) for games that have not received it yet.
+    foreach ($games as &$g) {
+        $g = game_text_apply($g);
+    }
+    unset($g);
     // Play counts live in their own file (written on every visit).
     $plays = store_load('plays', []);
     foreach ($games as &$g) {
@@ -313,6 +318,111 @@ function games_all(): array
     unset($g);
     usort($games, fn($a, $b) => ($a['order'] <=> $b['order']) ?: strcmp($a['title'], $b['title']));
     return $games;
+}
+
+/* ------------------------------------------------- ready-made game page text */
+
+/** Text library for known games, keyed by slug (inc/game-texts.json). */
+function game_texts(): array
+{
+    static $t = null;
+    if ($t === null) {
+        $raw = @file_get_contents(__DIR__ . '/game-texts.json');
+        $t = is_string($raw) ? (json_decode($raw, true) ?: []) : [];
+    }
+    return $t;
+}
+
+/** The library entry for a game: by its address (slug), or else by its name. */
+function game_text_for(array $g): ?array
+{
+    $t = game_texts();
+    $slug = (string) ($g['slug'] ?? '');
+    if (isset($t[$slug])) {
+        return $t[$slug];
+    }
+    $squash = fn($s) => preg_replace('/[^a-z0-9]/', '', strtolower((string) $s));
+    $keys = array_filter([$squash($slug), $squash($g['title'] ?? '')]);
+    foreach ($t as $k => $row) {
+        if (in_array($squash($k), $keys, true) || in_array($squash($row['name']), $keys, true)) {
+            return $row;
+        }
+    }
+    // "chess-master" or "Chess Master" → Chess (the longest name that starts the address).
+    $best = null;
+    $bestLen = 0;
+    foreach ([$slug, slugify((string) ($g['title'] ?? ''))] as $have) {
+        foreach ($t as $k => $row) {
+            foreach ([$k, slugify($row['name'])] as $want) {
+                if (str_starts_with($have . '-', $want . '-') && strlen($want) > $bestLen) {
+                    $best = $row;
+                    $bestLen = strlen($want);
+                }
+            }
+        }
+    }
+    return $best;
+}
+
+/**
+ * Put the library text into a game that has not had it yet (text_v unset).
+ * $onlyEmpty keeps anything the admin already typed.
+ */
+function game_text_apply(array $g, bool $onlyEmpty = false): array
+{
+    if (!empty($g['text_v'])) {
+        return $g;
+    }
+    $row = game_text_for($g);
+    if ($row) {
+        foreach (['category', 'description', 'seo_title', 'seo_description', 'content'] as $k) {
+            if (!$onlyEmpty || trim((string) ($g[$k] ?? '')) === '') {
+                $g[$k] = $row[$k];
+            }
+        }
+        $g['text_v'] = 1;
+    }
+    return $g;
+}
+
+/** Save the library text into the games file once (called from the admin). */
+function game_texts_store(bool $force = false): int
+{
+    $n = 0;
+    $raw = store_load('games', null);
+    if (!is_array($raw)) {
+        return 0;
+    }
+    $need = false;
+    foreach ($raw as $g) {
+        if (($force || empty($g['text_v'])) && game_text_for($g)) {
+            $need = true;
+        }
+    }
+    if (!$need) {
+        return 0;
+    }
+    store_update('games', function ($games) use ($force, &$n) {
+        foreach ($games as &$g) {
+            if ($force) {
+                unset($g['text_v']);
+            }
+            if (empty($g['text_v']) && game_text_for($g)) {
+                $g = game_text_apply($g);
+                $g['updated'] = date('c');
+                $n++;
+            }
+        }
+        unset($g);
+        return $games;
+    }, []);
+    return $n;
+}
+
+/** A game's categories ("Strategy, Cards" → ['Strategy', 'Cards']). */
+function game_cats(array $g): array
+{
+    return array_values(array_filter(array_map('trim', explode(',', (string) ($g['category'] ?? '')))));
 }
 
 function games_save(array $games): void

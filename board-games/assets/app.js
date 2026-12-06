@@ -11,7 +11,7 @@
       var q = search ? search.value.trim().toLowerCase() : '';
       var shown = 0;
       grid.querySelectorAll('.game-card').forEach(function (card) {
-        var ok = (!q || card.dataset.title.indexOf(q) !== -1) && (!cat || card.dataset.cat === cat);
+        var ok = (!q || card.dataset.title.indexOf(q) !== -1) && (!cat || card.dataset.cat.indexOf('|' + cat + '|') !== -1);
         card.hidden = !ok;
         if (ok) shown++;
       });

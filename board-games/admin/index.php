@@ -1,6 +1,10 @@
 <?php
 require __DIR__ . '/inc.php';
 require_login();
+// Fill in the ready-made page text (category, descriptions, Google title, how to play) once.
+if (($n = game_texts_store()) > 0) {
+    flash('Page text added to ' . $n . ' game' . ($n > 1 ? 's' : '') . ': category, short description, Google title, Google description and How to play.');
+}
 
 /* ------------------------------------------------------------ form schema */
 // Each settings tab: [section.key, label, type, help]
@@ -176,6 +180,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $game['order'] = (int) ($_POST['order'] ?? 100);
                 $game['enabled'] = !empty($_POST['enabled']);
                 $game['featured'] = !empty($_POST['featured']);
+                // New game with a known name: fill any empty text box from the text library.
+                $game = $isNew ? game_text_apply($game, true) : $game;
+                $game['text_v'] = 1;
 
                 $zip = $_FILES['zip'] ?? null;
                 $hasZip = $zip && $zip['error'] !== UPLOAD_ERR_NO_FILE;
@@ -234,6 +241,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 games_save($games);
                 flash($n . ' game(s) restored and live again. Open each one with Edit to set its category, description and picture.');
+                redirect('?tab=games');
+
+            case 'games_texts':
+                $n = game_texts_store(true);
+                flash($n ? 'Ready-made text put back on ' . $n . ' game(s).' : 'None of your games match the text library.');
                 redirect('?tab=games');
 
             case 'games_restore_backup':
@@ -643,6 +655,15 @@ $siteUrl = '../';
           <p class="help">A copy of your games list is kept every day for 30 days. Game files are never deleted by this.</p>
           <select name="backup"><?php foreach ($backups as $f => $label): ?><option value="<?= e($f) ?>"><?= e($label) ?></option><?php endforeach; ?></select>
           <div class="actions"><button class="btn">Restore this backup</button></div>
+        </form>
+      </details>
+    <?php endif; ?>
+    <?php $withText = array_filter($games, fn($g) => game_text_for($g)); if ($withText): ?>
+      <details class="card backups"><summary>Ready-made page text (<?= count($withText) ?> of your games)</summary>
+        <form method="post" class="form" onsubmit="return confirm('Replace the text of these games with the ready-made text? Anything you changed by hand in them is overwritten.')">
+          <?= csrf_field() ?><input type="hidden" name="action" value="games_texts">
+          <p class="help">These games have ready-made category, short description, Google title, Google description and How to play text: <?= e(implode(', ', array_map(fn($g) => $g['title'], $withText))) ?>. It was filled in automatically. Use this to put it back if you changed it.</p>
+          <div class="actions"><button class="btn">Put the ready-made text back</button></div>
         </form>
       </details>
     <?php endif; ?>

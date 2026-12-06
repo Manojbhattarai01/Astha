@@ -29,7 +29,8 @@ $title = trim($game['seo_title'] ?? '') ?: $game['title'] . ' — Play Free Onli
 if (stripos($title, $siteName) === false) {
     $title .= ' | ' . $siteName;
 }
-$category = trim($game['category']) ?: 'board';
+$cats = game_cats($game);
+$category = $cats[0] ?? 'Board';
 $desc = trim($game['seo_description'] ?? '') ?: 'Play ' . $game['title'] . ' online for free. ' . $game['description'] . ' No download, works on mobile and desktop.';
 $content = trim($game['content'] ?? '');
 $url = game_url($game['slug']);
@@ -112,6 +113,7 @@ page_head($title, $desc, 'play', [
 
       <article class="panel game-about">
         <?php if ($content !== ''): ?>
+          <?php if (!preg_match('/<h[12]\b/i', $content)): ?><h2>About <?= e($game['title']) ?></h2><?php endif; ?>
           <div class="prose"><?= rich(fill_vars($content)) ?></div>
         <?php else: ?>
           <h2>About <?= e($game['title']) ?></h2>
@@ -121,7 +123,7 @@ page_head($title, $desc, 'play', [
           </div>
         <?php endif; ?>
         <ul class="facts">
-          <li><b>Category</b><?= e($category) ?></li>
+          <li><b>Category</b><?= e($cats ? implode(', ', $cats) : $category) ?></li>
           <li><b>Price</b>Free</li>
           <li><b>Works on</b>Mobile, tablet &amp; desktop</li>
           <li><b>Rating</b><?= number_format($avg, 1) ?> / 5</li>
