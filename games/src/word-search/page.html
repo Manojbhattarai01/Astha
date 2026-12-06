@@ -1,0 +1,28 @@
+<section class="screen menu active" id="menu">
+  <div class="logo-wrap">{{LOGO}}</div>
+  <h2>Word Search</h2>
+  <p class="tagline">Swipe, spot and circle every hidden word.</p>
+  <div class="menu-card">
+    <h3>Difficulty</h3>
+    <div class="seg" id="diffSeg"><button data-v="1">Easy</button><button data-v="2" class="on">Normal</button><button data-v="3">Hard</button></div>
+    <h3>Theme</h3>
+    <select id="themeSel" class="ws-select"></select>
+    <button class="btn block" id="btnSolo"><span class="emoji">🔍</span> Play</button>
+    <button class="btn secondary block" id="btnDaily"><span class="emoji">📅</span> Daily Puzzle <span id="dailyDone"></span></button>
+    <button class="btn secondary block" id="btnPvp"><span class="emoji">👫</span> 2 Players · Race</button>
+  </div>
+  <div class="stat-row" id="stats"></div>
+</section>
+<section class="screen" id="game">
+  <div class="hud">
+    <div class="pill" id="pA"></div>
+    <div class="pill" id="themePill">Theme</div>
+    <div class="pill" id="pB"></div>
+  </div>
+  <div class="banner" id="banner"></div>
+  <div class="ws-wrap">
+    <div class="ws-board" id="board"><svg id="marks"></svg><div class="ws-grid" id="grid"></div></div>
+    <div class="ws-list" id="list"></div>
+  </div>
+  <div class="ws-actions"><button class="btn secondary small" id="btnHint">💡 Hint</button><button class="btn secondary small" id="btnNew">⟲ New puzzle</button></div>
+</section>

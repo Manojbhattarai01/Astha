@@ -1,0 +1,20 @@
+.mwrap { display: flex; justify-content: center; }
+.mboard { width: min(100%, 520px, calc(100dvh - 330px)); min-width: min(100%, 280px); aspect-ratio: 1; background: linear-gradient(135deg, #efcf9c, #dcb57a); border-radius: 24px; box-shadow: var(--shadow); touch-action: manipulation; }
+.mboard .ln { stroke: #7a4f2a; stroke-width: 7; fill: none; stroke-linecap: round; }
+.mboard .pt { fill: #7a4f2a; }
+.mboard .hit { fill: transparent; cursor: pointer; }
+.mboard .tgt { fill: #ffe680; opacity: .9; animation: pulse 1s infinite; transform-box: fill-box; transform-origin: center; pointer-events: none; }
+.mboard .pc { transition: transform .25s ease; pointer-events: none; }
+.mboard .pc.sel circle:first-child { stroke: #ffd23f; stroke-width: 7; }
+.mboard .pc.can circle:first-child { stroke: #ffe680; stroke-width: 4; }
+.mboard .pc.rm circle:first-child { stroke: #e5484d; stroke-width: 7; animation: rmPulse .8s infinite alternate; }
+@keyframes rmPulse { to { stroke-width: 12; } }
+.mboard .pc.new { animation: dropIn .3s cubic-bezier(.2,1.6,.4,1); transform-box: fill-box; transform-origin: center; }
+@keyframes dropIn { from { transform: scale(1.8); opacity: 0; } }
+.mboard .mill { stroke: #ffd23f; stroke-width: 14; stroke-linecap: round; opacity: .75; pointer-events: none; }
+.hand { display: flex; justify-content: center; gap: 4px; min-height: 22px; margin: 4px 0; }
+.hand i { width: 18px; height: 18px; border-radius: 50%; display: block; }
+.st { width: 16px; height: 16px; border-radius: 50%; display: inline-block; }
+.st.a, .hand.a i { background: radial-gradient(circle at 35% 30%, #fff, #c9cfe0); box-shadow: 0 0 0 1px #99a; }
+.st.b, .hand.b i { background: radial-gradient(circle at 35% 30%, #7c8fe8, #2a3d8f); }
+.db-actions { display: flex; gap: 10px; justify-content: center; padding: 10px 0; }

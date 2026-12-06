@@ -1,0 +1,24 @@
+<section class="screen menu active" id="menu">
+  <div class="logo-wrap">{{LOGO}}</div>
+  <h2>Gomoku</h2>
+  <p class="tagline">Five in a row wins. Simple rules, endless tactics.</p>
+  <div class="menu-card">
+    <h3>Board</h3>
+    <div class="seg" id="sizeSeg"><button data-v="13">13×13</button><button data-v="15" class="on">15×15</button></div>
+    <h3>Computer</h3>
+    <div class="seg" id="diffSeg"><button data-v="1">Easy</button><button data-v="2" class="on">Normal</button><button data-v="3">Hard</button></div>
+    <button class="btn block" id="btnBot"><span class="emoji">🤖</span> Play vs Computer</button>
+    <button class="btn secondary block" id="btnPvp"><span class="emoji">👫</span> 2 Players · Same Device</button>
+  </div>
+  <div class="stat-row" id="stats"></div>
+</section>
+<section class="screen" id="game">
+  <div class="hud">
+    <div class="pill" id="p0"><span class="st b"></span> <span id="n0">You</span></div>
+    <div class="pill" id="moveNo">Move 1</div>
+    <div class="pill" id="p1"><span class="st w"></span> <span id="n1">CPU</span></div>
+  </div>
+  <div class="banner" id="banner">Your move (Black)</div>
+  <div class="gwrap"><svg class="goban" id="goban"></svg></div>
+  <div class="db-actions"><button class="btn secondary small" id="btnUndo">↶ Undo</button><button class="btn secondary small" id="btnRestart">⟲ Restart</button></div>
+</section>

@@ -1,0 +1,42 @@
+<section class="screen menu active" id="menu">
+  <div class="logo-wrap">{{LOGO}}</div>
+  <h2>Hangman</h2>
+  <p class="tagline">Guess the word, save the day – one letter at a time.</p>
+  <div class="menu-card">
+    <h3>Category</h3>
+    <select id="catSel" class="hm-select"></select>
+    <h3>Word length</h3>
+    <div class="seg" id="diffSeg"><button data-v="1">Short</button><button data-v="2" class="on">Any</button><button data-v="3">Long</button></div>
+    <button class="btn block" id="btnSolo"><span class="emoji">🔤</span> Play Solo</button>
+    <button class="btn secondary block" id="btnPvp"><span class="emoji">👫</span> 2 Players · Secret Word</button>
+  </div>
+  <div class="stat-row" id="stats"></div>
+</section>
+<section class="screen" id="setup">
+  <div class="menu-card hm-setup">
+    <h3 id="setupTitle">Player 1, type a secret word</h3>
+    <p class="hm-note">Don't let the other player see! Letters only (spaces allowed).</p>
+    <input id="secretIn" type="password" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Secret word">
+    <label class="hm-show"><input type="checkbox" id="showSecret"> show</label>
+    <input id="clueIn" type="text" maxlength="40" autocomplete="off" placeholder="Clue (optional) – e.g. an animal">
+    <button class="btn block" id="btnSetGo">Hide word &amp; pass ▶</button>
+  </div>
+</section>
+<section class="screen" id="game">
+  <div class="hud">
+    <div class="pill" id="leftPill">❤️ 6</div>
+    <div class="pill" id="catPill">Animals</div>
+    <div class="pill" id="coinPill">🪙 0</div>
+  </div>
+  <div class="hm-stage">
+    <svg id="drawing" viewBox="0 0 200 190" aria-label="Hangman drawing"></svg>
+    <div class="hm-side">
+      <div class="hm-score" id="scoreBox"></div>
+      <div class="hm-wrong" id="wrong"></div>
+    </div>
+  </div>
+  <div class="banner" id="banner"></div>
+  <div class="word" id="word"></div>
+  <div class="kb" id="kb"></div>
+  <div class="hm-actions"><button class="btn secondary small" id="btnHint">💡 Reveal a letter (🪙3)</button><button class="btn secondary small" id="btnSkip">⏭ New word</button></div>
+</section>

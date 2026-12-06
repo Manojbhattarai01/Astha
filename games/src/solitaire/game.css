@@ -1,0 +1,22 @@
+.hud { justify-content: space-between; }
+.sol-board { position: relative; width: 100%; height: 520px; border-radius: 22px; background: radial-gradient(ellipse at 50% 30%, #2fa564, #1a7a42 75%); box-shadow: inset 0 0 0 3px rgba(255,255,255,.12), inset 0 10px 40px rgba(0,0,0,.25), var(--shadow); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.slot { position: absolute; border-radius: calc(var(--cw) * .1); border: 2px dashed rgba(255,255,255,.35); display: grid; place-items: center; color: rgba(255,255,255,.45); font-size: calc(var(--cw) * .42); font-weight: 700; }
+.slot.stock { cursor: pointer; border-style: solid; }
+.card { position: absolute; width: var(--cw); height: var(--ch); border-radius: calc(var(--cw) * .1); background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.35), 0 2px 6px rgba(0,0,0,.12); transition: left .22s ease, top .22s ease, transform .22s ease; cursor: pointer; color: #1b1f24; font-weight: 700; }
+.card.red { color: #e03a3a; }
+.card .tl { position: absolute; left: 6%; top: 3%; line-height: .95; font-size: calc(var(--cw) * .3); text-align: center; }
+.card .tl i { display: block; font-style: normal; font-size: .8em; }
+.card .mid { position: absolute; right: 7%; bottom: 4%; font-size: calc(var(--cw) * .5); line-height: 1; }
+.card .face { position: absolute; right: 6%; bottom: 4%; font-size: calc(var(--cw) * .44); line-height: 1; opacity: .9; }
+.card.down { background: linear-gradient(135deg, #3657c9, #22398f); cursor: default; }
+.card.down::after { content: ''; position: absolute; inset: 7%; border-radius: calc(var(--cw) * .07); border: 2px solid rgba(255,255,255,.35); background: repeating-linear-gradient(45deg, rgba(255,255,255,.12) 0 4px, transparent 4px 9px); }
+.card.down * { display: none; }
+.card.drag { transition: none; box-shadow: 0 10px 24px rgba(0,0,0,.35); }
+.card.hint { box-shadow: 0 0 0 3px #ffd23f, 0 0 14px #ffd23f; }
+.card.shake { animation: wiggle .3s; }
+.card.flipin { animation: flipIn .3s ease; }
+@keyframes flipIn { 0% { transform: scaleX(.05); } 100% { transform: scaleX(1); } }
+.slot.hint { border-color: #ffd23f; box-shadow: 0 0 14px #ffd23f; }
+.sol-actions { display: flex; gap: 8px; justify-content: center; padding: 12px 0; flex-wrap: wrap; }
+.sol-actions .btn:disabled { opacity: .45; }
+[hidden] { display: none !important; }

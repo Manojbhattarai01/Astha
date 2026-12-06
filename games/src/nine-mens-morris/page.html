@@ -1,0 +1,24 @@
+<section class="screen menu active" id="menu">
+  <div class="logo-wrap">{{LOGO}}</div>
+  <h2>Nine Men's Morris</h2>
+  <p class="tagline">Form mills of three, capture pieces, trap your rival.</p>
+  <div class="menu-card">
+    <h3>Computer</h3>
+    <div class="seg" id="diffSeg"><button data-v="1">Easy</button><button data-v="2" class="on">Normal</button><button data-v="3">Hard</button></div>
+    <button class="btn block" id="btnBot"><span class="emoji">🤖</span> Play vs Computer</button>
+    <button class="btn secondary block" id="btnPvp"><span class="emoji">👫</span> 2 Players · Same Device</button>
+  </div>
+  <div class="stat-row" id="stats"></div>
+</section>
+<section class="screen" id="game">
+  <div class="hand top" id="handB"></div>
+  <div class="hud">
+    <div class="pill" id="pA"><span class="st a"></span> <span id="nA">You</span> <b id="cA">9</b></div>
+    <div class="pill" id="phase">Placing</div>
+    <div class="pill" id="pB"><span class="st b"></span> <span id="nB">CPU</span> <b id="cB">9</b></div>
+  </div>
+  <div class="banner" id="banner">Place a piece</div>
+  <div class="mwrap"><svg class="mboard" id="board" viewBox="-40 -40 680 680"></svg></div>
+  <div class="hand" id="handA"></div>
+  <div class="db-actions"><button class="btn secondary small" id="btnUndo">↶ Undo</button><button class="btn secondary small" id="btnRestart">⟲ Restart</button></div>
+</section>

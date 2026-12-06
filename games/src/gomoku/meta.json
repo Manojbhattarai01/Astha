@@ -1,0 +1,17 @@
+{
+  "slug": "gomoku",
+  "name": "Gomoku",
+  "title": "Gomoku Online – Free Five in a Row Game vs Computer or 2 Players",
+  "h1": "Gomoku – get five stones in a row",
+  "description": "Play Gomoku (Five in a Row) free in your browser. Place black and white stones and be first to line up five. Smart computer opponent with three levels or 2-player pass and play. Beautiful wooden board, mobile friendly.",
+  "keywords": "gomoku, five in a row, gobang, renju, gomoku online, gomoku vs computer, 2 player gomoku, connect five, strategy game",
+  "genre": ["Board game", "Strategy"],
+  "theme": "#c07a2c", "themeDark": "#8f561a", "themeSoft": "#f6e1c4", "bg": "#faf4ea", "bg2": "#efe2cc",
+  "appW": "680px",
+  "faq": [
+    ["What are the rules of Gomoku?", "Two players take turns placing a stone of their colour on an empty intersection. The first to get five stones in an unbroken line – horizontally, vertically or diagonally – wins. Black moves first."],
+    ["Do six in a row count?", "Yes. This version uses freestyle rules, so five or more in a row wins."],
+    ["What is an open four?", "Four stones in a row with both ends empty. It can't be blocked from both sides, so it guarantees a win on the next move."],
+    ["Can I play with a friend?", "Yes. Choose 2 Players and take turns on one device."]
+  ]
+}

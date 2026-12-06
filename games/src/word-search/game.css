@@ -1,0 +1,25 @@
+.hud { justify-content: space-between; }
+.hud .pill:empty { visibility: hidden; }
+.ws-select { width: 100%; font: inherit; font-weight: 600; font-size: 1rem; padding: 10px 12px; border-radius: 14px; border: 2px solid var(--accent-soft); background: #fff; color: var(--ink); margin-bottom: 6px; }
+.ws-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.ws-board { position: relative; width: min(100%, calc(100dvh - 300px), 560px); min-width: 280px; aspect-ratio: 1; background: #fff; border-radius: 20px; box-shadow: var(--shadow); padding: 8px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.ws-grid { position: relative; z-index: 2; display: grid; width: 100%; height: 100%; }
+.ws-grid div { display: grid; place-items: center; font-weight: 700; font-size: calc(var(--fs) * 1px); color: #2a3a35; text-transform: uppercase; transition: color .2s, transform .15s; cursor: pointer; }
+.ws-grid div.on { color: #fff; transform: scale(1.12); }
+.ws-grid div.hint { animation: pulse .8s ease-in-out 3; color: var(--accent-dark); }
+#marks { position: absolute; inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); z-index: 1; pointer-events: none; }
+#marks line { stroke-linecap: round; }
+#marks .cur { stroke: var(--accent); opacity: .85; }
+#marks .found { opacity: .5; animation: markIn .35s ease-out; }
+@keyframes markIn { from { opacity: 0; } }
+.ws-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 8px; max-width: 560px; }
+.ws-list span { background: #fff; border-radius: 999px; padding: 4px 12px; font-weight: 600; font-size: .95rem; box-shadow: 0 2px 0 rgba(0,0,0,.07); letter-spacing: .5px; }
+.ws-list span.done { text-decoration: line-through; opacity: .55; color: #fff; }
+.ws-list span.pop { animation: popIn .35s; }
+.ws-actions { display: flex; gap: 8px; justify-content: center; padding: 12px 0; flex-wrap: wrap; }
+@media (min-width: 760px) {
+  .ws-wrap { flex-direction: row; align-items: flex-start; justify-content: center; gap: 22px; }
+  .ws-list { flex-direction: column; flex-wrap: nowrap; width: 200px; align-items: stretch; }
+  .ws-list span { text-align: center; padding: 6px 12px; }
+  .ws-board { width: min(560px, calc(100dvh - 240px)); }
+}

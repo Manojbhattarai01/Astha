@@ -101,6 +101,95 @@ const ART = {
     return g + '</g>';
   },
 
+  'checkers': () => {
+    const chk = (cx, cy, top, side, king) => `<g filter="url(#sh)"><path d="M${cx - 62} ${cy} v22 a62 22 0 0 0 124 0 v-22z" fill="${side}"/><ellipse cx="${cx}" cy="${cy}" rx="62" ry="22" fill="${top}"/><ellipse cx="${cx}" cy="${cy}" rx="44" ry="15" fill="none" stroke="${side}" stroke-width="4" opacity=".6"/>${king ? `<path d="M${cx - 22} ${cy + 4} l-6 -22 l16 10 l12 -18 l12 18 l16 -10 l-6 22z" fill="#ffd23f" stroke="#b8860b" stroke-width="2"/>` : ''}</g>`;
+    let g = `<g transform="translate(300 300) scale(1 .5) rotate(45)" filter="url(#sh)"><rect x="-190" y="-190" width="380" height="380" rx="22" fill="#6b3b1f"/>`;
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) g += `<rect x="${-180 + c * 60}" y="${-180 + r * 60}" width="60" height="60" fill="${(r + c) % 2 ? '#3d2b24' : '#f3dfc0'}"/>`;
+    g += '</g>';
+    return g + chk(190, 250, '#ff5b55', '#b62b27', false) + chk(190, 226, '#ff5b55', '#b62b27', true) + chk(410, 262, '#3b3b47', '#15151b', false) + chk(300, 330, '#3b3b47', '#15151b', false);
+  },
+
+  'gomoku': () => {
+    let g = `<g transform="translate(300 210) rotate(-6)" filter="url(#sh)">${tile(-200, -170, 400, 340, 26, '#e5b46a', '#a87430')}`;
+    for (let k = 0; k < 7; k++) g += `<path d="M${-170 + k * 56.6} -145 V145 M-170 ${-145 + k * 48.3} H170" stroke="#8a5a22" stroke-width="3" opacity=".75"/>`;
+    const at = (c, r) => [-170 + c * 56.6, -145 + r * 48.3];
+    [[1, 5], [2, 4], [3, 3], [4, 2], [5, 1]].forEach(([c, r]) => { const [x, y] = at(c, r); g += `<circle cx="${x}" cy="${y}" r="25" fill="url(#ebony)"/><circle cx="${x - 8}" cy="${y - 9}" r="7" fill="#fff" opacity=".35"/>`; });
+    [[2, 2], [4, 4], [1, 3], [5, 3]].forEach(([c, r]) => { const [x, y] = at(c, r); g += `<circle cx="${x}" cy="${y}" r="25" fill="url(#ivory)" stroke="#c9c0b0" stroke-width="2"/>`; });
+    const [x1, y1] = at(1, 5), [x2, y2] = at(5, 1);
+    g += `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="#ff4d5e" stroke-width="10" stroke-linecap="round" opacity=".85"/>`;
+    return g + '</g>';
+  },
+
+  'mancala': () => {
+    const SC = ['#4fc1b0', '#ff6b8b', '#ffd23f', '#4c8dff', '#9b6bff', '#ff9b3d'];
+    let g = `<g transform="translate(300 220) rotate(-8)" filter="url(#sh)"><rect x="-270" y="-110" width="540" height="232" rx="110" fill="#7a4a22"/><rect x="-270" y="-122" width="540" height="232" rx="110" fill="#c98c4f"/><rect x="-270" y="-122" width="540" height="100" rx="100" fill="url(#gloss)" opacity=".5"/>`;
+    g += `<ellipse cx="-218" cy="-6" rx="38" ry="88" fill="#6e4320"/><ellipse cx="218" cy="-6" rx="38" ry="88" fill="#6e4320"/>`;
+    for (let row = 0; row < 2; row++) for (let i = 0; i < 6; i++) {
+      const cx = -140 + i * 56, cy = -54 + row * 98;
+      g += `<circle cx="${cx}" cy="${cy}" r="25" fill="#6e4320"/><circle cx="${cx}" cy="${cy + 3}" r="23" fill="#5a3518"/>`;
+      const n = (i * 3 + row * 2) % 4 + 1;
+      for (let k = 0; k < n; k++) g += `<circle cx="${cx + Math.cos(k * 2.1 + i) * (n > 1 ? 9 : 0)}" cy="${cy + Math.sin(k * 2.1 + i) * (n > 1 ? 9 : 0)}" r="8" fill="${SC[(i + k + row) % 6]}"/>`;
+    }
+    for (let k = 0; k < 9; k++) g += `<circle cx="${218 + Math.cos(k * 1.7) * 18}" cy="${-6 + (k - 4) * 15}" r="9" fill="${SC[k % 6]}"/>`;
+    return g + '</g>';
+  },
+
+  'nine-mens-morris': () => {
+    let g = `<g transform="translate(300 205) rotate(-7)" filter="url(#sh)">${tile(-180, -180, 360, 360, 30, '#f4e2c3', '#b58b55')}`;
+    const sq = s => `<rect x="${-s}" y="${-s}" width="${s * 2}" height="${s * 2}" fill="none" stroke="#7a4f22" stroke-width="7"/>`;
+    g += sq(145) + sq(97) + sq(49) + `<path d="M0 -145V-49M0 49V145M-145 0H-49M49 0H145" stroke="#7a4f22" stroke-width="7"/>`;
+    const pc = (x, y, f) => `<circle cx="${x}" cy="${y + 4}" r="24" fill="#000" opacity=".25"/><circle cx="${x}" cy="${y}" r="24" fill="url(#${f})"/><circle cx="${x - 7}" cy="${y - 8}" r="7" fill="#fff" opacity=".55"/>`;
+    g += pc(-145, -145, 'ivory') + pc(0, -145, 'ivory') + pc(145, -145, 'ivory') + pc(-97, 97, 'mblue') + pc(0, 97, 'mblue') + pc(49, -49, 'mblue') + pc(-49, 0, 'ivory') + pc(145, 145, 'mblue');
+    g += `<path d="M-145 -145 H145" stroke="#ffd23f" stroke-width="12" stroke-linecap="round" opacity=".55"/>`;
+    return `<defs>${ball('mblue', '#8fb0ff', '#2f4fb0')}</defs>` + g + '</g>';
+  },
+
+  'ludo': () => {
+    const pawn = (x, y, c1, c2) => `<g transform="translate(${x} ${y})" filter="url(#sh)"><ellipse cx="0" cy="58" rx="46" ry="14" fill="${c2}"/><path d="M-40 56 C-30 10 -18 0 -14 -10 h28 C18 0 30 10 40 56z" fill="${c1}"/><path d="M-40 56 C-30 10 -18 0 -14 -10 h10 C-12 10 -22 30 -26 56z" fill="#fff" opacity=".3"/><circle cx="0" cy="-30" r="30" fill="${c1}"/><circle cx="-10" cy="-40" r="10" fill="#fff" opacity=".5"/></g>`;
+    const die = (x, y, rot, n) => `<g transform="translate(${x} ${y}) rotate(${rot})" filter="url(#sh)">${tile(-70, -70, 140, 140, 30, '#ffffff', '#c7ccd8')}${PIP[n].map(([a, b]) => `<circle cx="${-70 + a * 140}" cy="${-70 + b * 140}" r="14" fill="#e23b3b"/>`).join('')}</g>`;
+    return pawn(110, 230, '#ef4444', '#991b1b') + pawn(490, 230, '#22c55e', '#166534') + die(300, 170, -12, 6) + pawn(200, 300, '#facc15', '#a16207') + pawn(400, 300, '#3b82f6', '#1e3a8a');
+  },
+
+  'crazy-eights': () => {
+    const card = (x, y, rot, rank, suit, red, big) => `<g transform="translate(${x} ${y}) rotate(${rot})" filter="url(#sh)"><rect x="-80" y="-112" width="160" height="224" rx="16" fill="#fff"/><text x="-62" y="-72" font-size="38" font-weight="900" fill="${red ? '#e23b3b' : '#222'}" font-family="Inter, Arial Black, sans-serif">${rank}</text><text x="-60" y="-38" font-size="30" fill="${red ? '#e23b3b' : '#222'}">${suit}</text><text x="0" y="${big ? 52 : 40}" font-size="${big ? 150 : 110}" font-weight="900" text-anchor="middle" fill="${red ? '#e23b3b' : '#222'}" font-family="Inter, Arial Black, sans-serif">${big || suit}</text></g>`;
+    return card(160, 230, -22, 'K', '♣', false) + card(440, 230, 22, '7', '♦', true) + card(232, 200, -9, 'Q', '♠', false) +
+      `<g transform="translate(330 190) rotate(8)" filter="url(#sh)"><rect x="-96" y="-134" width="192" height="268" rx="20" fill="#e2433b"/><rect x="-84" y="-122" width="168" height="244" rx="14" fill="none" stroke="#fff" stroke-width="5"/><text x="0" y="70" font-size="210" font-weight="900" text-anchor="middle" fill="#fff" font-family="Inter, Arial Black, sans-serif">8</text>${[['♠', -54, -86, '#fff'], ['♥', 54, -86, '#ffd23f'], ['♦', -54, 104, '#ffd23f'], ['♣', 54, 104, '#fff']].map(([s, a, b, c]) => `<text x="${a}" y="${b}" font-size="34" text-anchor="middle" fill="${c}">${s}</text>`).join('')}</g>`;
+  },
+
+  'solitaire': () => {
+    const card = (x, y, rot, rank, suit, red) => `<g transform="translate(${x} ${y}) rotate(${rot})" filter="url(#sh)"><rect x="-75" y="-105" width="150" height="210" rx="15" fill="#fff"/><text x="-58" y="-66" font-size="40" font-weight="900" fill="${red ? '#e23b3b' : '#222'}" font-family="Inter, Arial Black, sans-serif">${rank}</text><text x="-56" y="-32" font-size="30" fill="${red ? '#e23b3b' : '#222'}">${suit}</text><text x="10" y="70" font-size="110" text-anchor="middle" fill="${red ? '#e23b3b' : '#222'}">${suit}</text></g>`;
+    const back = (x, y, rot) => `<g transform="translate(${x} ${y}) rotate(${rot})" filter="url(#sh)"><rect x="-75" y="-105" width="150" height="210" rx="15" fill="#3657c9" stroke="#fff" stroke-width="6"/><rect x="-58" y="-88" width="116" height="176" rx="10" fill="none" stroke="#9fb4ff" stroke-width="4" stroke-dasharray="10 7"/></g>`;
+    return back(110, 210, -18) + card(230, 190, -8, 'K', '♠', false) + card(320, 220, 4, 'Q', '♥', true) + card(410, 250, 14, 'J', '♣', false) + card(490, 150, 20, 'A', '♦', true);
+  },
+
+  'hangman': () => {
+    const lt = (x, y, rot, ch, f, s) => `<g transform="translate(${x} ${y}) rotate(${rot})" filter="url(#sh)">${tile(-48, -48, 96, 96, 18, f, s)}<rect x="-48" y="-48" width="96" height="48" rx="18" fill="url(#gloss)"/><text x="0" y="22" font-size="64" font-weight="900" text-anchor="middle" fill="#fff" font-family="Inter, Arial Black, sans-serif">${ch}</text></g>`;
+    return `<g transform="translate(200 200) rotate(-5)" filter="url(#sh)">${tile(-150, -170, 300, 330, 30, 'url(#wt)', '#b5b8c8')}
+      <path d="M-100 130 H40 M-60 130 V-130 H70 V-95 M-60 -86 L-20 -130" stroke="#8a5a2b" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="70" cy="-60" r="34" fill="#ffd6a5" stroke="#d4541f" stroke-width="7"/><circle cx="58" cy="-64" r="5" fill="#333"/><circle cx="82" cy="-64" r="5" fill="#333"/><path d="M56 -48 q14 10 28 0" stroke="#333" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M70 -26 V40 M70 -10 L40 18 M70 -10 L100 18" stroke="#d4541f" stroke-width="11" stroke-linecap="round"/></g>` +
+      lt(420, 120, 8, 'A', '#ff7a45', '#c4531f') + lt(510, 230, -8, 'B', '#4c8dff', '#2c62c4') + lt(400, 300, -4, '?', '#2fbf71', '#1f8a50');
+  },
+
+  'word-search': () => {
+    let g = `<g transform="translate(270 210) rotate(-6)" filter="url(#sh)">${tile(-185, -170, 370, 340, 30, 'url(#wt)', '#b5b8c8')}`;
+    g += `<rect x="-160" y="-140" width="320" height="58" rx="29" fill="#ffd23f" opacity=".8"/><rect x="-160" y="-72" width="58" height="210" rx="29" fill="#5cc8ff" opacity=".7"/><rect x="-6" y="-2" width="190" height="58" rx="29" fill="#ff7ad9" opacity=".6" transform="rotate(45 -6 -2) translate(0 -29)"/>`;
+    const L = ['WORDF', 'FKSEQ', 'IAMLZ', 'NBOAT', 'DXGTU'];
+    L.forEach((row, r) => row.split('').forEach((ch, c) => g += `<text x="${-131 + c * 64}" y="${-94 + r * 66}" font-size="44" font-weight="900" text-anchor="middle" fill="#28433b" font-family="Inter, Arial Black, sans-serif">${ch}</text>`));
+    g += '</g>';
+    return g + `<g transform="translate(470 270) rotate(-20)" filter="url(#sh)"><rect x="-14" y="56" width="28" height="110" rx="14" fill="#0f7a5a"/><circle r="78" fill="#fff" fill-opacity=".35" stroke="#1aa179" stroke-width="20"/><ellipse cx="-26" cy="-30" rx="24" ry="14" fill="#fff" opacity=".7" transform="rotate(-35 -26 -30)"/></g>`;
+  },
+
+  'water-sort': () => {
+    const tube = (x, y, rot, cols) => {
+      const id = 'tc' + x;
+      let l = cols.map((c, i) => `<rect x="-38" y="${130 - (i + 1) * 62}" width="76" height="64" fill="${c}"/>`).join('');
+      return `<g transform="translate(${x} ${y}) rotate(${rot})" filter="url(#sh)"><clipPath id="${id}"><path d="M-38 -120 V122 a38 38 0 0 0 76 0 V-120z"/></clipPath><path d="M-38 -120 V122 a38 38 0 0 0 76 0 V-120z" fill="#fff" fill-opacity=".75"/><g clip-path="url(#${id})">${l}<rect x="-30" y="-120" width="12" height="270" fill="#fff" opacity=".35"/></g><path d="M-38 -120 V122 a38 38 0 0 0 76 0 V-120" fill="none" stroke="#fff" stroke-width="7"/><rect x="-50" y="-134" width="100" height="18" rx="9" fill="#fff"/></g>`;
+    };
+    return tube(140, 210, -10, ['#ff5d7a', '#3ec7ff', '#ffc93c']) + tube(300, 190, 0, ['#3ec7ff', '#3ec7ff', '#3ec7ff', '#3ec7ff']) + tube(460, 210, 10, ['#7be36b', '#ff5d7a']) +
+      `<g fill="#fff">${[[300, 30, 18], [210, 70, 10], [400, 60, 12]].map(([x, y, r]) => `<path d="M${x} ${y - r}l${r * .3} ${r * .7} ${r * .7} ${r * .3} -${r * .7} ${r * .3} -${r * .3} ${r * .7} -${r * .3} -${r * .7} -${r * .7} -${r * .3} ${r * .7} -${r * .3}z"/>`).join('')}</g>`;
+  },
+
   'guess-the-person': (av) => {
     const card = (a, cx, cy, rot, s) => `<g transform="translate(${cx} ${cy}) rotate(${rot}) scale(${s})" filter="url(#sh)">${tile(-80, -100, 160, 200, 20, '#fff', '#c9c2bd')}<rect x="-72" y="-92" width="144" height="150" rx="12" fill="${a.tint}"/><svg x="-72" y="-92" width="144" height="150" viewBox="0 0 100 96" preserveAspectRatio="xMidYMax meet">${a.svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}</svg><rect x="-72" y="58" width="144" height="34" rx="8" fill="#3b3b47"/><text x="0" y="83" font-size="24" font-weight="800" text-anchor="middle" fill="#fff" font-family="Inter, Arial, sans-serif">${a.name}</text></g>`;
     return card(av[0], 150, 225, -14, 1.12) + card(av[2], 450, 225, 13, 1.12) + card(av[1], 300, 205, 0, 1.3) +
@@ -117,8 +206,19 @@ const GAMES = {
   'word-guess': ['WORD GUESS', '#f0b43c', '#e6a42a'],
   'minesweeper': ['MINESWEEPER', '#33aa9b', '#269a8b'],
   'chess': ['CHESS', '#b07a4b', '#a06a3c'],
-  'dots-and-boxes': ['DOTS & BOXES', '#9568f3', '#8457e8']
+  'dots-and-boxes': ['DOTS & BOXES', '#9568f3', '#8457e8'],
+  'checkers': ['CHECKERS', '#e0524c', '#d0443e'],
+  'gomoku': ['GOMOKU', '#d39144', '#c48236'],
+  'mancala': ['MANCALA', '#36ad9d', '#2a9d8d'],
+  'nine-mens-morris': ["NINE MEN'S MORRIS", '#5a7ddc', '#4b6ed0'],
+  'ludo': ['LUDO', '#3a8ae6', '#2c7bd8'],
+  'crazy-eights': ['CRAZY EIGHTS', '#2f9c5b', '#258c4f'],
+  'solitaire': ['SOLITAIRE', '#2a9a58', '#208a4b'],
+  'hangman': ['HANGMAN', '#ff8a55', '#f47a45'],
+  'word-search': ['WORD SEARCH', '#25b087', '#1aa079'],
+  'water-sort': ['WATER SORT', '#8a6cff', '#7a5cf2']
 };
+const ONLY = process.argv.slice(2);
 
 (async () => {
   const av = await (async () => {
@@ -131,6 +231,7 @@ const GAMES = {
   const page = await browser.newPage({ viewport: { width: 1040, height: 780 } });
   fs.mkdirSync(path.join(__dirname, 'covers'), { recursive: true });
   for (const [slug, [title, a, b]] of Object.entries(GAMES)) {
+    if (ONLY.length && !ONLY.includes(slug)) continue;
     const fs_ = Math.min(150, Math.floor(1700 / (title.length + 3.5)));
     const html = `<html><head><link href="https://fonts.googleapis.com/css2?family=Inter:wght@800;900&display=swap" rel="stylesheet"></head>
 <body style="margin:0;width:1040px;height:780px;overflow:hidden;position:relative;font-family:Inter,'Arial Black',sans-serif;

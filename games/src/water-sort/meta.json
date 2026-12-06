@@ -1,0 +1,20 @@
+{
+  "slug": "water-sort",
+  "name": "Water Sort",
+  "short": "Water Sort",
+  "title": "Water Sort Puzzle – Free Color Sorting Game Online, Hundreds of Levels",
+  "h1": "Water Sort – pour the colors until every tube holds one",
+  "description": "Play Water Sort Puzzle free in your browser: pour colored water between tubes until each tube holds a single color. Endless levels that get harder, undo, extra tube, daily puzzle and relaxing sounds. Works on mobile, no sign-up.",
+  "keywords": "water sort, water sort puzzle, color sort, liquid sort, sort puzzle, ball sort, color sorting game, free puzzle game, brain game, relaxing puzzle",
+  "genre": ["Puzzle", "Casual", "Brain game"],
+  "playMode": ["SinglePlayer"], "maxPlayers": 1,
+  "theme": "#7b5cff", "themeDark": "#5639d6", "themeSoft": "#e6e0ff", "bg": "#f4f2ff", "bg2": "#e3defc",
+  "appW": "760px",
+  "faq": [
+    ["How do you play Water Sort?", "Tap a tube to pick it up, then tap another tube to pour. Water can only be poured onto the same color or into an empty tube, and only if there is room. Sort every color into its own tube to win."],
+    ["Is every level solvable?", "Yes. Every level is checked by a solver before you play it, so there is always a solution."],
+    ["What does the extra tube do?", "If you get stuck you can add one empty tube per level. It makes the puzzle easier but costs you the third star."],
+    ["How many levels are there?", "Levels are generated endlessly. They start with 3 colors and grow up to 12 colors with 14 tubes."],
+    ["Is there a daily puzzle?", "Yes – the Daily Puzzle is the same for everyone each day and tracks your daily streak."]
+  ]
+}

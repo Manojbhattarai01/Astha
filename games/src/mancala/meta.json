@@ -1,0 +1,18 @@
+{
+  "slug": "mancala",
+  "name": "Mancala",
+  "title": "Mancala Online – Free Kalah Stone Game vs Computer or 2 Players",
+  "h1": "Mancala – the ancient game of sowing stones",
+  "description": "Play Mancala (Kalah) free: sow stones around the board, earn extra turns, capture your opponent's stones and fill your store. Play the computer at three levels or a friend on one device. Beautiful, mobile friendly.",
+  "keywords": "mancala, kalah, mancala online, mancala game, free mancala, mancala vs computer, 2 player mancala, stone game, count and capture, board game",
+  "genre": ["Board game", "Strategy", "Family"],
+  "theme": "#2f9e8f", "themeDark": "#1f7468", "themeSoft": "#cdeee9", "bg": "#f0f7f5", "bg2": "#dcede9",
+  "appW": "860px",
+  "faq": [
+    ["How do you play Mancala?", "Pick up all the stones from one of your six pits and drop them one by one into the following pits counter-clockwise, including your own store but skipping your opponent's. The player with the most stones in their store at the end wins."],
+    ["How do I get an extra turn?", "If the last stone you sow lands in your own store, you go again."],
+    ["How do captures work?", "If your last stone lands in an empty pit on your side and the pit opposite has stones, you capture that stone and everything opposite into your store."],
+    ["When does the game end?", "When all six pits on one side are empty. The other player puts their remaining stones in their own store, then the stores are counted."],
+    ["Can I change the number of stones?", "Yes – start with 3, 4, 5 or 6 stones per pit from the menu."]
+  ]
+}

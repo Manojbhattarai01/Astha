@@ -1,0 +1,47 @@
+{
+  "slug": "solitaire",
+  "name": "Solitaire",
+  "short": "Solitaire",
+  "title": "Solitaire – Free Klondike Card Game Online, Draw 1 or Draw 3",
+  "h1": "Klondike Solitaire – the classic patience card game",
+  "description": "Play classic Klondike Solitaire free: drag or tap cards, Draw 1 or Draw 3, unlimited undo, hints, auto-finish, a Daily Deal and best-time records. Smooth animations, works great on phones, tablets and desktop.",
+  "keywords": "solitaire, klondike, klondike solitaire, free solitaire, solitaire online, patience card game, card game, draw 3 solitaire, daily solitaire, classic solitaire",
+  "genre": [
+    "Card game",
+    "Puzzle",
+    "Casual"
+  ],
+  "playMode": [
+    "SinglePlayer"
+  ],
+  "maxPlayers": 1,
+  "theme": "#1f8a4c",
+  "themeDark": "#146637",
+  "themeSoft": "#d4f0df",
+  "bg": "#eef7f1",
+  "bg2": "#d6ecdf",
+  "appW": "980px",
+  "faq": [
+    [
+      "How do you play Klondike Solitaire?",
+      "Build four foundation piles from Ace to King, one per suit. In the seven tableau columns you can stack cards in descending order with alternating colors. Turn cards from the stock when you run out of moves."
+    ],
+    [
+      "What is the difference between Draw 1 and Draw 3?",
+      "Draw 1 turns one card from the stock at a time and is easier. Draw 3 turns three at a time and only the top one can be played, which makes the game harder."
+    ],
+    [
+      "Can I move several cards at once?",
+      "Yes. Any face-up run of alternating colors can be moved together onto a valid card or, if it starts with a King, into an empty column."
+    ],
+    [
+      "Is there undo?",
+      "Yes – unlimited undo. Hints are also available and the game auto-finishes once every card is face up."
+    ],
+    [
+      "What is the Daily Deal?",
+      "A new deal every day, the same for everyone, so you can compare times with friends."
+    ]
+  ],
+  "ogTag": "Draw 1 or 3 · Daily Deal · Free"
+}

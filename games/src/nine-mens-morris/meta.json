@@ -1,0 +1,17 @@
+{
+  "slug": "nine-mens-morris",
+  "name": "Nine Men's Morris",
+  "short": "Morris",
+  "title": "Nine Men's Morris Online – Free Mill Game vs Computer or 2 Players",
+  "h1": "Nine Men's Morris – the ancient game of mills",
+  "description": "Play Nine Men's Morris (Mills, Merels) free online. Place and move your nine pieces, form mills of three and capture your opponent's pieces. Clever computer at three levels or 2-player pass and play.",
+  "keywords": "nine mens morris, mills game, merels, mill board game, morris game online, nine men's morris vs computer, 2 player strategy game, free board game",
+  "genre": ["Board game", "Strategy"],
+  "theme": "#4b6fd1", "themeDark": "#3250a3", "themeSoft": "#dbe3ff", "bg": "#f2f4fb", "bg2": "#e0e5f5",
+  "faq": [
+    ["How do you play Nine Men's Morris?", "Each player has nine pieces. First take turns placing them on empty points. Then take turns sliding a piece to a neighbouring empty point. Whenever you line up three pieces along a line (a mill), you remove one of your opponent's pieces."],
+    ["Which pieces can be removed?", "You must remove a piece that is not part of a mill, unless every opposing piece is in a mill."],
+    ["What is flying?", "When a player is down to three pieces, their pieces may ‘fly’ to any empty point instead of moving only to neighbours."],
+    ["How do you win?", "Reduce your opponent to two pieces, or leave them with no legal move."]
+  ]
+}

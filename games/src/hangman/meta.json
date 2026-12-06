@@ -1,0 +1,46 @@
+{
+  "slug": "hangman",
+  "name": "Hangman",
+  "short": "Hangman",
+  "title": "Hangman Game Online – Free Word Guessing Game, Solo or 2 Players",
+  "h1": "Hangman – guess the word before the drawing is finished",
+  "description": "Play Hangman free online: guess the hidden word letter by letter across 12 categories, earn coins for hints and build your win streak. Or play 2 players – one types a secret word, the other guesses. Mobile friendly, with sound.",
+  "keywords": "hangman, hangman game, hangman online, free hangman, word game, guess the word, 2 player hangman, spelling game, vocabulary game, word puzzle",
+  "genre": [
+    "Word game",
+    "Puzzle",
+    "Educational"
+  ],
+  "theme": "#ff7a45",
+  "themeDark": "#d4541f",
+  "themeSoft": "#ffe4d8",
+  "bg": "#fff6f1",
+  "bg2": "#ffe7db",
+  "appW": "760px",
+  "faq": [
+    [
+      "How do you play Hangman?",
+      "A word is hidden as blanks. Guess one letter at a time. Correct letters appear in the word; wrong letters add a piece to the drawing. Guess the word before the drawing is complete – 6 mistakes – to win."
+    ],
+    [
+      "Can two people play?",
+      "Yes. In 2 Player mode one player types a secret word (and an optional clue), passes the device, and the other player guesses. Then swap roles and compare scores."
+    ],
+    [
+      "How do hints work?",
+      "Every win earns coins. Spend 3 coins to reveal a letter. The category is always shown as a free hint."
+    ],
+    [
+      "Can I use my keyboard?",
+      "Yes – on a computer simply type letters. On phones use the on-screen keyboard."
+    ],
+    [
+      "What categories are there?",
+      "Animals, Food, Countries, Sports, Jobs, Nature, Space, Home, Music, Clothes, Transport and Feelings – or mix them all."
+    ]
+  ],
+  "extraFiles": [
+    "words.js"
+  ],
+  "ogTag": "Play solo or 2 Players · 12 categories"
+}

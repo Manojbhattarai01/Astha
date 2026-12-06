@@ -1,0 +1,38 @@
+.hud { justify-content: space-between; }
+.hm-select { width: 100%; font: inherit; font-weight: 600; font-size: 1rem; padding: 10px 12px; border-radius: 14px; border: 2px solid var(--accent-soft); background: #fff; color: var(--ink); margin-bottom: 6px; }
+.hm-setup { margin-top: 24px; }
+.hm-setup input[type=password], .hm-setup input[type=text] { width: 100%; font: inherit; font-size: 1.2rem; font-weight: 600; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--accent-soft); margin: 6px 0; letter-spacing: 1px; text-transform: uppercase; }
+.hm-setup #clueIn { text-transform: none; font-size: 1rem; letter-spacing: 0; }
+.hm-setup input:focus { outline: none; border-color: var(--accent); }
+.hm-note { color: var(--ink-soft); font-size: .9rem; margin: 0 0 6px; }
+.hm-show { display: flex; align-items: center; gap: 6px; font-size: .85rem; color: var(--ink-soft); justify-content: flex-end; }
+.hm-stage { display: flex; align-items: center; justify-content: center; gap: 14px; }
+#drawing { width: min(54vw, 230px); height: auto; background: #fff; border-radius: 22px; box-shadow: var(--shadow); }
+#drawing .gal { stroke: #8a5a2b; stroke-width: 7; stroke-linecap: round; fill: none; }
+#drawing .part { stroke: var(--accent-dark); stroke-width: 6; stroke-linecap: round; fill: none; }
+#drawing .new { stroke-dasharray: 120; stroke-dashoffset: 120; animation: draw .45s forwards; }
+#drawing .pop { animation: popIn .35s; transform-box: fill-box; transform-origin: center; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+#drawing.saved .figure { animation: bob .8s ease-in-out infinite; }
+.hm-side { display: flex; flex-direction: column; gap: 10px; min-width: 96px; }
+.hm-score { background: #fff; border-radius: 16px; padding: 8px 10px; box-shadow: 0 3px 0 rgba(0,0,0,.06); font-size: .85rem; line-height: 1.5; }
+.hm-score:empty { display: none; }
+.hm-score b { font-size: 1.05rem; }
+.hm-wrong { display: flex; flex-wrap: wrap; gap: 4px; max-width: 120px; }
+.hm-wrong span { width: 26px; height: 26px; border-radius: 8px; background: #ffe0e0; color: #d33; font-weight: 700; display: grid; place-items: center; text-decoration: line-through; animation: popIn .3s; }
+.word { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin: 6px 0 14px; }
+.word .w { display: flex; gap: 5px; }
+.word .l { width: clamp(24px, 7.4vw, 40px); height: clamp(34px, 10vw, 50px); border-bottom: 4px solid var(--accent); display: grid; place-items: center; font-size: clamp(1.3rem, 6vw, 2rem); font-weight: 700; color: var(--ink); }
+.word .l.shown { animation: popIn .35s; }
+.word .l.miss { color: #e5484d; }
+.word .l.sym { border-color: transparent; }
+.kb { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; max-width: 520px; margin: 0 auto; }
+.kb button { font: inherit; font-weight: 700; font-size: 1.15rem; height: 46px; border: none; border-radius: 12px; background: #fff; color: var(--ink); box-shadow: 0 3px 0 rgba(0,0,0,.12); cursor: pointer; transition: transform .08s; }
+.kb button:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.12); }
+.kb button.ok { background: #2fbf71; color: #fff; }
+.kb button.bad { background: #e9e3df; color: #b8aaa2; }
+.kb button:disabled { cursor: default; transform: none; }
+.hm-actions { display: flex; gap: 8px; justify-content: center; padding: 14px 0 6px; flex-wrap: wrap; }
+.hm-actions .btn:disabled { opacity: .45; }
+.app.shake { animation: wiggle .35s; }
+@media (min-width: 700px) { .kb button { height: 52px; } }

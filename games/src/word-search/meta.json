@@ -1,0 +1,43 @@
+{
+  "slug": "word-search",
+  "name": "Word Search",
+  "short": "Word Search",
+  "title": "Word Search Puzzle – Free Online Word Find Game, Daily & 2 Players",
+  "h1": "Word Search – find every hidden word in the grid",
+  "description": "Play Word Search free online: swipe to find hidden words in 16 themed puzzles, three difficulty levels, a new Daily Puzzle every day, best times and a 2 player race mode. Mobile friendly with sound.",
+  "keywords": "word search, word search puzzle, word find, wordsearch online, free word search, daily word search, word search game, find the words, word puzzle, vocabulary game",
+  "genre": [
+    "Word game",
+    "Puzzle",
+    "Educational"
+  ],
+  "theme": "#1aa179",
+  "themeDark": "#0f7a5a",
+  "themeSoft": "#d3f2e7",
+  "bg": "#f0faf6",
+  "bg2": "#d9f1e7",
+  "appW": "880px",
+  "faq": [
+    [
+      "How do you play Word Search?",
+      "Find each word from the list hidden in the letter grid. Words run in straight lines – across, down or diagonally, and on Hard also backwards. Swipe from the first letter to the last to mark a word."
+    ],
+    [
+      "Can I tap instead of swiping?",
+      "Yes. Tap the first letter, then tap the last letter of the word."
+    ],
+    [
+      "What is the Daily Puzzle?",
+      "A fresh puzzle every day that is the same for everyone. Solve it to keep your daily streak going."
+    ],
+    [
+      "How does 2 Player mode work?",
+      "Players take turns on the same device. Find a word to score a point and keep your turn; miss and the turn passes. Most words wins."
+    ],
+    [
+      "What do the difficulty levels change?",
+      "Easy uses an 8×8 grid with words across and down. Normal is 10×10 and adds diagonals. Hard is 12×12 with words in all eight directions, including backwards."
+    ]
+  ],
+  "ogTag": "Play solo, daily or 2 Player race"
+}

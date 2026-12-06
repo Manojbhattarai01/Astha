@@ -1,0 +1,18 @@
+{
+  "slug": "checkers",
+  "name": "Checkers",
+  "title": "Checkers Online – Free Draughts Game vs Computer or 2 Players",
+  "h1": "Checkers (Draughts) – play free online",
+  "description": "Play classic American Checkers (Draughts) free: forced captures, multi-jumps and kings. Beat the computer on three levels or play a friend on one device. Smooth animations, sounds, mobile friendly.",
+  "keywords": "checkers, draughts, checkers online, free checkers, checkers vs computer, 2 player checkers, american checkers, board game, strategy game",
+  "genre": ["Board game", "Strategy"],
+  "theme": "#d8433f", "themeDark": "#a72d2a", "themeSoft": "#ffd9d6", "bg": "#fbf1ea", "bg2": "#f1ded1",
+  "appW": "640px",
+  "faq": [
+    ["What are the rules of Checkers?", "Pieces move one square diagonally forward onto dark squares. You capture by jumping over an opponent's piece to the empty square beyond. Captures are mandatory, and you must keep jumping if you can. Reach the far row to become a king, which can move backwards too. Capture or block all enemy pieces to win."],
+    ["Is capturing compulsory?", "Yes. If any capture is available you must take one, and a multi-jump must be completed."],
+    ["How do kings move?", "Kings move one square diagonally in any direction and can capture backwards and forwards."],
+    ["Can the game end in a draw?", "Yes – if 40 moves pass on each side without a capture or a new king, the game is drawn."],
+    ["Can two people play?", "Yes, choose 2 Players and take turns on the same device."]
+  ]
+}

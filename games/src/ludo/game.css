@@ -1,0 +1,24 @@
+.lu-players { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin: 0 0 8px; }
+.lu-players .pill { font-size: .9rem; padding: 5px 10px; border: 3px solid transparent; }
+.lu-players .pill.turn { outline: none; border-color: currentColor; animation: pulse 1.2s ease-in-out infinite; }
+.lu-players .pill .dots { letter-spacing: -2px; }
+.lu-board-wrap { width: min(100%, calc(100dvh - 250px), 600px); min-width: 300px; margin: 0 auto; aspect-ratio: 1; }
+#board { width: 100%; height: 100%; display: block; border-radius: 18px; box-shadow: var(--shadow); background: #fff; }
+#board .cell { fill: #fff; stroke: #c9d3e2; stroke-width: 1.2; }
+#board .tok { cursor: pointer; transition: transform .16s ease; }
+#board .tok.can .ring { animation: ring 0.9s ease-in-out infinite; }
+#board .tok .ring { fill: none; stroke: #fff; stroke-width: 0; }
+@keyframes ring { 0%,100% { stroke-width: 0; r: 14; } 50% { stroke-width: 4; r: 19; stroke: #ffd23f; } }
+#board .tok.can .bodyc { filter: url(#glow); }
+.lu-bottom { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 10px; }
+.lu-bottom .banner { flex: 1; text-align: right; max-width: 260px; margin: 0; }
+.dice { width: 74px; height: 74px; border-radius: 18px; border: none; background: #fff; box-shadow: 0 6px 0 var(--dc, #1b5cb0), 0 10px 20px rgba(0,0,0,.2); cursor: pointer; padding: 9px; position: relative; transition: transform .1s; flex: none; }
+.dice:active { transform: translateY(3px); }
+.dice.ready { animation: dready 1s ease-in-out infinite; }
+@keyframes dready { 0%,100% { box-shadow: 0 6px 0 var(--dc), 0 0 0 0 var(--dc); } 50% { box-shadow: 0 6px 0 var(--dc), 0 0 0 8px rgba(255,210,63,.6); } }
+.dice.roll { animation: droll .5s ease-in-out; }
+@keyframes droll { 0% { transform: rotate(0) scale(1); } 30% { transform: rotate(-25deg) scale(1.12); } 60% { transform: rotate(20deg) scale(.95); } 100% { transform: rotate(0) scale(1); } }
+.dice:disabled { cursor: default; }
+.face { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); width: 100%; height: 100%; }
+.face i { width: 12px; height: 12px; border-radius: 50%; background: var(--dc, #333); place-self: center; }
+@media (min-width: 700px) { .dice { width: 84px; height: 84px; } .face i { width: 14px; height: 14px; } }

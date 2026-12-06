@@ -1,0 +1,29 @@
+<section class="screen menu active" id="menu">
+  <div class="logo-wrap">{{LOGO}}</div>
+  <h2>Crazy Eights</h2>
+  <p class="tagline">Match it, wild it, empty your hand first!</p>
+  <div class="menu-card">
+    <h3>Players</h3>
+    <div class="seg" id="numSeg"><button data-v="2" class="on">2</button><button data-v="3">3</button><button data-v="4">4</button></div>
+    <h3>Rules</h3>
+    <div class="seg" id="ruleSeg"><button data-v="classic" class="on">Classic</button><button data-v="action">Action cards</button></div>
+    <h3>Length</h3>
+    <div class="seg" id="lenSeg"><button data-v="1" class="on">1 round</button><button data-v="100">Match to 100</button></div>
+    <h3>Computer</h3>
+    <div class="seg" id="diffSeg"><button data-v="1">Easy</button><button data-v="2" class="on">Normal</button><button data-v="3">Hard</button></div>
+    <button class="btn block" id="btnBot"><span class="emoji">🤖</span> Play vs Computer</button>
+    <button class="btn secondary block" id="btnPvp"><span class="emoji">👫</span> Pass &amp; Play</button>
+  </div>
+  <div class="stat-row" id="stats"></div>
+</section>
+<section class="screen" id="game">
+  <div class="opps" id="opps"></div>
+  <div class="table">
+    <div class="pile-wrap"><div class="deck" id="deck"><span id="deckN">0</span></div><small>Draw</small></div>
+    <div class="dir" id="dir">↻</div>
+    <div class="pile-wrap"><div class="discard" id="discard"></div><small>Discard</small><div class="suit-badge" id="suitBadge"></div></div>
+  </div>
+  <div class="banner" id="banner"></div>
+  <div class="me-bar"><span class="pill p1" id="meName">You</span><button class="btn small" id="btnPass" hidden>Keep &amp; pass ⏭</button><span class="pill" id="meScore"></span></div>
+  <div class="hand" id="hand"></div>
+</section>

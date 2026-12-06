@@ -1,0 +1,21 @@
+<section class="screen menu active" id="menu">
+  <div class="logo-wrap">{{LOGO}}</div>
+  <h2>Checkers</h2>
+  <p class="tagline">Jump, capture, crown your kings!</p>
+  <div class="menu-card">
+    <h3>Computer</h3>
+    <div class="seg" id="diffSeg"><button data-v="1">Easy</button><button data-v="2" class="on">Normal</button><button data-v="3">Hard</button></div>
+    <button class="btn block" id="btnBot"><span class="emoji">🤖</span> Play vs Computer</button>
+    <button class="btn secondary block" id="btnPvp"><span class="emoji">👫</span> 2 Players · Same Device</button>
+  </div>
+  <div class="stat-row" id="stats"></div>
+</section>
+<section class="screen" id="game">
+  <div class="hud">
+    <div class="pill" id="pTop"><span class="disc b"></span> <span id="nTop">CPU</span> <b id="cTop">12</b></div>
+    <div class="pill" id="pBot"><span class="disc r"></span> <span id="nBot">You</span> <b id="cBot">12</b></div>
+  </div>
+  <div class="banner" id="banner">Your move</div>
+  <div class="board-frame"><div class="board" id="board"></div></div>
+  <div class="db-actions"><button class="btn secondary small" id="btnUndo">↶ Undo</button><button class="btn secondary small" id="btnRestart">⟲ Restart</button></div>
+</section>

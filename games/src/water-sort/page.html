@@ -1,0 +1,24 @@
+<section class="screen menu active" id="menu">
+  <div class="logo-wrap">{{LOGO}}</div>
+  <h2>Water Sort</h2>
+  <p class="tagline">Pour, sort and relax – one color per tube.</p>
+  <div class="menu-card">
+    <button class="btn block" id="btnPlay"><span class="emoji">🧪</span> Play · Level <span id="lvlNo">1</span></button>
+    <button class="btn secondary block" id="btnDaily"><span class="emoji">📅</span> Daily Puzzle <span id="dailyDone"></span></button>
+    <button class="btn secondary block" id="btnLevels"><span class="emoji">🗂️</span> Choose level</button>
+  </div>
+  <div class="stat-row" id="stats"></div>
+</section>
+<section class="screen" id="game">
+  <div class="hud">
+    <div class="pill" id="lvlPill">Level 1</div>
+    <div class="pill" id="movesPill">0 moves</div>
+  </div>
+  <div class="banner" id="banner">Tap a tube, then tap where to pour</div>
+  <div class="tubes" id="tubes"></div>
+  <div class="ws-actions">
+    <button class="btn secondary small" id="btnUndo">↶ Undo <b id="undoLeft"></b></button>
+    <button class="btn secondary small" id="btnAdd">＋ Tube</button>
+    <button class="btn secondary small" id="btnRestart">⟲ Restart</button>
+  </div>
+</section>

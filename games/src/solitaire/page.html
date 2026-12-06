@@ -1,0 +1,27 @@
+<section class="screen menu active" id="menu">
+  <div class="logo-wrap">{{LOGO}}</div>
+  <h2>Solitaire</h2>
+  <p class="tagline">The classic Klondike patience – relaxing, smooth and free.</p>
+  <div class="menu-card">
+    <h3>Draw</h3>
+    <div class="seg" id="drawSeg"><button data-v="1" class="on">Draw 1</button><button data-v="3">Draw 3</button></div>
+    <button class="btn block" id="btnPlay"><span class="emoji">🃏</span> New Game</button>
+    <button class="btn secondary block" id="btnResume" hidden><span class="emoji">▶</span> Continue</button>
+    <button class="btn secondary block" id="btnDaily"><span class="emoji">📅</span> Daily Deal <span id="dailyDone"></span></button>
+  </div>
+  <div class="stat-row" id="stats"></div>
+</section>
+<section class="screen" id="game">
+  <div class="hud">
+    <div class="pill" id="timePill">⏱ 0:00</div>
+    <div class="pill" id="movePill">0 moves</div>
+    <div class="pill" id="scorePill">0 pts</div>
+  </div>
+  <div class="sol-board" id="board"></div>
+  <div class="sol-actions">
+    <button class="btn secondary small" id="btnUndo">↶ Undo</button>
+    <button class="btn secondary small" id="btnHint">💡 Hint</button>
+    <button class="btn small" id="btnAuto" hidden>⚡ Auto finish</button>
+    <button class="btn secondary small" id="btnNew">⟲ New deal</button>
+  </div>
+</section>

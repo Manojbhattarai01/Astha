@@ -1,0 +1,15 @@
+.gwrap { display: flex; justify-content: center; }
+.goban { width: min(100%, 620px, calc(100dvh - 250px)); min-width: min(100%, 300px); aspect-ratio: 1; border-radius: 14px; box-shadow: var(--shadow); background: linear-gradient(135deg, #ecc07c, #dca75c); touch-action: manipulation; }
+.goban .grid { stroke: #8f5f25; stroke-width: 1.4; }
+.goban .star { fill: #8f5f25; }
+.goban .hit { fill: transparent; cursor: pointer; }
+.goban .hit:hover + .ghost { opacity: .35; }
+.goban .ghost { opacity: 0; pointer-events: none; }
+.goban .stone { animation: place .25s cubic-bezier(.2,1.6,.4,1); transform-box: fill-box; transform-origin: center; }
+@keyframes place { from { transform: scale(1.6); opacity: 0; } }
+.goban .lastmk { fill: #e5484d; pointer-events: none; }
+.goban .winln { stroke: #e5484d; stroke-width: 6; stroke-linecap: round; opacity: .85; stroke-dasharray: 600; stroke-dashoffset: 600; animation: drawW .6s forwards; }
+@keyframes drawW { to { stroke-dashoffset: 0; } }
+.st { width: 16px; height: 16px; border-radius: 50%; display: inline-block; }
+.st.b { background: radial-gradient(circle at 35% 30%, #666, #111); } .st.w { background: radial-gradient(circle at 35% 30%, #fff, #c9c9d2); box-shadow: 0 0 0 1px #aaa; }
+.db-actions { display: flex; gap: 10px; justify-content: center; padding: 12px 0; }

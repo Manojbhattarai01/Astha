@@ -1,0 +1,23 @@
+<section class="screen menu active" id="menu">
+  <div class="logo-wrap">{{LOGO}}</div>
+  <h2>Mancala</h2>
+  <p class="tagline">Sow, capture and fill your store – an ancient game that never gets old.</p>
+  <div class="menu-card">
+    <h3>Stones per pit</h3>
+    <div class="seg" id="seedSeg"><button data-v="3">3</button><button data-v="4" class="on">4</button><button data-v="5">5</button><button data-v="6">6</button></div>
+    <h3>Computer</h3>
+    <div class="seg" id="diffSeg"><button data-v="1">Easy</button><button data-v="2" class="on">Normal</button><button data-v="3">Hard</button></div>
+    <button class="btn block" id="btnBot"><span class="emoji">🤖</span> Play vs Computer</button>
+    <button class="btn secondary block" id="btnPvp"><span class="emoji">👫</span> 2 Players · Same Device</button>
+  </div>
+  <div class="stat-row" id="stats"></div>
+</section>
+<section class="screen" id="game">
+  <div class="hud">
+    <div class="pill p1" id="pA"><span id="nA">You</span> <b id="sA">0</b></div>
+    <div class="pill p2" id="pB"><span id="nB">CPU</span> <b id="sB">0</b></div>
+  </div>
+  <div class="banner" id="banner">Your turn – pick a pit</div>
+  <div class="mboard" id="mboard"></div>
+  <div class="db-actions"><button class="btn secondary small" id="btnRestart">⟲ Restart</button></div>
+</section>
