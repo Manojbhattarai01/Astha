@@ -94,7 +94,7 @@ page_head($s['site']['seo_title'] ?: $s['site']['name'], $s['site']['meta_descri
             <p><?= e($g['description']) ?></p>
             <div class="game-meta">
               <?php if ($g['category']): ?><span class="cat"><?= e($g['category']) ?></span><?php endif; ?>
-              <span class="plays"><?= number_format((int) $g['plays']) ?> plays</span>
+              <?php [$ra, $rc] = rating($g); ?><span class="card-rating" title="<?= number_format($rc) ?> ratings">★ <?= number_format($ra, 1) ?></span>
             </div>
           </div>
         </a>

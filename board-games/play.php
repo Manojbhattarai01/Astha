@@ -18,9 +18,9 @@ if (pretty_urls() && str_contains($_SERVER['REQUEST_URI'] ?? '', 'play.php')) {
     redirect(game_url($game['slug']), 301);
 }
 
-count_play($game['slug']);
-
 $src = game_src($game);
+[$avg, $count] = rating($game);
+$myRating = (int) ($_SESSION['rated'][$game['slug']] ?? $_COOKIE['bg_rated_' . $game['slug']] ?? 0);
 $others = array_values(array_filter(games_all(), fn($g) => !empty($g['enabled']) && $g['slug'] !== $game['slug']));
 $more = array_slice($others, 0, 6);
 
@@ -95,6 +95,19 @@ page_head($title, $desc, 'play', [
           <button class="btn btn-primary" type="button" onclick="bgFullscreen()">⛶ Fullscreen</button>
         </div>
       </div>
+      <div class="rate-box" id="rate-box" data-g="<?= e($game['slug']) ?>" data-csrf="<?= e(csrf_token()) ?>" data-url="<?= e(base_url()) ?>rate.php" data-mine="<?= (int) ($myRating ?? 0) ?>">
+        <div class="rate-now">
+          <span class="rate-label" id="rate-label"><?= $myRating ? 'Thanks for rating!' : 'Rate this game' ?></span>
+          <div class="rate-stars" role="radiogroup" aria-label="Rate <?= e($game['title']) ?>">
+            <?php for ($i = 1; $i <= 5; $i++): ?><button type="button" role="radio" data-v="<?= $i ?>" aria-label="<?= $i ?> star<?= $i > 1 ? 's' : '' ?>" class="<?= $myRating >= $i ? 'on' : '' ?>"<?= $myRating ? ' disabled' : '' ?>>★</button><?php endfor; ?>
+          </div>
+        </div>
+        <div class="rate-score">
+          <b id="rate-avg"><?= number_format($avg, 1) ?></b>
+          <?= stars_html($avg) ?>
+          <span class="muted" id="rate-count"><?= number_format($count) ?> ratings</span>
+        </div>
+      </div>
       <?= ad_block('play_bottom', 'ad-banner') ?>
 
       <article class="panel game-about">
@@ -111,7 +124,7 @@ page_head($title, $desc, 'play', [
           <li><b>Category</b><?= e($category) ?></li>
           <li><b>Price</b>Free</li>
           <li><b>Works on</b>Mobile, tablet &amp; desktop</li>
-          <li><b>Plays</b><?= number_format((int) $game['plays']) ?></li>
+          <li><b>Rating</b><?= number_format($avg, 1) ?> / 5</li>
         </ul>
       </article>
     </div>

@@ -169,6 +169,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $game['seo_description'] = mb_substr(trim((string) ($_POST['seo_description'] ?? '')), 0, 320);
                 $game['content'] = str_replace("\r\n", "\n", trim((string) ($_POST['content'] ?? '')));
                 $game['updated'] = date('c');
+                $game['rating_avg'] = round(min(5, max(1, (float) ($_POST['rating_avg'] ?? 4.5))), 1);
+                $game['rating_count'] = max(0, (int) ($_POST['rating_count'] ?? 0));
                 $game['emoji'] = mb_substr(trim((string) ($_POST['emoji'] ?? '')), 0, 8);
                 $game['color'] = hex_color((string) ($_POST['color'] ?? ''), '#7b61ff');
                 $game['order'] = (int) ($_POST['order'] ?? 100);
@@ -496,14 +498,14 @@ $siteUrl = '../';
     <?php endforeach; ?>
 
 <?php if ($tab === 'dashboard'):
-    $plays = array_sum(array_map(fn($g) => (int) $g['plays'], $games));
+    $realRatings = array_sum(array_map(fn($r) => (int) $r['count'], store_load('ratings', [])));
     $live = count(array_filter($games, fn($g) => !empty($g['enabled'])));
     $adSlots = ['header', 'footer', 'grid', 'play_top', 'play_side', 'play_bottom'];
     $adsOn = count(array_filter($adSlots, fn($k) => trim($s['ads'][$k]) !== ''));
     ?>
     <div class="stats">
       <div class="stat"><b><?= $live ?></b><span>Live games</span></div>
-      <div class="stat"><b><?= number_format($plays) ?></b><span>Total plays</span></div>
+      <div class="stat"><b><?= number_format($realRatings) ?></b><span>Ratings from visitors</span></div>
       <div class="stat"><b><?= $adsOn ?>/<?= count($adSlots) ?></b><span>Ad slots filled</span></div>
       <div class="stat"><b><?= $unread ?></b><span>Unread messages</span></div>
     </div>
@@ -582,6 +584,13 @@ $siteUrl = '../';
               <div class="field"><label class="lbl">Card colour</label><input type="color" name="color" value="<?= e(hex_color((string) $g['color'], '#7b61ff')) ?>"></div>
               <div class="field"><label class="lbl">Grid position</label><input type="number" name="order" value="<?= e($g['order']) ?>"><p class="help">Lower = first</p></div>
             </div>
+            <?php [$bAvg, $bCount] = rating_base($editing ? $g : ['slug' => bin2hex(random_bytes(4))]); [$vCount, $vAvg] = $editing ? rating_real($g['slug']) : [0, 0]; ?>
+            <div class="row3">
+              <div class="field"><label class="lbl">Starting stars</label><input type="number" name="rating_avg" min="1" max="5" step="0.1" value="<?= e(number_format($bAvg, 1, '.', '')) ?>"></div>
+              <div class="field"><label class="lbl">Starting ratings</label><input type="number" name="rating_count" min="0" step="1" value="<?= e($bCount) ?>"></div>
+              <div class="field"><label class="lbl">From visitors</label><input value="<?= $vCount ? $vCount . ' × ' . number_format($vAvg, 1) . '★' : 'none yet' ?>" readonly></div>
+            </div>
+            <p class="help" style="margin-top:-8px">Shown under the game together with real visitor ratings. Set “Starting ratings” to 0 to show only real ones.</p>
             <div class="field"><label class="switch"><input type="checkbox" name="enabled" value="1" <?= !empty($g['enabled']) ? 'checked' : '' ?>><span></span>Live on website</label></div>
             <div class="field"><label class="switch"><input type="checkbox" name="featured" value="1" <?= !empty($g['featured']) ? 'checked' : '' ?>><span></span>Show “Featured” badge</label></div>
           </div>
@@ -643,14 +652,14 @@ $siteUrl = '../';
     </div>
     <section class="card flush">
       <table class="table">
-        <thead><tr><th></th><th>Game</th><th>Category</th><th>Plays</th><th>Status</th><th>Order</th><th></th></tr></thead>
+        <thead><tr><th></th><th>Game</th><th>Category</th><th>Rating</th><th>Status</th><th>Order</th><th></th></tr></thead>
         <tbody>
         <?php foreach ($games as $i => $g): $t = thumb_url($g); ?>
           <tr>
             <td><div class="thumb" style="background:<?= e(hex_color($g['color'] ?? '', '#7b61ff')) ?>"><?php if ($t): ?><img src="<?= e($t) ?>" alt=""><?php else: ?><?= e($g['emoji'] ?: '🎮') ?><?php endif; ?></div></td>
             <td><b><?= e($g['title']) ?></b><?= !empty($g['featured']) ? ' <span class="tag">Featured</span>' : '' ?><br><small class="muted"><?= e(mb_strimwidth($g['description'], 0, 70, '…')) ?></small></td>
             <td><?= e($g['category']) ?></td>
-            <td><?= number_format((int) $g['plays']) ?></td>
+            <td class="nowrap"><?php [$ra, $rc] = rating($g); [$vc] = rating_real($g['slug']); ?>★ <?= number_format($ra, 1) ?> <small class="muted">(<?= number_format($rc) ?>)</small><?php if ($vc): ?><br><small class="muted"><?= $vc ?> from visitors</small><?php endif; ?></td>
             <td>
               <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="game_toggle"><input type="hidden" name="slug" value="<?= e($g['slug']) ?>">
                 <button class="status <?= !empty($g['enabled']) ? 'on' : 'off' ?>" title="Click to switch"><?= !empty($g['enabled']) ? 'Live' : 'Hidden' ?></button></form>

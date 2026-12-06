@@ -402,3 +402,28 @@ body.pseudo-full { overflow: hidden; }
 .offline-status[hidden] { display: none; }
 .offline-status.ok { color: #51cf66; font-weight: 600; }
 .offline-status button { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 5px 12px; font: 600 13px var(--font); cursor: pointer; }
+
+/* ---------- ratings ---------- */
+.stars { position: relative; display: inline-block; color: color-mix(in srgb, var(--muted) 45%, transparent); letter-spacing: 2px; line-height: 1; }
+.stars-on { position: absolute; inset: 0 auto 0 0; overflow: hidden; white-space: nowrap; color: #ffc53d; }
+.card-rating { color: #ffc53d; font-weight: 700; font-size: 13px; }
+.rate-box {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 18px; margin: 0 0 14px;
+}
+.rate-now { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.rate-label { font-weight: 700; }
+.rate-stars { display: inline-flex; gap: 2px; }
+.rate-stars button {
+  border: 0; background: none; cursor: pointer; padding: 2px 3px; font-size: 32px; line-height: 1;
+  color: color-mix(in srgb, var(--muted) 45%, transparent); transition: transform .12s, color .12s;
+}
+.rate-stars button.on, .rate-stars button.hover { color: #ffc53d; }
+.rate-stars button:not(:disabled):hover { transform: scale(1.15); }
+.rate-stars button:disabled { cursor: default; }
+.rate-score { display: flex; align-items: center; gap: 8px; }
+.rate-score b { font: 700 26px var(--display); }
+.rate-score .stars { font-size: 18px; }
+.rate-score .muted { font-size: 14px; }
+.rate-pop { animation: rate-pop .4s; }
+@keyframes rate-pop { 50% { transform: scale(1.3); } }

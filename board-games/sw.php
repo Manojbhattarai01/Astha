@@ -97,7 +97,7 @@ $cfg = json_encode([
 const CFG = <?= $cfg ?>;
 const PRE = 'bg-pre-' + CFG.version;
 const RUN = 'bg-run';
-const SKIP = /\/(admin\/|contact\.php|sw\.php|sitemap|robots)/;
+const SKIP = /\/(admin\/|contact\.php|rate\.php|sw\.php|sitemap|robots)/;
 const ADS = <?= $AD_HOSTS ?>;
 
 // Safari refuses redirected responses for page loads, so store a clean copy.

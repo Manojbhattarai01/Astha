@@ -172,3 +172,44 @@ function bgRestart() {
   navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && /saved|offline-/.test(e.data.type)) check(); });
   navigator.serviceWorker.ready.then(function () { setTimeout(check, 1500); });
 })();
+
+/* ---------- rate a game ---------- */
+(function () {
+  var box = document.getElementById('rate-box');
+  if (!box) return;
+  var btns = Array.prototype.slice.call(box.querySelectorAll('.rate-stars button'));
+  var label = document.getElementById('rate-label');
+  var key = 'bg-rated-' + box.dataset.g;
+  var mine = +box.dataset.mine || +(localStorage.getItem(key) || 0);
+
+  function paint(n, cls) { btns.forEach(function (b, i) { b.classList.toggle(cls, i < n); }); }
+  function lock(n) {
+    paint(n, 'on');
+    btns.forEach(function (b) { b.disabled = true; });
+    label.textContent = 'Thanks for rating!';
+  }
+  if (mine) { lock(mine); return; }
+
+  btns.forEach(function (b, i) {
+    b.addEventListener('mouseenter', function () { paint(i + 1, 'hover'); });
+    b.addEventListener('mouseleave', function () { paint(0, 'hover'); });
+    b.addEventListener('click', function () {
+      var n = i + 1;
+      lock(n);
+      btns[i].classList.add('rate-pop');
+      try { localStorage.setItem(key, n); } catch (e) {}
+      var fd = new FormData();
+      fd.append('g', box.dataset.g); fd.append('stars', n); fd.append('csrf', box.dataset.csrf);
+      fetch(box.dataset.url, { method: 'POST', body: fd, credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d.ok) return;
+          document.getElementById('rate-avg').textContent = d.avg.toFixed(1);
+          document.getElementById('rate-count').textContent = d.countText + ' ratings';
+          var on = box.querySelector('.rate-score .stars-on');
+          if (on) on.style.width = (d.avg / 5 * 100) + '%';
+        })
+        .catch(function () { label.textContent = 'Thanks! (connect to the internet to send your rating)'; });
+    });
+  });
+})();

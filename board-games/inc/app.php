@@ -341,6 +341,40 @@ function data_lock(string $name)
     return fopen(DATA_DIR . '/.' . $name . '.lock', 'c');
 }
 
+/* -------------------------------------------------------------- ratings */
+
+/** Starting rating shown before visitors rate: set per game in the admin, otherwise a fixed value made from the game's name. */
+function rating_base(array $g): array
+{
+    $h = crc32('rating-' . $g['slug']);
+    $count = isset($g['rating_count']) && $g['rating_count'] !== '' ? max(0, (int) $g['rating_count']) : 500 + ($h % 2500);
+    $avg = isset($g['rating_avg']) && $g['rating_avg'] !== '' ? min(5, max(1, (float) $g['rating_avg'])) : 4.1 + (($h >> 12) % 91) / 100;
+    return [$avg, $count];
+}
+
+/** Ratings given by visitors: [count, average]. */
+function rating_real(string $slug): array
+{
+    $r = store_load('ratings', [])[$slug] ?? ['sum' => 0, 'count' => 0];
+    return [(int) $r['count'], $r['count'] ? $r['sum'] / $r['count'] : 0];
+}
+
+/** What visitors see: [average 1-5, number of ratings]. */
+function rating(array $g): array
+{
+    [$bAvg, $bCount] = rating_base($g);
+    [$rCount, $rAvg] = rating_real($g['slug']);
+    $count = $bCount + $rCount;
+    $avg = $count ? ($bAvg * $bCount + $rAvg * $rCount) / $count : 0;
+    return [round($avg, 1), $count];
+}
+
+function stars_html(float $avg): string
+{
+    $pct = max(0, min(100, $avg / 5 * 100));
+    return '<span class="stars" aria-hidden="true"><span class="stars-on" style="width:' . $pct . '%">★★★★★</span>★★★★★</span>';
+}
+
 /** Count a visit to a game. Only real visits: not the offline downloader. */
 function count_play(string $slug): void
 {
