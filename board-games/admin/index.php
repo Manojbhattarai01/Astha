@@ -13,6 +13,8 @@ $SCHEMA = [
         ['site.url', 'Website address', 'text', 'Optional, e.g. <code>https://boardgamess.com</code>. Used in the sitemap and Google links. Leave empty to detect it automatically.'],
         ['site.pretty_urls', 'Clean game links', 'select:auto=Automatic (recommended),on=Always on,off=Off', 'Clean links look like <code>/game/tic-tac-toe</code> instead of <code>/play.php?g=tic-tac-toe</code>. They need the included <code>.htaccess</code> file (Apache / LiteSpeed hosting).'],
         ['site.logo_emoji', 'Logo emoji', 'text', 'Used when no logo image is uploaded.'],
+        ['site.pwa', 'Installable app + offline play', 'bool', 'Visitors can add the site to their home screen like an app, and saved games keep working without internet. The app icon is <code>assets/icons/</code> — replace those PNG files to change it.'],
+        ['site.app_name', 'App name on the home screen', 'text', 'Short name under the icon (max ~12 characters).'],
         ['site.logo', 'Logo image', 'image', 'Optional. PNG/JPG/WEBP, about 200×200 or a wide logo.'],
         ['site.primary', 'Primary colour', 'color', 'Buttons and highlights.'],
         ['site.accent', 'Accent colour', 'color', 'Glows, chips and categories.'],

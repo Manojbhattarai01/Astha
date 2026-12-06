@@ -52,6 +52,16 @@ The Fullscreen button uses real fullscreen where the browser allows it (Android,
 iPhone Safari doesn't allow web pages to go fullscreen, so there the game fills the whole screen instead;
 tap ✕ or the back button to leave.
 
+## Install as an app + offline play
+Visitors can add the site to their phone's home screen and it opens like an app (no browser bar).
+After the first visit, all games are saved on the device and keep working without internet.
+- **iPhone/iPad (Safari):** Share → Add to Home Screen. The site shows this tip once.
+- **Android (Chrome):** an "Install app" button appears in the menu, or ⋮ → Add to Home screen.
+- Ads, the contact form and games that load things from other websites need internet.
+- The site must use **https** (normal on all hosting with a free SSL certificate).
+- Turn it off or change the app name in **Site & Branding**. Replace the PNGs in `assets/icons/` to change the app icon.
+- Files: `manifest.php` (app details), `sw.php` (offline engine). Games bigger than ~40 MB in total are saved the first time they are played instead of up front.
+
 ## Game zip format
 Zip a folder that contains an `index.html` (any HTML5/JavaScript game):
 ```

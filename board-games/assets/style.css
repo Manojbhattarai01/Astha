@@ -376,3 +376,25 @@ body.pseudo-full { overflow: hidden; }
 @media (max-width: 420px) {
   .game-body p { display: none; }
 }
+
+/* ---------- install button + toast ---------- */
+.install-btn {
+  border: 0; cursor: pointer; padding: 9px 14px; border-radius: 10px;
+  background: color-mix(in srgb, var(--primary) 18%, transparent); color: var(--primary);
+  font: 600 15px var(--font);
+}
+.install-btn[hidden] { display: none; }
+.app-toast {
+  position: fixed; z-index: 2000; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: min(460px, calc(100% - 24px)); display: flex; align-items: center; gap: 12px;
+  background: var(--card2); color: var(--text); border: 1px solid var(--line); border-radius: 16px;
+  padding: 12px 12px 12px 16px; box-shadow: 0 14px 40px rgba(0,0,0,.45); font-size: 14px;
+  animation: toast-in .3s ease-out;
+}
+.app-toast span { flex: 1; }
+.app-toast button { border: 0; background: none; color: var(--muted); font-size: 16px; cursor: pointer; padding: 6px; }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 20px); } }
+/* when opened from the home screen there's no browser bar: keep content clear of the notch */
+@media (display-mode: standalone) {
+  .site-header { padding-top: env(safe-area-inset-top); }
+}

@@ -79,3 +79,53 @@ function bgRestart() {
   var f = document.querySelector('#game-frame iframe');
   if (f) f.src = f.src;
 }
+
+/* ---------- Offline web app (home screen) ---------- */
+(function () {
+  var body = document.body;
+  if (body.dataset.pwa !== '1' || !('serviceWorker' in navigator)) return;
+  var base = body.dataset.base || '/';
+  var store = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+                set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+  function toast(html, ms) {
+    var t = document.createElement('div');
+    t.className = 'app-toast';
+    t.innerHTML = '<span>' + html + '</span><button type="button" aria-label="Close">✕</button>';
+    t.querySelector('button').onclick = function () { t.remove(); store.set('bg-ios-tip', '1'); };
+    document.body.appendChild(t);
+    if (ms) setTimeout(function () { t.remove(); }, ms);
+  }
+
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register(base + 'sw.php', { scope: base }).catch(function () {});
+  });
+  navigator.serviceWorker.addEventListener('message', function (e) {
+    if (e.data && e.data.type === 'offline-ready' && !store.get('bg-offline-told')) {
+      store.set('bg-offline-told', '1');
+      toast('✓ Games saved on this device — they now work offline too.', 6000);
+    }
+  });
+
+  // Android / desktop Chrome: show an Install button.
+  var deferred = null, btn = document.getElementById('install-btn');
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferred = e;
+    if (btn) btn.hidden = false;
+  });
+  if (btn) btn.addEventListener('click', function () {
+    if (!deferred) return;
+    deferred.prompt();
+    deferred.userChoice.finally(function () { deferred = null; btn.hidden = true; });
+  });
+
+  // iPhone / iPad Safari: explain how to add to the home screen (once).
+  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var standalone = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
+  if (ios && !standalone && !store.get('bg-ios-tip')) {
+    setTimeout(function () {
+      toast('📲 Play offline: tap <b>Share</b> <svg width="14" height="16" viewBox="0 0 14 16" style="vertical-align:-2px"><path fill="currentColor" d="M7 0l3.5 3.5-1 1L7.7 2.7V10H6.3V2.7L4.5 4.5l-1-1zM1 6h3v1.4H2.4v7.2h9.2V7.4H10V6h3v10H1z"/></svg> then <b>Add to Home Screen</b>');
+    }, 4000);
+  }
+})();

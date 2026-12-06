@@ -57,6 +57,8 @@ function default_settings(): array
     return [
         'site' => [
             'name'             => 'Board Games',
+            'app_name'         => 'Board Games',
+            'pwa'              => true,
             'seo_title'        => 'Board Games — Play Free Online Board Games',
             'tagline'          => 'Classic board games, free to play in your browser',
             'meta_description' => 'Play free online board games in your browser: Tic Tac Toe, Four in a Row, Reversi, Snakes & Ladders, Memory Match and more. No download, works on mobile.',
@@ -555,6 +557,14 @@ function page_head(string $title, string $description = '', string $bodyClass = 
 <meta name="twitter:title" content="<?= e($title) ?>">
 <meta name="twitter:description" content="<?= e($description) ?>">
 <meta name="theme-color" content="<?= $theme === 'light' ? '#f6f4ef' : '#0e1020' ?>">
+<?php if (!empty($site['pwa'])): ?>
+<link rel="manifest" href="<?= e(base_url()) ?>manifest.php">
+<link rel="apple-touch-icon" href="<?= e(base_url()) ?>assets/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="<?= e($site['app_name'] ?: $site['name']) ?>">
+<?php endif; ?>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'><?= rawurlencode($site['logo_emoji'] ?: '🎲') ?></text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -566,7 +576,7 @@ function page_head(string $title, string $description = '', string $bodyClass = 
 <?php endforeach; ?>
 <?= $site['head_code'] /* AdSense auto-ads / verification code, entered by the admin */ ?>
 </head>
-<body class="<?= e($bodyClass) ?>">
+<body class="<?= e($bodyClass) ?>" data-base="<?= e(base_url()) ?>" data-pwa="<?= !empty($site['pwa']) ? '1' : '0' ?>">
 <?php
     $h = $s['header'];
     $logo = $site['logo'] ? base_url() . ltrim($site['logo'], '/') : '';
@@ -592,6 +602,7 @@ function page_head(string $title, string $description = '', string $bodyClass = 
       <?php foreach ($h['nav'] as $n): if (in_array(trim($n['url']), ['./#disclaimer', '#disclaimer'], true)) { continue; } // legacy: now a footer page ?>
         <a href="<?= e(link_url($n['url'])) ?>"><?= e($n['label']) ?></a>
       <?php endforeach; ?>
+      <button type="button" class="install-btn" id="install-btn" hidden>📲 Install app</button>
     </nav>
   </div>
 </header>
