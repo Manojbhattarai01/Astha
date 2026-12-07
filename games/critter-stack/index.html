@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Critter Stack — the wobbly animal tower</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:#fff4d6; color:#3a2a10; min-height:100vh; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:#2b9348; color:#fff; flex-wrap:wrap; gap:8px; }
+  h1 { margin:0; font-size:20px; letter-spacing:1px; }
+  button, select { font:inherit; border:0; border-radius:10px; padding:8px 12px; cursor:pointer; background:#fff; color:#1b5e30; font-weight:800; }
+  button.go { background:#f77f00; color:#fff; } button:disabled { opacity:.4; cursor:default; }
+  main { display:flex; gap:14px; padding:12px; justify-content:center; flex-wrap:wrap; align-items:flex-start; }
+  canvas { width:min(94vw,520px); height:auto; display:block; border-radius:18px; box-shadow:0 10px 26px rgba(0,0,0,.18); touch-action:none; background:linear-gradient(#8fd3ff,#d8f1ff 70%); }
+  aside { width:min(94vw,300px); display:flex; flex-direction:column; gap:10px; }
+  .box { background:#fff; border-radius:14px; padding:12px; box-shadow:0 2px 8px rgba(0,0,0,.08); }
+  #status { min-height:48px; font-size:15px; }
+  .hand { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .pc { font-size:28px; width:50px; height:50px; border-radius:12px; display:flex; align-items:center; justify-content:center; cursor:pointer; border:3px solid transparent; }
+  .pc.sel { border-color:#f77f00; }
+  .ctrl { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .pl { display:flex; justify-content:space-between; padding:5px 8px; border-radius:8px; }
+  .pl.on { background:#ffe8a3; }
+  .die { font-size:34px; }
+  #over { position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; align-items:center; justify-content:center; z-index:9; }
+  .panel { background:#fff; border-radius:16px; padding:22px; max-width:440px; text-align:center; line-height:1.5; }
+</style>
+</head>
+<body>
+<header><h1>🐑 CRITTER STACK</h1><div>Bots <select id="nb"><option>1</option><option selected>2</option><option>3</option></select> <button id="rulesBtn">Rules</button> <button id="newBtn">New game</button></div></header>
+<main>
+  <canvas id="cv" width="520" height="720"></canvas>
+  <aside>
+    <div class="box"><div id="status"></div><div class="ctrl"><span class="die" id="die">🎲</span><button class="go" id="rollBtn">Roll</button></div></div>
+    <div class="box"><b>Your critters</b> <small>(tap one, slide on the board, then drop)</small><div class="hand" id="hand"></div>
+      <div class="ctrl"><button id="rotL">⟲ Turn</button><button id="rotR">⟳ Turn</button><button class="go" id="dropBtn">Drop!</button></div></div>
+    <div class="box" id="players"></div>
+  </aside>
+</main>
+<div id="over"><div class="panel" id="op"></div></div>
+<script src="matter.min.js"></script>
+<script>
+{
+const {Engine,Bodies,Body,Composite,Query,Vertices}=Matter;
+const $=id=>document.getElementById(id);
+const cv=$('cv'), ctx=cv.getContext('2d');
+const W=520, H=720, BASE_Y=600;
+const NAMES=['You','Bea (bot)','Moss (bot)','Pip (bot)'];
+// critter shapes: [emoji, colour, maker(x,y,angle)]
+const opt={friction:0.9,frictionStatic:1.2,restitution:0.05,density:0.0016,slop:0.02};
+const K={
+  sheep:['🐑','#f8f9fa',(x,y)=>Bodies.rectangle(x,y,66,38,{...opt,chamfer:{radius:14}})],
+  penguin:['🐧','#adb5bd',(x,y)=>Bodies.rectangle(x,y,32,58,{...opt,chamfer:{radius:14}})],
+  turtle:['🐢','#8ac926',(x,y)=>Bodies.trapezoid(x,y,78,28,0.45,opt)],
+  hedgehog:['🦔','#c08552',(x,y)=>Bodies.polygon(x,y,7,22,opt)],
+  frog:['🐸','#57cc99',(x,y)=>Bodies.trapezoid(x,y,54,32,0.3,opt)],
+  cat:['🐱','#ffb703',(x,y)=>Bodies.rectangle(x,y,46,42,{...opt,chamfer:{radius:8}})],
+  snake:['🐍','#6a994e',(x,y)=>Bodies.rectangle(x,y,96,16,{...opt,chamfer:{radius:7}})],
+};
+const SET=Object.keys(K);
+let engine, pieces, G, ghost=null;
+function newGame(){
+  engine=Engine.create({positionIterations:16,velocityIterations:12,enableSleeping:true});
+  const base=Bodies.rectangle(W/2,BASE_Y+30,250,60,{isStatic:true,friction:1,frictionStatic:1.5,chamfer:{radius:[18,18,4,4]}}); base.isBase=true;
+  Composite.add(engine.world,base); pieces=[];
+  const n=1+(+$('nb').value);
+  G={n, hands:[...Array(n)].map(()=>[...SET]), box:0, turn:0, toPlace:0, phase:'roll', sel:null, angle:0, x:W/2, over:false, settle:0, dropper:0, dropped:[]};
+  $('over').style.display='none'; status('Your turn — roll the die to see how many critters you stack.'); render();
+}
+function status(t){ $('status').innerHTML=t; }
+function stackTop(){ let top=BASE_Y; pieces.forEach(p=>top=Math.min(top,p.bounds.min.y)); return top; }
+function dropY(){ return Math.max(90,stackTop()-60); }
+function render(){
+  const my=G.turn===0&&!G.over;
+  $('hand').innerHTML=G.hands[0].map((k,i)=>`<div class="pc ${G.sel===i?'sel':''}" data-i="${i}" style="background:${K[k][1]}">${K[k][0]}</div>`).join('')||'<i>All placed!</i>';
+  $('hand').querySelectorAll('.pc').forEach(e=>e.onclick=()=>{ if(!my||G.phase!=='place') return; G.sel=+e.dataset.i; G.angle=0; render(); });
+  $('rollBtn').disabled=!(my&&G.phase==='roll');
+  ['rotL','rotR','dropBtn'].forEach(id=>$(id).disabled=!(my&&G.phase==='place'&&G.sel!==null));
+  $('players').innerHTML=NAMES.slice(0,G.n).map((n,i)=>`<div class="pl ${i===G.turn&&!G.over?'on':''}"><span>${n}</span><b>${G.hands[i].map(k=>K[k][0]).join('')||'🏆'}</b></div>`).join('')+`<small>Critters knocked into the box: ${G.box}</small>`;
+}
+function roll(){ const v=Math.random()<0.6?1:2; $('die').textContent=v===1?'⚀':'⚁'; G.toPlace=Math.min(v,G.hands[G.turn].length); G.phase='place'; G.dropped=[]; return G.toPlace; }
+$('rollBtn').onclick=()=>{ const v=roll(); G.sel=0; status(`You rolled <b>${v}</b>: stack ${v===1?'one critter':'two critters'}. Slide on the board to aim, turn if you like, then Drop.`); render(); };
+$('rotL').onclick=()=>{ G.angle-=Math.PI/12; };
+$('rotR').onclick=()=>{ G.angle+=Math.PI/12; };
+$('dropBtn').onclick=()=>{ if(G.sel===null) return; drop(0,G.sel,G.x,G.angle); };
+function pos(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+cv.addEventListener('pointermove',e=>{ if(G.turn===0&&G.phase==='place') G.x=Math.max(40,Math.min(W-40,pos(e).x)); });
+cv.addEventListener('pointerdown',e=>{ if(G.turn===0&&G.phase==='place') G.x=Math.max(40,Math.min(W-40,pos(e).x)); });
+function drop(p,i,x,angle){
+  const k=G.hands[p].splice(i,1)[0]; const b=K[k][2](x,dropY()); b.kind=k; b.owner=p; Body.setAngle(b,angle);
+  Composite.add(engine.world,b); pieces.push(b); G.dropped.push(b); G.toPlace--; G.sel=null; G.phase='settle'; G.settle=0; render();
+}
+function afterSettle(){
+  const p=G.turn; const fallen=pieces.filter(b=>b.position.y>BASE_Y+60||b.position.x<-40||b.position.x>W+40);
+  let msg='';
+  if(fallen.length){ fallen.forEach(b=>{ Composite.remove(engine.world,b); pieces.splice(pieces.indexOf(b),1); });
+    const back=Math.min(2,fallen.length); for(let k=0;k<back;k++) G.hands[p].push(fallen[k].kind); G.box+=fallen.length-back;
+    msg=`${fallen.length} critter${fallen.length>1?'s':''} tumbled off! ${p===0?'You take':NAMES[p]+' takes'} back ${back}.`; G.toPlace=0; }
+  if(!G.hands[p].length && !fallen.length){ G.over=true; render(); $('op').innerHTML=`<h2>${p===0?'🎉 You placed all your critters!':NAMES[p]+' wins!'}</h2><button class="go" onclick="document.getElementById('newBtn').click()">Play again</button>`; setTimeout(()=>$('over').style.display='flex',600); return; }
+  if(G.toPlace>0){ G.phase='place'; if(p===0){ G.sel=0; status((msg?msg+' ':'')+'Place your next critter.'); render(); } else setTimeout(()=>botDrop(p),700); return; }
+  G.turn=(p+1)%G.n; G.phase='roll'; render();
+  if(G.turn===0) status((msg?msg+' ':'')+'Your turn — roll the die.'); else { status((msg?msg+' ':'')+`${NAMES[G.turn]} is rolling…`); setTimeout(()=>{ const v=roll(); status(`${NAMES[G.turn]} rolled ${v}.`); render(); setTimeout(()=>botDrop(G.turn),700); },700); }
+}
+function surface(x){ // y of the highest thing under x
+  let y=BASE_Y; const hits=Query.ray(Composite.allBodies(engine.world),{x,y:0},{x,y:BASE_Y+5},2);
+  hits.forEach(h=>{ const b=h.bodyA.isBase||pieces.includes(h.bodyA)?h.bodyA:h.bodyB; y=Math.min(y,b.bounds.min.y); });
+  return y;
+}
+function botDrop(p){
+  if(G.over) return;
+  // biggest, flattest critters first; aim for the flattest high spot
+  const pref=['sheep','turtle','frog','cat','snake','hedgehog','penguin'];
+  const i=G.hands[p].map((k,i)=>[pref.indexOf(k),i]).sort((a,b)=>a[0]-b[0])[0][1];
+  let best=W/2,bs=-1e9;
+  for(let x=W/2-110;x<=W/2+110;x+=10){ const ys=[-24,-12,0,12,24].map(d=>surface(x+d)); const flat=-(Math.max(...ys)-Math.min(...ys)); const s=flat*3-Math.abs(x-W/2)*0.15+Math.random()*4; if(s>bs){bs=s;best=x;} }
+  const noise=(Math.random()-.5)*[0,14,10,8][p];
+  G.x=best+noise; drop(p,i,G.x,0);
+}
+function tick(){
+  Engine.update(engine,1000/60);
+  if(G.phase==='settle'){ G.settle++; const calm=pieces.every(b=>b.speed<0.15&&Math.abs(b.angularVelocity)<0.01); if((calm&&G.settle>50)||G.settle>300) afterSettle(); }
+  draw(); requestAnimationFrame(tick);
+}
+function drawBody(b,emoji,col,alpha=1){
+  ctx.globalAlpha=alpha; ctx.beginPath(); b.vertices.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y)); ctx.closePath();
+  ctx.fillStyle=col; ctx.fill(); ctx.lineWidth=2.5; ctx.strokeStyle='rgba(0,0,0,.45)'; ctx.stroke();
+  ctx.save(); ctx.translate(b.position.x,b.position.y); ctx.rotate(b.angle); ctx.font='24px serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(emoji,0,1); ctx.restore(); ctx.globalAlpha=1;
+}
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#fff'; [[80,90],[400,140],[260,60]].forEach(([x,y])=>{ ctx.beginPath(); ctx.arc(x,y,22,0,7); ctx.arc(x+24,y-8,26,0,7); ctx.arc(x+50,y,20,0,7); ctx.fill(); });
+  ctx.fillStyle='#74c69d'; ctx.fillRect(0,BASE_Y+60,W,H); ctx.fillStyle='#52b788'; ctx.fillRect(0,BASE_Y+60,W,8);
+  const base=Composite.allBodies(engine.world).find(b=>b.isBase);
+  ctx.beginPath(); base.vertices.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y)); ctx.closePath(); ctx.fillStyle='#9c6644'; ctx.fill(); ctx.lineWidth=3; ctx.strokeStyle='#6f4518'; ctx.stroke();
+  ctx.fillStyle='#6f4518'; ctx.font='bold 15px system-ui'; ctx.textAlign='center'; ctx.fillText('🌳 STUMP 🌳',W/2,BASE_Y+36);
+  pieces.forEach(b=>drawBody(b,K[b.kind][0],K[b.kind][1]));
+  if(G.turn===0&&G.phase==='place'&&G.sel!==null&&!G.over){ const k=G.hands[0][G.sel]; if(k){ const g=K[k][2](G.x,dropY()); Body.setAngle(g,G.angle); drawBody(g,K[k][0],K[k][1],0.55);
+    ctx.setLineDash([4,6]); ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.beginPath(); ctx.moveTo(G.x,dropY()+30); ctx.lineTo(G.x,surface(G.x)); ctx.stroke(); ctx.setLineDash([]); } }
+}
+$('newBtn').onclick=newGame; $('nb').onchange=newGame;
+$('rulesBtn').onclick=()=>{ $('op').innerHTML=`<h2>How to play</h2><p style="text-align:left">Everyone starts with the same 7 critters. Stack them on the tree stump — without letting the tower tumble!<br><br>• Roll the die: stack <b>one</b> or <b>two</b> critters this turn.<br>• Tap a critter, slide your finger on the board to aim, use ⟲ ⟳ to turn it, then press <b>Drop</b>.<br>• If critters fall off, the player who dropped takes back <b>up to two</b> of them. Any others go into the box.<br><br>The first player to stack all of their critters wins.</p><button class="go" onclick="document.getElementById('over').style.display='none'">Got it</button>`; $('over').style.display='flex'; };
+newGame(); tick();
+}
+</script>
+</body>
+</html>

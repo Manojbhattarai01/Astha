@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chai Stall — brew the perfect cup</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:#f6e7cf; color:#3b2416; min-height:100vh; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:#8a3b12; color:#fff3e0; flex-wrap:wrap; gap:8px; }
+  h1 { margin:0; font-size:20px; letter-spacing:1px; }
+  button { font:inherit; border:0; border-radius:10px; padding:9px 13px; cursor:pointer; background:#fff3e0; color:#8a3b12; font-weight:800; }
+  button.go { background:#d9480f; color:#fff; } button:disabled { opacity:.4; cursor:default; }
+  main { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; padding:14px; max-width:1050px; margin:0 auto; }
+  @media (max-width:760px){ main{ grid-template-columns:1fr; } }
+  .box { background:#fffaf2; border-radius:16px; padding:14px; box-shadow:0 3px 10px rgba(80,40,10,.12); }
+  h2 { margin:0 0 10px; font-size:17px; color:#8a3b12; }
+  .chip { display:inline-flex; align-items:center; gap:4px; padding:5px 9px; border-radius:20px; font-weight:700; font-size:14px; border:2px solid rgba(0,0,0,.08); white-space:nowrap; }
+  #market { display:grid; grid-template-columns:40px repeat(3,1fr); gap:6px; align-items:center; }
+  .mcell { min-height:56px; border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:26px; border:2px solid rgba(0,0,0,.06); }
+  .mcell small { font-size:11px; font-weight:700; }
+  .arrow { min-height:40px; padding:4px; background:#f4c79a; color:#8a3b12; }
+  .orders { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+  .order { border-radius:14px; padding:10px; background:#fff; border:2px dashed #e0b48a; display:flex; flex-direction:column; gap:6px; }
+  .order.can { border:2px solid #2f9e44; background:#ebfbee; }
+  .order .who { font-weight:800; }
+  .order .pts { font-size:13px; color:#8a3b12; font-weight:700; }
+  .hand { display:flex; flex-wrap:wrap; gap:6px; min-height:36px; }
+  .acts { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .score { display:flex; justify-content:space-between; font-size:17px; padding:6px 8px; border-radius:8px; }
+  .score.on { background:#ffe8cc; }
+  #status { font-weight:600; min-height:40px; }
+  #log { max-height:150px; overflow:auto; font-size:13px; line-height:1.5; }
+  #over { position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; align-items:center; justify-content:center; z-index:9; }
+  .panel { background:#fffaf2; border-radius:16px; padding:22px; max-width:460px; text-align:center; line-height:1.5; }
+</style>
+</head>
+<body>
+<header><h1>☕ CHAI STALL</h1><div><button id="rulesBtn">Rules</button> <button id="newBtn">New game</button></div></header>
+<main>
+  <section>
+    <div class="box"><div id="status"></div></div><br>
+    <div class="box"><h2>Spice market <small style="font-weight:500;color:#6b4a35">— take a whole row or column (costs 1 🪙)</small></h2><div id="market"></div></div><br>
+    <div class="box"><h2>Pantry <small style="font-weight:500;color:#6b4a35">— take one, free</small></h2><div class="acts" id="pantry"></div></div>
+  </section>
+  <section>
+    <div class="box"><h2>Customers waiting</h2><div class="orders" id="orders"></div></div><br>
+    <div class="box"><h2>Your tray <small id="trayN" style="font-weight:500"></small></h2><div class="hand" id="hand"></div>
+      <div class="acts"><button id="restBtn">😴 Rest (+2 🪙)</button></div></div><br>
+    <div class="box" id="scores"></div><br>
+    <div class="box"><h2>Stall log</h2><div id="log"></div></div>
+  </section>
+</main>
+<div id="over"><div class="panel" id="op"></div></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const ING={ mint:['🌿','Mint','#d3f9d8'], lemon:['🍋','Lemon','#fff3bf'], rose:['🌹','Rose','#ffdeeb'], clove:['🌰','Clove','#f1dccb'], cardamom:['🌱','Cardamom','#e6fcf5'], cinnamon:['🪵','Cinnamon','#ffe8cc'], milk:['🥛','Milk','#f1f3f5'], sugar:['🍬','Sugar','#e5dbff'] };
+const SPICES=['mint','lemon','rose','clove','cardamom','cinnamon'];
+const CUST=['Auntie Maya','Mr. Bose','Lina','Grandpa Ravi','Priya','Tashi','Omar','Sita','Professor Lal','Nina','Kiran','Dawa'];
+const PTS=[0,0,2,4,7,10];
+const LIMIT=8, WIN=18;
+let G;
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];} return a; }
+const chip=k=>`<span class="chip" style="background:${ING[k][2]}">${ING[k][0]} ${ING[k][1]}</span>`;
+function makeOrder(i){
+  const n=2+(Math.random()*3|0); const items=[];
+  for(let k=0;k<n;k++){ const r=Math.random(); items.push(r<0.13?'milk':r<0.22?'sugar':SPICES[Math.random()*6|0]); }
+  items.sort(); return {who:CUST[i%CUST.length], items, pts:PTS[n]+(items.includes('milk')||items.includes('sugar')?0:1), tip:n>=4?2:1};
+}
+function newGame(){
+  const bag=[]; SPICES.forEach(s=>{ for(let i=0;i<9;i++) bag.push(s); });
+  G={ bag:shuffle(bag), market:[], deck:shuffle([...Array(24)].map((_,i)=>makeOrder(i))), orders:[], hand:[[],[]], coins:[3,3], score:[0,0], served:[0,0], turn:0, over:false };
+  for(let i=0;i<9;i++) G.market.push(G.bag.pop());
+  while(G.orders.length<4) G.orders.push(G.deck.pop());
+  $('log').innerHTML=''; $('over').style.display='none';
+  status('Your turn. Choose one action: buy a market line, take from the pantry, serve a customer, or rest.'); render();
+}
+function log(t){ $('log').innerHTML=`<div>${t}</div>`+$('log').innerHTML; }
+function status(t){ $('status').innerHTML=t; }
+function lineIdx(type,n){ return [0,1,2].map(k=>type==='r'?n*3+k:k*3+n); }
+function canServe(p,o){ const h=[...G.hand[p]]; for(const it of o.items){ const i=h.indexOf(it); if(i<0) return false; h.splice(i,1); } return true; }
+function refillMarket(){ for(let i=0;i<9;i++) if(G.market[i]===null){ if(!G.bag.length){ const s=[]; SPICES.forEach(x=>{for(let k=0;k<4;k++) s.push(x);}); G.bag=shuffle(s); } G.market[i]=G.bag.pop(); } }
+// --- actions (shared by human and bot) ---
+function takeLine(p,type,n){
+  const ids=lineIdx(type,n); const got=ids.map(i=>G.market[i]);
+  if(G.coins[p]<1) return 'You need 1 🪙 to buy from the market.';
+  if(G.hand[p].length+got.length>LIMIT) return `Your tray holds ${LIMIT} items — serve or choose the pantry first.`;
+  G.coins[p]--; ids.forEach(i=>G.market[i]=null); G.hand[p].push(...got); refillMarket();
+  log(`${p?'Bot':'You'} bought ${got.map(k=>ING[k][0]).join('')} from the market.`); return null;
+}
+function takePantry(p,k){ if(G.hand[p].length>=LIMIT) return 'Your tray is full.'; G.hand[p].push(k); log(`${p?'Bot':'You'} took ${ING[k][0]} ${ING[k][1]} from the pantry.`); return null; }
+function serve(p,i){
+  const o=G.orders[i]; if(!canServe(p,o)) return 'You are missing ingredients for that order.';
+  o.items.forEach(it=>G.hand[p].splice(G.hand[p].indexOf(it),1));
+  G.score[p]+=o.pts; G.coins[p]+=o.tip; G.served[p]++;
+  log(`☕ ${p?'Bot':'You'} served ${o.who}: +${o.pts} points, +${o.tip} 🪙 tip.`);
+  G.orders.splice(i,1); if(G.deck.length) G.orders.push(G.deck.pop()); return null;
+}
+function rest(p){ G.coins[p]+=2; log(`${p?'Bot':'You'} rested (+2 🪙).`); }
+async function endTurn(){
+  render();
+  if(G.score[0]>=WIN||G.score[1]>=WIN||!G.orders.length) return finish();
+  G.turn=1; render(); status('The bot is brewing…'); await sleep(900);
+  botTurn(); render();
+  if(G.score[0]>=WIN||G.score[1]>=WIN||!G.orders.length) return finish();
+  G.turn=0; status('Your turn.'); render();
+}
+function act(fn){ if(G.turn!==0||G.over) return; const err=fn(); if(err){ status('⚠️ '+err); return; } endTurn(); }
+function finish(){
+  G.over=true; render();
+  const w=G.score[0]>G.score[1]?0:G.score[1]>G.score[0]?1:(G.coins[0]>=G.coins[1]?0:1);
+  $('op').innerHTML=`<h2>${w===0?'🎉 Best chai in town — you win!':'🤖 The bot\'s stall wins!'}</h2><p>You: ${G.score[0]} points (${G.served[0]} cups)<br>Bot: ${G.score[1]} points (${G.served[1]} cups)</p><button class="go" onclick="document.getElementById('newBtn').click()">Play again</button>`;
+  $('over').style.display='flex';
+}
+// --- bot ---
+function need(p){ // ingredients still missing for each order, weighted by points
+  const want={}; G.orders.forEach(o=>{ const h=[...G.hand[p]]; o.items.forEach(it=>{ const i=h.indexOf(it); if(i>=0) h.splice(i,1); else want[it]=(want[it]||0)+o.pts/o.items.length; }); }); return want;
+}
+function botTurn(){
+  const p=1;
+  const servable=G.orders.map((o,i)=>[o,i]).filter(([o])=>canServe(p,o)).sort((a,b)=>b[0].pts-a[0].pts);
+  if(servable.length){ serve(p,servable[0][1]); return; }
+  const want=need(p);
+  let best=null,bv=0;
+  if(G.coins[p]>=1) for(const type of ['r','c']) for(let n=0;n<3;n++){ const got=lineIdx(type,n).map(i=>G.market[i]); if(G.hand[p].length+3>LIMIT) continue; const w={...want}; let v=0; got.forEach(k=>{ if(w[k]>0){ v+=w[k]; w[k]-=1; } }); if(v>bv){bv=v;best=[type,n];} }
+  const pv=Math.max(want.milk||0,want.sugar||0);
+  if(best && bv>=pv && bv>0.8){ takeLine(p,...best); return; }
+  if(pv>0 && G.hand[p].length<LIMIT){ takePantry(p,(want.milk||0)>=(want.sugar||0)?'milk':'sugar'); return; }
+  if(G.hand[p].length>=LIMIT){ G.hand[p].shift(); log('Bot threw out an old ingredient.'); }
+  rest(p);
+}
+function render(){
+  const my=G.turn===0&&!G.over;
+  let m='<div></div>';
+  for(let c=0;c<3;c++) m+=`<button class="arrow" data-t="c" data-n="${c}" ${my?'':'disabled'}>⬇</button>`;
+  for(let r=0;r<3;r++){ m+=`<button class="arrow" data-t="r" data-n="${r}" ${my?'':'disabled'}>➡</button>`; for(let c=0;c<3;c++){ const k=G.market[r*3+c]; m+=`<div class="mcell" style="background:${ING[k][2]}">${ING[k][0]}<small>${ING[k][1]}</small></div>`; } }
+  $('market').innerHTML=m;
+  $('market').querySelectorAll('.arrow').forEach(b=>b.onclick=()=>act(()=>takeLine(0,b.dataset.t,+b.dataset.n)));
+  $('pantry').innerHTML=['milk','sugar'].map(k=>`<button data-k="${k}" ${my?'':'disabled'}>${ING[k][0]} ${ING[k][1]}</button>`).join('');
+  $('pantry').querySelectorAll('button').forEach(b=>b.onclick=()=>act(()=>takePantry(0,b.dataset.k)));
+  $('orders').innerHTML=G.orders.map((o,i)=>{ const ok=canServe(0,o); return `<div class="order ${ok?'can':''}"><div class="who">☕ ${o.who}</div><div>${o.items.map(chip).join(' ')}</div><div class="pts">+${o.pts} pts · tip ${o.tip} 🪙</div><button class="go" data-i="${i}" ${ok&&my?'':'disabled'}>Serve</button></div>`; }).join('')+`<small style="align-self:end;color:#6b4a35">${G.deck.length} customers in the queue</small>`;
+  $('orders').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>act(()=>serve(0,+b.dataset.i)));
+  $('hand').innerHTML=G.hand[0].length?G.hand[0].slice().sort().map(chip).join(''):'<i style="color:#9a7a63">empty</i>';
+  $('trayN').textContent=`(${G.hand[0].length}/${LIMIT})`;
+  $('restBtn').disabled=!my;
+  $('scores').innerHTML=`<div class="score ${G.turn===0?'on':''}"><span>🧑 You — 🪙 ${G.coins[0]} · 🧺 ${G.hand[0].length}</span><b>${G.score[0]} pts</b></div><div class="score ${G.turn===1?'on':''}"><span>🤖 Bot — 🪙 ${G.coins[1]} · 🧺 ${G.hand[1].length}</span><b>${G.score[1]} pts</b></div><small style="color:#6b4a35">First to ${WIN} points wins.</small>`;
+}
+$('restBtn').onclick=()=>act(()=>{ rest(0); return null; });
+$('newBtn').onclick=newGame;
+$('rulesBtn').onclick=()=>{ $('op').innerHTML=`<h2>How to play</h2><p style="text-align:left">You and a rival run tea stalls side by side. Customers want cups of chai with special ingredients. Serve them to earn points and tips!<br><br>On your turn do <b>one</b> action:<br>• <b>Market</b> — pay 1 🪙 and take a whole row (➡) or column (⬇) of 3 spices.<br>• <b>Pantry</b> — take one 🥛 milk or 🍬 sugar for free.<br>• <b>Serve</b> — if your tray has every ingredient a customer wants, serve them: score their points and get a tip.<br>• <b>Rest</b> — gain 2 🪙.<br><br>Your tray holds ${LIMIT} items. Orders with more ingredients score more (2 items = 2, 3 = 4, 4 = 7), and orders without milk or sugar get +1. First to <b>${WIN} points</b> wins.</p><button class="go" onclick="document.getElementById('over').style.display='none'">Got it</button>`; $('over').style.display='flex'; };
+newGame();
+}
+</script>
+</body>
+</html>

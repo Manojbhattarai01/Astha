@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mahjong Solitaire — match the free tiles</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:radial-gradient(circle at 50% 30%,#1f7a5a,#0d3b2c 75%); color:#fff; min-height:100vh; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:rgba(0,0,0,.3); flex-wrap:wrap; gap:8px; }
+  h1 { margin:0; font-size:20px; letter-spacing:1px; }
+  button, select { font:inherit; border:0; border-radius:8px; padding:8px 12px; cursor:pointer; background:#fff; color:#0d3b2c; font-weight:700; }
+  .bar { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; padding:10px; align-items:center; }
+  .pill { background:rgba(0,0,0,.3); padding:6px 12px; border-radius:20px; }
+  #stage { position:relative; margin:10px auto 30px; }
+  .t { position:absolute; border-radius:7px; background:linear-gradient(160deg,#fffdf4,#efe5c8); box-shadow: 3px 4px 0 #b49a63, 4px 6px 6px rgba(0,0,0,.45); display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; user-select:none; border:1px solid #c9b88a; transition:transform .1s; line-height:1; }
+  .t.free:hover { transform:translateY(-2px); }
+  .t.blocked { filter:brightness(.78); cursor:default; }
+  .t.sel { background:linear-gradient(160deg,#fff3a8,#ffd84d); }
+  .t.hint { animation:blink .5s 3; }
+  @keyframes blink { 50% { background:#9be7c4; } }
+  .t .n { font-weight:900; }
+  .t .s { opacity:.95; }
+  #over { position:fixed; inset:0; background:rgba(0,0,0,.6); display:none; align-items:center; justify-content:center; z-index:9999; }
+  .panel { background:#fff; color:#123; border-radius:14px; padding:22px; max-width:440px; text-align:center; line-height:1.5; }
+</style>
+</head>
+<body>
+<header><h1>🀄 MAHJONG SOLITAIRE</h1><div><select id="layout"><option value="pyramid">Pyramid</option><option value="fortress">Fortress</option><option value="bridge">Bridge</option></select> <button id="rulesBtn">Rules</button> <button id="newBtn">New game</button></div></header>
+<div class="bar"><span class="pill">Tiles left: <b id="left"></b></span><span class="pill">Moves available: <b id="avail"></b></span><span class="pill">⏱ <b id="time">0:00</b></span>
+<button id="hintBtn">💡 Hint</button><button id="undoBtn">↶ Undo</button><button id="shufBtn">🔀 Shuffle</button></div>
+<div id="stage"></div>
+<div id="over"><div class="panel" id="op"></div></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+// 36 tile kinds: dots, bamboo, characters 1-9, 4 winds, 3 dragons, flower, season (flowers/seasons match any of their group)
+const KINDS=[];
+for(let n=1;n<=9;n++) KINDS.push({g:'dot',n,txt:n,sym:'●',col:'#1d6fd1'});
+for(let n=1;n<=9;n++) KINDS.push({g:'bam',n,txt:n,sym:'❙❙',col:'#1f8a4c'});
+for(let n=1;n<=9;n++) KINDS.push({g:'chr',n,txt:n,sym:'萬',col:'#c1121f'});
+['E','S','W','N'].forEach(w=>KINDS.push({g:'wind',txt:w,sym:'風',col:'#222'}));
+[['中','#c1121f'],['發','#1f8a4c'],['□','#1d6fd1']].forEach(([t,c])=>KINDS.push({g:'drg',txt:t,sym:'',col:c}));
+KINDS.push({g:'flower',txt:'❀',sym:'',col:'#d6336c',any:true}); KINDS.push({g:'season',txt:'☀',sym:'',col:'#e67700',any:true});
+// layouts as layers of [cols, rows] rectangles (top layers sit on lower ones)
+const LAYOUTS={ // [cols, rows, x offset, y offset, layer]
+  pyramid:[[10,6,0,0,0],[8,4,1,1,1],[6,2,2,2,2],[2,2,4,2,3]],
+  fortress:[[12,6,0,0,0],[4,4,0,1,1],[4,4,8,1,1],[2,2,1,2,2],[2,2,9,2,2],[4,2,4,2,1],[2,2,5,2,2]],
+  bridge:[[14,4,0,0,0],[10,2,2,1,1],[6,2,4,1,2],[2,2,6,1,3],[3,1,0,4,0],[3,1,11,4,0]]
+};
+let tiles=[], sel=null, undo=[], t0=0, timer=null, W=40, H=54;
+const key=(l,c,r)=>l+','+c+','+r;
+function positions(name){
+  const out=[]; LAYOUTS[name].forEach(L=>{ const [w,h,ox,oy,l]=L; for(let r=0;r<h;r++) for(let c=0;c<w;c++) out.push({l,c:c+ox,r:r+oy}); });
+  // keep only positions resting on something (or on the table), and an even count
+  const set=new Set(out.map(p=>key(p.l,p.c,p.r))); const ok=out.filter(p=>p.l===0||set.has(key(p.l-1,p.c,p.r)));
+  while(ok.length%2) ok.pop();
+  // remove duplicate coordinates
+  const seen=new Set(); return ok.filter(p=>{ const k=key(p.l,p.c,p.r); if(seen.has(k)) return false; seen.add(k); return true; });
+}
+function isFree(t,list){
+  const live=list.filter(x=>!x.gone); const at=(l,c,r)=>live.some(x=>x.l===l&&x.c===c&&x.r===r);
+  if(at(t.l+1,t.c,t.r)) return false;
+  return !at(t.l,t.c-1,t.r) || !at(t.l,t.c+1,t.r);
+}
+const match=(a,b)=>a!==b && (a.k===b.k || (KINDS[a.k].any && KINDS[a.k].g===KINDS[b.k].g));
+function deal(name){
+  for(let tries=0;tries<50;tries++){
+    const pos=positions(name).map(p=>({...p,gone:false,k:-1}));
+    // pick kinds in sets of 2 (pairs of the same kind), then assign by reverse-removal so the deal is solvable
+    const n=pos.length, kinds=[]; let k=0; while(kinds.length<n){ kinds.push(k%KINDS.length,k%KINDS.length); k++; }
+    kinds.sort(()=>Math.random()-.5);
+    let ok=true;
+    for(let i=0;i<n/2;i++){
+      const free=pos.filter(p=>!p.gone && isFree(p,pos));
+      if(free.length<2){ ok=false; break; }
+      const a=free.splice(Math.random()*free.length|0,1)[0], b=free[Math.random()*free.length|0];
+      a.k=b.k=kinds[2*i]; a.gone=b.gone=true;
+    }
+    if(ok){ pos.forEach(p=>p.gone=false); return pos; }
+  }
+  return null;
+}
+function newGame(){
+  tiles=deal($('layout').value); sel=null; undo=[]; t0=Date.now(); clearInterval(timer);
+  timer=setInterval(()=>{ const s=(Date.now()-t0)/1000|0; $('time').textContent=`${s/60|0}:${String(s%60).padStart(2,'0')}`; },1000);
+  $('over').style.display='none'; layoutSize(); render();
+}
+function layoutSize(){
+  const cols=Math.max(...tiles.map(t=>t.c))+1, rows=Math.max(...tiles.map(t=>t.r))+1;
+  W=Math.floor(Math.min(64,(innerWidth-40)/(cols+0.4))); H=Math.round(W*1.33);
+  $('stage').style.width=(cols*W+20)+'px'; $('stage').style.height=(rows*H+30)+'px';
+}
+function freePairs(){ const f=tiles.filter(t=>!t.gone&&isFree(t,tiles)); const pairs=[]; for(let i=0;i<f.length;i++) for(let j=i+1;j<f.length;j++) if(match(f[i],f[j])) pairs.push([f[i],f[j]]); return pairs; }
+function render(){
+  const st=$('stage'); st.innerHTML='';
+  const fs=W*0.5;
+  [...tiles].filter(t=>!t.gone).sort((a,b)=>a.l-b.l||a.r-b.r||b.c-a.c).forEach(t=>{
+    const d=document.createElement('div'), K=KINDS[t.k], free=isFree(t,tiles);
+    d.className='t '+(free?'free':'blocked')+(sel===t?' sel':'');
+    d.style.cssText=`left:${10+t.c*W-t.l*5}px;top:${10+t.r*H-t.l*6}px;width:${W-3}px;height:${H-4}px;z-index:${t.l*100+t.r*2};color:${K.col}`;
+    d.innerHTML=`<span class="n" style="font-size:${fs}px">${K.txt}</span>${K.sym?`<span class="s" style="font-size:${fs*0.55}px">${K.sym}</span>`:''}`;
+    d.onclick=()=>pick(t,free); st.appendChild(d); t.el=d;
+  });
+  const left=tiles.filter(t=>!t.gone).length, avail=freePairs().length;
+  $('left').textContent=left; $('avail').textContent=avail;
+  if(!left){ clearInterval(timer); $('op').innerHTML=`<h2>🎉 Board cleared!</h2><p>Time: ${$('time').textContent}</p><button onclick="document.getElementById('newBtn').click()">New game</button>`; $('over').style.display='flex'; }
+  else if(!avail){ $('op').innerHTML=`<h2>No more moves</h2><p>Shuffle the remaining tiles or undo a move.</p><button onclick="document.getElementById('shufBtn').click()">🔀 Shuffle</button> <button onclick="document.getElementById('over').style.display='none'">Close</button>`; $('over').style.display='flex'; }
+}
+function pick(t,free){
+  if(!free) return;
+  if(sel===t){ sel=null; render(); return; }
+  if(sel && match(sel,t)){ sel.gone=t.gone=true; undo.push([sel,t]); sel=null; render(); return; }
+  sel=t; render();
+}
+$('newBtn').onclick=newGame; $('layout').onchange=newGame;
+$('undoBtn').onclick=()=>{ const p=undo.pop(); if(!p) return; p[0].gone=p[1].gone=false; sel=null; $('over').style.display='none'; render(); };
+$('hintBtn').onclick=()=>{ const p=freePairs()[0]; if(!p) return; render(); p.forEach(t=>t.el&&t.el.classList.add('hint')); };
+$('shufBtn').onclick=()=>{ // re-deal remaining kinds onto remaining positions, solvable if possible
+  const live=tiles.filter(t=>!t.gone);
+  for(let tries=0;tries<60;tries++){
+    const ks=live.map(t=>t.k).sort(()=>Math.random()-.5); live.forEach((t,i)=>t.k=ks[i]);
+    if(freePairs().length) break;
+  }
+  sel=null; $('over').style.display='none'; render();
+};
+$('rulesBtn').onclick=()=>{ $('op').innerHTML=`<h2>How to play</h2><p style="text-align:left">Clear the board by removing matching pairs of tiles.<br><br>A tile is <b>free</b> when no tile lies on top of it and its left <b>or</b> right side is open. Blocked tiles look darker.<br><br>Tap two free tiles with the same picture to remove them. Any two flower tiles ❀ match each other, and so do any two season tiles ☀.<br><br>Stuck? Use <b>Hint</b>, <b>Undo</b> or <b>Shuffle</b>. Every new deal can be solved.</p><button onclick="document.getElementById('over').style.display='none'">Got it</button>`; $('over').style.display='flex'; };
+addEventListener('resize',()=>{ layoutSize(); render(); });
+newGame();
+}
+</script>
+</body>
+</html>

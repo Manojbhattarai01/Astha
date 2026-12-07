@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carrom — flick, strike, pocket</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:#3d2412; color:#fff3e0; min-height:100vh; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:#261507; flex-wrap:wrap; gap:8px; }
+  h1 { margin:0; font-size:20px; letter-spacing:1px; }
+  button, select { font:inherit; border:0; border-radius:8px; padding:8px 12px; cursor:pointer; background:#fff3e0; color:#3d2412; font-weight:700; }
+  main { display:flex; gap:14px; padding:12px; justify-content:center; flex-wrap:wrap; align-items:flex-start; }
+  #wrap { width:min(94vw,600px); }
+  canvas { width:100%; height:auto; display:block; border-radius:14px; box-shadow:0 12px 30px rgba(0,0,0,.5); touch-action:none; }
+  #slider { width:100%; margin:10px 0 0; accent-color:#e03131; }
+  aside { width:min(94vw,280px); display:flex; flex-direction:column; gap:10px; }
+  .box { background:rgba(0,0,0,.3); border-radius:12px; padding:12px; }
+  .row { display:flex; justify-content:space-between; align-items:center; margin:4px 0; font-size:16px; }
+  .coin { display:inline-block; width:14px; height:14px; border-radius:50%; vertical-align:middle; margin-right:5px; border:2px solid #0004; }
+  #status { min-height:48px; font-size:15px; }
+  #over { position:fixed; inset:0; background:rgba(0,0,0,.6); display:none; align-items:center; justify-content:center; z-index:9; }
+  .panel { background:#fff3e0; color:#3d2412; border-radius:14px; padding:22px; max-width:440px; text-align:center; line-height:1.5; }
+  .panel button { background:#3d2412; color:#fff; }
+</style>
+</head>
+<body>
+<header><h1>🎯 CARROM</h1><div>Bot <select id="lvl"><option value="0">Easy</option><option value="1" selected>Normal</option><option value="2">Hard</option></select> <button id="rulesBtn">Rules</button> <button id="newBtn">New game</button></div></header>
+<main>
+  <div id="wrap"><canvas id="cv" width="600" height="600"></canvas>
+    <input type="range" id="slider" min="0" max="1000" value="500" aria-label="Striker position"></div>
+  <aside>
+    <div class="box" id="status"></div>
+    <div class="box">
+      <div class="row"><span><span class="coin" style="background:#f8f0e0"></span>You (white)</span><b id="s0">0 / 9</b></div>
+      <div class="row"><span><span class="coin" style="background:#222"></span>Bot (black)</span><b id="s1">0 / 9</b></div>
+      <div class="row"><span><span class="coin" style="background:#e03131"></span>Queen</span><b id="q">on board</b></div>
+    </div>
+    <div class="box" style="font-size:13px;line-height:1.5">Move the slider to place your striker on the baseline. Then <b>drag back from the striker</b> and let go to shoot — the further you pull, the harder the shot.</div>
+  </aside>
+</main>
+<div id="over"><div class="panel" id="op"></div></div>
+<script src="matter.min.js"></script>
+<script>
+{
+const {Engine,Bodies,Body,Composite,Events}=Matter;
+const $=id=>document.getElementById(id);
+const cv=$('cv'), ctx=cv.getContext('2d');
+const S=600, FR=34, IN=S-2*FR;         // frame width, inner play size
+const PR=24, CR=11, SR=15;             // pocket, coin, striker radius
+const BASE_MIN=FR+110, BASE_MAX=S-FR-110;
+const YOU_Y=S-FR-72, BOT_Y=FR+72;
+const POCKETS=[[FR+PR*0.9,FR+PR*0.9],[S-FR-PR*0.9,FR+PR*0.9],[FR+PR*0.9,S-FR-PR*0.9],[S-FR-PR*0.9,S-FR-PR*0.9]];
+let engine, coins, striker, G, aim=null, moving=false, settleT=0;
+function newGame(){
+  engine=Engine.create({gravity:{x:0,y:0}, positionIterations:10, velocityIterations:10});
+  const wall=(x,y,w,h)=>Bodies.rectangle(x,y,w,h,{isStatic:true,restitution:0.8});
+  Composite.add(engine.world,[wall(S/2,FR-50,S,100),wall(S/2,S-FR+50,S,100),wall(FR-50,S/2,100,S),wall(S-FR+50,S/2,100,S)]);
+  coins=[];
+  const mk=(x,y,kind)=>{ const b=Bodies.circle(x,y,CR,{restitution:0.85,frictionAir:0.022,friction:0.02,density:0.002}); b.kind=kind; coins.push(b); };
+  const cx=S/2, cy=S/2; mk(cx,cy,'Q');
+  for(let i=0;i<6;i++){ const a=i*Math.PI/3; mk(cx+Math.cos(a)*CR*2.05,cy+Math.sin(a)*CR*2.05,i%2?'B':'W'); }
+  for(let i=0;i<12;i++){ const a=i*Math.PI/6+Math.PI/12; mk(cx+Math.cos(a)*CR*4.0,cy+Math.sin(a)*CR*4.0,i%2?'W':'B'); }
+  Composite.add(engine.world,coins);
+  striker=Bodies.circle(S/2,YOU_Y,SR,{restitution:0.8,frictionAir:0.02,friction:0.02,density:0.004}); Composite.add(engine.world,striker);
+  G={turn:0, pocketed:{W:0,B:0}, queen:'board', queenPending:null, over:false, thisShot:[], strikerIn:false};
+  $('over').style.display='none'; placeStriker(); status('Your turn — place the striker and drag back to shoot.');
+}
+function status(t){ $('status').innerHTML=t; }
+const myColor=p=>p===0?'W':'B';
+function sliderX(){ return BASE_MIN+(+$('slider').value/1000)*(BASE_MAX-BASE_MIN); }
+function placeStriker(x){
+  const y=G.turn===0?YOU_Y:BOT_Y; x=x??(G.turn===0?sliderX():S/2);
+  // nudge sideways if a coin sits on the spot
+  for(let k=0;k<40;k++){ if(!coins.some(c=>Math.hypot(c.position.x-x,c.position.y-y)<CR+SR+1)) break; x+= (k%2?-1:1)*(k+1)*4; x=Math.max(BASE_MIN,Math.min(BASE_MAX,x)); }
+  Body.setPosition(striker,{x,y}); Body.setVelocity(striker,{x:0,y:0}); Body.setAngularVelocity(striker,0);
+}
+$('slider').oninput=()=>{ if(G.turn===0&&!moving&&!G.over) placeStriker(); };
+function pos(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*S/r.width, y:(e.clientY-r.top)*S/r.height}; }
+cv.addEventListener('pointerdown',e=>{ if(G.turn!==0||moving||G.over) return; const p=pos(e); if(Math.hypot(p.x-striker.position.x,p.y-striker.position.y)<SR*3){ aim=p; cv.setPointerCapture(e.pointerId); } });
+cv.addEventListener('pointermove',e=>{ if(aim) aim=pos(e); });
+cv.addEventListener('pointerup',()=>{ if(!aim) return; const dx=striker.position.x-aim.x, dy=striker.position.y-aim.y; const d=Math.hypot(dx,dy); aim=null; if(d<12) return; const pw=Math.min(d,170)/170*24; shoot(dx/d*pw,dy/d*pw); });
+function shoot(vx,vy){ G.thisShot=[]; G.strikerIn=false; moving=true; settleT=0; Body.setVelocity(striker,{x:vx,y:vy}); }
+function step(){
+  if(moving){
+    Engine.update(engine,1000/60);
+    for(const c of [...coins]){ for(const [px,py] of POCKETS){ if(Math.hypot(c.position.x-px,c.position.y-py)<PR-2){ Composite.remove(engine.world,c); coins.splice(coins.indexOf(c),1); G.thisShot.push(c.kind); break; } } }
+    if(!G.strikerIn) for(const [px,py] of POCKETS) if(Math.hypot(striker.position.x-px,striker.position.y-py)<PR-2){ G.strikerIn=true; Body.setVelocity(striker,{x:0,y:0}); Body.setPosition(striker,{x:-100,y:-100}); }
+    const still=[...coins,striker].every(b=>b.speed<0.06);
+    settleT=still?settleT+1:0;
+    if(settleT>20) endShot();
+  }
+  draw(); requestAnimationFrame(step);
+}
+function returnCoin(kind){ const b=Bodies.circle(S/2+(Math.random()-.5)*6,S/2+(Math.random()-.5)*6,CR,{restitution:0.85,frictionAir:0.022,friction:0.02,density:0.002}); b.kind=kind; coins.push(b); Composite.add(engine.world,b); }
+function endShot(){
+  moving=false; const p=G.turn, me=myColor(p), opp=myColor(1-p);
+  const shot=G.thisShot; let again=false, msg=[];
+  shot.forEach(k=>{ if(k==='W'||k==='B') G.pocketed[k]++; });
+  const mine=shot.filter(k=>k===me).length, theirs=shot.filter(k=>k===opp).length;
+  if(theirs) msg.push(`pocketed ${theirs} of the opponent's coins`);
+  // queen must be covered by pocketing one of your own coins in the same or next shot
+  if(shot.includes('Q')){ if(mine){ G.queen=p; msg.push('pocketed and covered the Queen! 👑'); } else { G.queenPending=p; G.queen='pending'; msg.push('pocketed the Queen — now cover it'); again=true; } }
+  else if(G.queenPending===p){ if(mine){ G.queen=p; msg.push('covered the Queen! 👑'); } else { G.queen='board'; returnCoin('Q'); msg.push('failed to cover — the Queen goes back'); } G.queenPending=null; }
+  if(mine){ again=true; msg.unshift(`pocketed ${mine} coin${mine>1?'s':''}`); }
+  if(G.strikerIn){ again=false; msg.push('fouled — the striker went in'); if(G.pocketed[me]>0){ G.pocketed[me]--; returnCoin(me); msg.push('one of your coins returns to the centre'); } }
+  const name=p===0?'You':'The bot';
+  // win check
+  for(const q of [0,1]){ const c=myColor(q); if(G.pocketed[c]>=9){ if(G.queen==='board'||G.queen==='pending'){ /* last coin before the Queen: it comes back */ G.pocketed[c]--; returnCoin(c); msg.push('the Queen must be pocketed before your last coin — coin returned'); } else return finish(q); } }
+  status(`${name} ${msg.length?msg.join(', '):'missed'}.`+(again?' Shoot again!':''));
+  if(!again) G.turn=1-G.turn;
+  placeStriker(G.turn===1?S/2:undefined);
+  if(G.turn===1) setTimeout(botShot,900); else status($('status').innerHTML+' <b>Your turn.</b>');
+}
+function finish(w){
+  G.over=true; const qb=G.queen===w?' + Queen bonus':'';
+  $('op').innerHTML=`<h2>${w===0?'🎉 You cleared the board!':'🤖 The bot wins'}</h2><p>White ${G.pocketed.W}/9 · Black ${G.pocketed.B}/9${qb}</p><button onclick="document.getElementById('newBtn').click()">Play again</button>`;
+  $('over').style.display='flex';
+}
+// bot: try striker positions × target coins × pockets; aim with the ghost-ball method
+function botShot(){
+  if(G.over) return;
+  const lvl=+$('lvl').value, me='B';
+  const targets=coins.filter(c=>c.kind===me || (c.kind==='Q' && G.pocketed.B>0) || (G.queen==='pending'&&G.queenPending===1&&c.kind===me));
+  let best=null;
+  for(let sx=BASE_MIN; sx<=BASE_MAX; sx+=12){
+    for(const c of (targets.length?targets:coins)){
+      for(const [px,py] of POCKETS){
+        const tx=c.position.x, ty=c.position.y; const dx=px-tx, dy=py-ty, dl=Math.hypot(dx,dy);
+        const gx=tx-dx/dl*(CR+SR), gy=ty-dy/dl*(CR+SR); // ghost point
+        const vx=gx-sx, vy=gy-BOT_Y, vl=Math.hypot(vx,vy);
+        const cut=Math.acos(Math.max(-1,Math.min(1,(vx*dx+vy*dy)/(vl*dl))));
+        if(cut>1.15) continue;
+        const blocked=b=>coins.some(o=>o!==c && segDist(b[0],b[1],b[2],b[3],o.position.x,o.position.y)<CR+(b[4]||CR)+1);
+        if(blocked([sx,BOT_Y,gx,gy,SR])||blocked([tx,ty,px,py])) continue;
+        const score=-cut*60-dl*0.15-vl*0.05+(c.kind==='Q'?25:0);
+        if(!best||score>best.score) best={score,sx,vx,vy,vl,dl};
+      }
+    }
+  }
+  placeStriker(best?best.sx:BASE_MIN+Math.random()*(BASE_MAX-BASE_MIN));
+  let vx,vy,pw;
+  if(best){ const err=[0.09,0.04,0.012][lvl]*(Math.random()-.5)*2; const a=Math.atan2(best.vy,best.vx)+err; pw=Math.min(24,7+(best.vl+best.dl)*0.035); vx=Math.cos(a)*pw; vy=Math.sin(a)*pw; }
+  else { const c=coins[Math.random()*coins.length|0]; const a=Math.atan2(c.position.y-BOT_Y,c.position.x-striker.position.x); vx=Math.cos(a)*16; vy=Math.sin(a)*16; }
+  status('🤖 The bot shoots…'); setTimeout(()=>shoot(vx,vy),500);
+}
+function segDist(x1,y1,x2,y2,px,py){ const dx=x2-x1, dy=y2-y1, l=dx*dx+dy*dy; let t=l?((px-x1)*dx+(py-y1)*dy)/l:0; t=Math.max(0,Math.min(1,t)); return Math.hypot(x1+t*dx-px,y1+t*dy-py); }
+// drawing
+function draw(){
+  ctx.fillStyle='#5c3317'; ctx.fillRect(0,0,S,S);
+  const g=ctx.createLinearGradient(0,0,S,S); g.addColorStop(0,'#f3d9a4'); g.addColorStop(1,'#e2bd7c'); ctx.fillStyle=g; ctx.fillRect(FR,FR,IN,IN);
+  ctx.strokeStyle='#7a4a21'; ctx.lineWidth=2;
+  // baselines
+  for(const [y,o] of [[YOU_Y,'h'],[BOT_Y,'h'],[YOU_Y,'v'],[BOT_Y,'v']]){
+    ctx.beginPath(); if(o==='h'){ ctx.moveTo(BASE_MIN,y-SR); ctx.lineTo(BASE_MAX,y-SR); ctx.moveTo(BASE_MIN,y+SR); ctx.lineTo(BASE_MAX,y+SR); } else { ctx.moveTo(y-SR,BASE_MIN); ctx.lineTo(y-SR,BASE_MAX); ctx.moveTo(y+SR,BASE_MIN); ctx.lineTo(y+SR,BASE_MAX); } ctx.stroke();
+  }
+  for(const [x,y] of [[BASE_MIN,YOU_Y],[BASE_MAX,YOU_Y],[BASE_MIN,BOT_Y],[BASE_MAX,BOT_Y],[YOU_Y,BASE_MIN],[YOU_Y,BASE_MAX],[BOT_Y,BASE_MIN],[BOT_Y,BASE_MAX]]){ ctx.beginPath(); ctx.arc(x,y,SR,0,7); ctx.fillStyle='#c92a2a'; ctx.fill(); ctx.stroke(); }
+  ctx.beginPath(); ctx.arc(S/2,S/2,CR*5.5,0,7); ctx.stroke(); ctx.beginPath(); ctx.arc(S/2,S/2,CR*1.4,0,7); ctx.strokeStyle='#c92a2a'; ctx.stroke(); ctx.strokeStyle='#7a4a21';
+  for(const [px,py] of POCKETS){ ctx.beginPath(); ctx.moveTo(px+(px<S/2?1:-1)*PR,py+(py<S/2?1:-1)*PR); ctx.lineTo(S/2+(px<S/2?-1:1)*CR*7,S/2+(py<S/2?-1:1)*CR*7); ctx.stroke(); }
+  for(const [px,py] of POCKETS){ ctx.beginPath(); ctx.arc(px,py,PR,0,7); ctx.fillStyle='#1a0f07'; ctx.fill(); }
+  const disc=(b,r,fill,ring)=>{ ctx.beginPath(); ctx.arc(b.position.x,b.position.y,r,0,7); ctx.fillStyle=fill; ctx.shadowColor='rgba(0,0,0,.35)'; ctx.shadowBlur=4; ctx.shadowOffsetY=2; ctx.fill(); ctx.shadowColor='transparent'; ctx.lineWidth=1.5; ctx.strokeStyle=ring; ctx.beginPath(); ctx.arc(b.position.x,b.position.y,r*0.6,0,7); ctx.stroke(); };
+  coins.forEach(c=>disc(c,CR,c.kind==='W'?'#f8f0e0':c.kind==='B'?'#262626':'#e03131',c.kind==='B'?'#666':c.kind==='W'?'#b7a98a':'#ffc9c9'));
+  if(striker.position.x>0){ disc(striker,SR,'#4dabf7','#d0ebff'); }
+  if(aim){ const dx=striker.position.x-aim.x, dy=striker.position.y-aim.y, d=Math.min(Math.hypot(dx,dy),170); const a=Math.atan2(dy,dx);
+    ctx.setLineDash([6,6]); ctx.strokeStyle='rgba(255,255,255,.9)'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(striker.position.x,striker.position.y); ctx.lineTo(striker.position.x+Math.cos(a)*d*2.2,striker.position.y+Math.sin(a)*d*2.2); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle=`hsl(${120-d/170*120},80%,45%)`; ctx.fillRect(FR+10,S-FR-14,(IN-20)*d/170,6); }
+  $('s0').textContent=G.pocketed.W+' / 9'; $('s1').textContent=G.pocketed.B+' / 9';
+  $('q').textContent=G.queen==='board'?'on board':G.queen==='pending'?'needs cover':G.queen===0?'yours 👑':'bot\'s 👑';
+}
+$('newBtn').onclick=newGame;
+$('rulesBtn').onclick=()=>{ $('op').innerHTML=`<h2>How to play</h2><p style="text-align:left">Flick the blue striker to knock your <b>white</b> coins into the four corner pockets. The bot plays <b>black</b>.<br><br>• Place the striker on your baseline with the slider, then drag back from it and release to shoot.<br>• Pocket one of your coins and you <b>shoot again</b>.<br>• The red <b>Queen</b> can be pocketed once you have pocketed a coin, and must be <b>covered</b> by pocketing one of your coins in the same or the next shot — otherwise it returns to the centre.<br>• Pocketing the striker is a <b>foul</b>: one of your pocketed coins goes back.<br>• The Queen must be gone before your last coin. Pocket all 9 of your coins to win.</p><button onclick="document.getElementById('over').style.display='none'">Got it</button>`; $('over').style.display='flex'; };
+newGame(); step();
+}
+</script>
+</body>
+</html>

@@ -108,6 +108,61 @@ const GAMES = [
       <text x="0" y="45" font-size="130" text-anchor="middle" fill="${c}" font-family="DejaVu Sans">${s}</text></g>`).join('')}
     ${[[760, 330, '#3a86ff'], [770, 300, '#3a86ff'], [780, 270, '#3a86ff'], [690, 180, '#ef476f'], [840, 180, '#ef476f']].map(([x, y, c]) => `
       <g><ellipse cx="${x}" cy="${y + 14}" rx="68" ry="30" fill="#000" opacity=".15"/><ellipse cx="${x}" cy="${y}" rx="68" ry="34" fill="${c}" ${S}/><ellipse cx="${x}" cy="${y}" rx="38" ry="18" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="10 8"/></g>`).join('')}` },
+  { slug: 'bagh-chal', title: 'BAGH CHAL', c1: '#ff9f1c', c2: '#c2410c', art: `
+    <g transform="translate(520,215) rotate(-4)"><rect x="-200" y="-200" width="400" height="400" rx="34" fill="#fff" ${S}/>
+      <g stroke="#c98a4b" stroke-width="9" stroke-linecap="round">${[0, 1, 2, 3, 4].map(i => `<line x1="${-150 + i * 75}" y1="-150" x2="${-150 + i * 75}" y2="150"/><line x1="-150" y1="${-150 + i * 75}" x2="150" y2="${-150 + i * 75}"/>`).join('')}
+      <line x1="-150" y1="-150" x2="150" y2="150"/><line x1="150" y1="-150" x2="-150" y2="150"/><polyline points="0,-150 150,0 0,150 -150,0 0,-150" fill="none"/></g>
+      ${[[-150, -150, 't'], [150, -150, 't'], [0, 0, 'g'], [-75, 75, 'g'], [75, -75, 'g'], [-150, 150, 't'], [150, 75, 'g']].map(([x, y, k]) => `<circle cx="${x}" cy="${y}" r="40" fill="${k === 't' ? '#ff9f1c' : '#fdfbf3'}" stroke="#6b3b17" stroke-width="5"/><text x="${x}" y="${y + 17}" font-size="46" text-anchor="middle" font-family="Noto Color Emoji">${k === 't' ? '🐯' : '🐐'}</text>`).join('')}</g>
+    <g transform="translate(180,300) rotate(-12)"><circle r="78" fill="#ffd166" ${S}/><text y="30" font-size="88" text-anchor="middle" font-family="Noto Color Emoji">🐯</text></g>
+    <g transform="translate(860,290) rotate(10)"><circle r="70" fill="#fff" ${S}/><text y="27" font-size="78" text-anchor="middle" font-family="Noto Color Emoji">🐐</text></g>` },
+
+  { slug: 'mahjong', title: 'MAHJONG', c1: '#22b573', c2: '#0b6b45', art: `
+    ${[[-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0], [-1, -1], [0, -1], [1, -1]].map(([c, l], i) => {
+      const x = 520 + c * 150 + (l ? 75 : 0) - 75 * 0, y = 270 + l * 150 - (l ? 20 : 0); const kind = i % 4;
+      const face = kind === 0 ? [[-28, -40], [28, -40], [0, 0], [-28, 40], [28, 40]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="20" fill="#1d70b8"/><circle cx="${a}" cy="${b}" r="8" fill="#fff"/>`).join('')
+        : kind === 1 ? [-30, 0, 30].map(a => `<rect x="${a - 9}" y="-60" width="18" height="52" rx="8" fill="#1a8f4d"/><rect x="${a - 9}" y="8" width="18" height="52" rx="8" fill="#1a8f4d"/>`).join('')
+        : kind === 2 ? `<rect x="-42" y="-55" width="84" height="110" rx="10" fill="none" stroke="#d62828" stroke-width="12"/><circle r="16" fill="#d62828"/>`
+        : `<text y="30" font-size="84" text-anchor="middle" font-family="Noto Color Emoji">🌸</text>`;
+      return `<g transform="translate(${x - (l ? 75 : 0)},${y})"><rect x="-62" y="-80" width="134" height="180" rx="18" fill="#e9dcc0" ${S}/><rect x="-68" y="-88" width="134" height="176" rx="18" fill="#fffaf0" stroke="#fff" stroke-width="8"/>${face}</g>`; }).join('')}` },
+
+  { slug: 'shade-guess', title: 'SHADE GUESS', c1: '#8b5cf6', c2: '#4c1d95', art: `
+    <g transform="translate(520,220) rotate(-3)"><rect x="-330" y="-190" width="660" height="380" rx="34" fill="#fff" ${S}/>
+      ${[...Array(6)].map((_, r) => [...Array(12)].map((_, c) => `<rect x="${-300 + c * 50}" y="${-162 + r * 54}" width="46" height="50" rx="8" fill="hsl(${c * 30},${85}%,${78 - r * 9}%)"/>`).join('')).join('')}
+      <rect x="${-300 + 7 * 50 - 4}" y="${-162 + 3 * 54 - 4}" width="54" height="58" rx="10" fill="none" stroke="#2b2d42" stroke-width="7"/></g>
+    ${[[355, 120, '#ef476f'], [705, 240, '#06d6a0'], [470, 330, '#ffd166']].map(([x, y, c]) => `<g transform="translate(${x},${y})"><path d="M0,40 C-30,0 -34,-12 -34,-24 A34,34 0 1 1 34,-24 C34,-12 30,0 0,40Z" fill="${c}" ${S}/><circle cy="-24" r="12" fill="#fff"/></g>`).join('')}
+    <g transform="translate(150,330) rotate(-10)"><rect x="-90" y="-50" width="180" height="100" rx="22" fill="#fff" ${S}/><text y="18" font-size="50" font-weight="900" text-anchor="middle" fill="#4c1d95" font-family="Inter Display">“SKY”</text></g>` },
+
+  { slug: 'chai-stall', title: 'CHAI STALL', c1: '#f4a261', c2: '#a0522d', art: `
+    <g transform="translate(520,235)"><path d="M-150,-90 L150,-90 L125,140 Q120,170 90,170 L-90,170 Q-120,170 -125,140 Z" fill="#fff" ${S}/>
+      <path d="M150,-40 C230,-40 230,90 140,90" fill="none" stroke="#fff" stroke-width="34" stroke-linecap="round"/>
+      <ellipse cx="0" cy="-88" rx="146" ry="26" fill="#c98a4b" stroke="#fff" stroke-width="10"/>
+      <path d="M-50,-140 C-70,-180 -30,-200 -50,-240 M10,-140 C-10,-180 30,-200 10,-240 M70,-140 C50,-180 90,-200 70,-240" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".9"/>
+      <rect x="-120" y="20" width="240" height="22" rx="10" fill="#f4a261"/></g>
+    ${[[210, 140, '🍋', '#fff3b0'], [170, 320, '🌿', '#c7f0c4'], [850, 150, '🌹', '#ffd6e0'], [870, 330, '🌰', '#f1d3b3']].map(([x, y, e, c], i) => `<g transform="translate(${x},${y}) rotate(${i % 2 ? 8 : -8})"><rect x="-70" y="-70" width="140" height="140" rx="26" fill="${c}" ${S}/><text y="30" font-size="80" text-anchor="middle" font-family="Noto Color Emoji">${e}</text></g>`).join('')}` },
+
+  { slug: 'carrom', title: 'CARROM', c1: '#e63946', c2: '#8d1b24', art: `
+    <g transform="translate(520,215) scale(.74) rotate(45)"><rect x="-190" y="-190" width="380" height="380" rx="26" fill="#fff" ${S}/>
+      <rect x="-160" y="-160" width="320" height="320" rx="6" fill="#f3d9a4"/>
+      ${[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => `<circle cx="${a * 140}" cy="${b * 140}" r="24" fill="#2b2d42"/>`).join('')}
+      <circle r="62" fill="none" stroke="#8d5b3e" stroke-width="5"/></g>
+    ${[[0, 0, '#e63946'], [-38, -22, '#fff'], [38, -22, '#2b2d42'], [0, 44, '#fff'], [-38, 22, '#2b2d42'], [38, 22, '#fff'], [0, -44, '#2b2d42']].map(([x, y, c]) => `<circle cx="${520 + x * .74}" cy="${215 + y * .74}" r="15" fill="${c}" stroke="#5b3a1e" stroke-width="4"/>`).join('')}
+    <g transform="translate(205,320)"><circle r="62" fill="#4cc9f0" ${S}/><circle r="34" fill="none" stroke="#fff" stroke-width="7"/></g>
+    <g transform="translate(850,140)"><circle r="46" fill="#2b2d42" ${S}/><circle r="22" fill="none" stroke="#fff" stroke-width="5"/></g>
+    <g transform="translate(870,330)"><circle r="40" fill="#fff" ${S}/><circle r="18" fill="none" stroke="#c9a26b" stroke-width="5"/></g>` },
+
+  { slug: 'tower-tumble', title: 'TOWER TUMBLE', c1: '#4cc9f0', c2: '#1d4e89', art: `
+    <g transform="translate(520,0)">${[...Array(8)].map((_, l) => { const y = 400 - l * 46; return l % 2
+      ? [0, 1].map(s => `<rect x="${-126 + s * 128}" y="${y}" width="124" height="42" rx="7" fill="${s ? '#e8b77d' : '#f0c48b'}" stroke="#fff" stroke-width="7"/>`).join('')
+      : [0, 1, 2].map(s => (l === 4 && s === 1) ? '' : `<rect x="${-126 + s * 85}" y="${y}" width="82" height="42" rx="7" fill="${s === 1 ? '#f0c48b' : '#e3ad70'}" stroke="#fff" stroke-width="7"/>`).join(''); }).join('')}</g>
+    <g transform="translate(720,${400 - 4 * 46 + 21}) rotate(4)"><rect x="-41" y="-21" width="82" height="42" rx="7" fill="#ffd166" stroke="#fff" stroke-width="7"/></g>
+    <path d="M790,215 l60,0 m-18,-16 l18,16 l-18,16" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+    <g transform="translate(210,300) rotate(-14)"><rect x="-80" y="-30" width="160" height="60" rx="10" fill="#fff" ${S}/><rect x="-60" y="-8" width="120" height="16" rx="8" fill="#e3ad70"/></g>` },
+
+  { slug: 'critter-stack', title: 'CRITTER STACK', c1: '#7bd389', c2: '#1f7a3f', art: `
+    <g transform="translate(520,0)"><rect x="-150" y="350" width="300" height="80" rx="22" fill="#8d5b3e" ${S}/>
+      ${[[0, 300, 120, 80, '#fff', '🐑'], [-10, 210, 100, 76, '#a5d8ff', '🐧'], [12, 128, 130, 66, '#b5e48c', '🐢'], [-4, 50, 86, 72, '#ffd166', '🐱']].map(([x, y, w, h, c, e], i) => `<g transform="translate(${x},${y}) rotate(${[-3, 5, -6, 4][i]})"><rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="${h / 2.4}" fill="${c}" ${S}/><text y="${h * 0.28}" font-size="${h * 0.78}" text-anchor="middle" font-family="Noto Color Emoji">${e}</text></g>`).join('')}</g>
+    <g transform="translate(210,280) rotate(-12)"><rect x="-70" y="-70" width="140" height="140" rx="28" fill="#fff" ${S}/>${pips(0, 0, 2)}</g>
+    <g transform="translate(840,300) rotate(14)"><rect x="-80" y="-45" width="160" height="90" rx="38" fill="#ff9aa2" ${S}/><text y="26" font-size="68" text-anchor="middle" font-family="Noto Color Emoji">🐸</text></g>` },
 ];
 
 const page = g => `<!DOCTYPE html><html><head><style>
@@ -127,7 +182,8 @@ const page = g => `<!DOCTYPE html><html><head><style>
 (async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
-  for (const g of GAMES) {
+  const only = process.argv.slice(2);
+  for (const g of GAMES.filter(g => !only.length || only.includes(g.slug))) {
     await p.setContent(page(g)); await p.waitForSelector('body[data-ok]');
     await p.screenshot({ path: path.join(OUT, g.slug + '.png') });
     console.log('wrote', g.slug + '.png');

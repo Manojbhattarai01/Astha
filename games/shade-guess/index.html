@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shade Guess — the colour clue game</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:#1e1b2e; color:#f4f1ff; min-height:100vh; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:#14121f; flex-wrap:wrap; gap:8px; }
+  h1 { margin:0; font-size:20px; letter-spacing:1px; }
+  button, select, input { font:inherit; border:0; border-radius:8px; padding:8px 12px; background:#fff; color:#1e1b2e; font-weight:700; }
+  button { cursor:pointer; } button.go { background:#ff6b6b; color:#fff; } button:disabled { opacity:.4; cursor:default; }
+  input { font-weight:500; min-width:0; }
+  main { display:flex; gap:14px; padding:12px; justify-content:center; flex-wrap:wrap; align-items:flex-start; }
+  #gridWrap { width:min(96vw,760px); background:#fff; padding:6px; border-radius:12px; }
+  #grid { display:grid; grid-template-columns:16px repeat(24,1fr); gap:1px; }
+  .c { aspect-ratio:1; position:relative; cursor:pointer; border-radius:2px; }
+  .lab { font-size:9px; color:#555; display:flex; align-items:center; justify-content:center; }
+  .c.frame { outline:2px solid #fff; outline-offset:-1px; z-index:1; }
+  .c.target { outline:3px solid #111; z-index:2; }
+  .m { position:absolute; inset:8%; border-radius:50% 50% 50% 0; transform:rotate(-45deg); border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,.6); z-index:3; }
+  .m.two { inset:22%; }
+  aside { width:min(96vw,320px); display:flex; flex-direction:column; gap:10px; }
+  .box { background:#2b2740; border-radius:12px; padding:12px; }
+  .cue { font-size:26px; font-weight:900; text-align:center; padding:8px; letter-spacing:1px; }
+  .sw { width:100%; height:46px; border-radius:10px; margin:6px 0; border:3px solid #fff; }
+  .pl { display:flex; justify-content:space-between; align-items:center; padding:5px 6px; border-radius:6px; }
+  .pl.on { background:#3d3760; }
+  .dot { width:14px; height:14px; border-radius:50%; display:inline-block; vertical-align:middle; margin-right:6px; border:2px solid #fff; }
+  #status { min-height:44px; }
+  .row { display:flex; gap:6px; margin-top:8px; }
+  .row input { flex:1; }
+  #over { position:fixed; inset:0; background:rgba(0,0,0,.6); display:none; align-items:center; justify-content:center; z-index:9; }
+  .panel { background:#fff; color:#1e1b2e; border-radius:14px; padding:22px; max-width:440px; text-align:center; line-height:1.5; }
+</style>
+</head>
+<body>
+<header><h1>🎨 SHADE GUESS</h1><div><button id="rulesBtn">Rules</button> <button id="newBtn">New game</button></div></header>
+<main>
+  <div id="gridWrap"><div id="grid"></div></div>
+  <aside>
+    <div class="box"><div id="status"></div><div class="cue" id="cue">—</div>
+      <div id="giver" style="display:none">
+        <small>Your secret colour:</small><div class="sw" id="secret"></div>
+        <div class="row"><input id="cueIn" list="words" placeholder="Type a one-word clue…" autocomplete="off"><button class="go" id="cueBtn">Give</button></div>
+        <datalist id="words"></datalist>
+        <small style="opacity:.7">Bots understand ~150 colourful words (e.g. banana, ocean, rose, olive).</small>
+      </div>
+    </div>
+    <div class="box" id="players"></div>
+    <div class="box" id="log" style="font-size:13px;max-height:160px;overflow:auto"></div>
+  </aside>
+</main>
+<div id="over"><div class="panel" id="op"></div></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const COLS=24, ROWS=12, LET='ABCDEFGHIJKL';
+const PN=['You','Pip (bot)','Juno (bot)'], PC=['#ff4d6d','#3a86ff','#ffbe0b'];
+// word -> colour (hex). Bots use this to give and read clues.
+const WORDS={banana:'#ffe135',lemon:'#fff44f',sun:'#ffd31a',mustard:'#d9a400',gold:'#d4af37',honey:'#eba937',mango:'#ffb33f',orange:'#ff8c1a',pumpkin:'#ff7518',carrot:'#ed7014',tangerine:'#f28500',apricot:'#fbb880',peach:'#ffcba4',salmon:'#fa8072',coral:'#ff6f61',flamingo:'#fc8eac',tomato:'#e5382b',cherry:'#c1121f',strawberry:'#e83f5b',blood:'#8a0303',ruby:'#c41e5a',wine:'#722f37',maroon:'#800000',brick:'#b5462f',rust:'#b7410e',cinnamon:'#a0522d',chocolate:'#5c3317',coffee:'#6f4e37',caramel:'#c68e17',sand:'#e2c99f',beige:'#e8dcc0',cream:'#fff8dc',vanilla:'#f3e5ab',bone:'#e3dac9',snow:'#f8f8ff',cloud:'#e6ecf2',silver:'#c0c0c0',ash:'#b2beb5',smoke:'#848884',stone:'#888c8d',slate:'#5a6470',charcoal:'#36454f',night:'#1c1f3a',ink:'#1b1e3c',navy:'#1f2f6b',denim:'#1560bd',ocean:'#0077be',sea:'#2e8bc0',sky:'#87ceeb',ice:'#c9eefa',baby:'#a7c7e7',cornflower:'#6495ed',sapphire:'#0f52ba',cobalt:'#0047ab',royal:'#4169e1',blueberry:'#4f86f7',jeans:'#5d76cb',teal:'#008080',turquoise:'#30d5c8',aqua:'#00e5e5',lagoon:'#0fa3b1',mint:'#98ff98',pistachio:'#93c572',lime:'#9be22d',grass:'#4cbb17',leaf:'#3a9d23',frog:'#5cb85c',emerald:'#50c878',jade:'#00a86b',forest:'#228b22',pine:'#1c5d3a',olive:'#808000',moss:'#8a9a5b',avocado:'#568203',sage:'#9caf88',seaweed:'#2e4f2f',lettuce:'#b5e48c',kiwi:'#8ee53f',pea:'#7fb238',lavender:'#b57edc',lilac:'#c8a2c8',violet:'#8f00ff',purple:'#7b2cbf',grape:'#6f2da8',plum:'#8e4585',eggplant:'#4b1e4a',amethyst:'#9966cc',orchid:'#da70d6',magenta:'#ff00ff',fuchsia:'#e0218a',raspberry:'#d21f75',rose:'#ff5e8a',pink:'#ffa6c9',bubblegum:'#ff85c1',blush:'#de95a0',candy:'#ff4f9a',berry:'#990f4b',beetroot:'#7a1f3d',mud:'#70543e',bark:'#5b3a29',walnut:'#773f1a',chestnut:'#954535',copper:'#b87333',bronze:'#cd7f32',khaki:'#c3b091',straw:'#e4d96f',butter:'#fff1a0',corn:'#fbec5d',canary:'#ffef00',daffodil:'#ffff31',dandelion:'#f0e130',sunflower:'#ffc512',fire:'#ff4500',lava:'#cf1020',ember:'#e25822',paprika:'#ad1f0b',chili:'#c21807',watermelon:'#fc6c85',grapefruit:'#fd5956',papaya:'#ffa375',melon:'#fdbcb4',skin:'#f1c27d',tan:'#d2b48c',camel:'#c19a6b',toffee:'#a0632f',cocoa:'#875f42',espresso:'#4b3621',midnight:'#191970',space:'#0b0b2b',storm:'#4a5a73',steel:'#4682b4',fog:'#c5ced6',mist:'#b8c9d9',glacier:'#80b1d3',peacock:'#33a1c9',parrot:'#2ec27e',lizard:'#71bc78',cactus:'#5b7c4a',swamp:'#4d5d33',army:'#4b5320',tea:'#d0f0c0',matcha:'#87a96b',lagoonblue:'#1aa7ec',jellyfish:'#f6a2e6',unicorn:'#e8b5ff',cotton:'#ffbcd9',salmonpink:'#ff91a4',sunset:'#fa5f3d',dusk:'#4e5180',dawn:'#ffc1a1',neon:'#39ff14',highlighter:'#e8ff1a',taxi:'#f7b500',school:'#ffd800',fireengine:'#ce2029',postbox:'#da2a2a',ketchup:'#b02a1f',saffron:'#f4c430',turmeric:'#e3a018',henna:'#a9562b',marigold:'#eaa221',rhododendron:'#c71e5d',himalaya:'#e7eef5',everest:'#dfe7ee'};
+const hex2rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+function cellColor(c,r){ const h=c/COLS*360, l=88-r*5.6, s=r<2?70:r>9?55:85; return `hsl(${h.toFixed(0)},${s}%,${l.toFixed(0)}%)`; }
+const CELLRGB=[];
+{ const cv=document.createElement('canvas').getContext('2d'); for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){ cv.fillStyle=cellColor(c,r); cv.fillRect(0,0,1,1); const d=cv.getImageData(0,0,1,1).data; CELLRGB.push([d[0],d[1],d[2]]); } }
+const dist=(a,b)=>{ const rm=(a[0]+b[0])/2, dr=a[0]-b[0], dg=a[1]-b[1], db=a[2]-b[2]; return Math.sqrt((2+rm/256)*dr*dr+4*dg*dg+(2+(255-rm)/256)*db*db); };
+function nearestCells(rgb,n=1){ return CELLRGB.map((c,i)=>[dist(c,rgb),i]).sort((a,b)=>a[0]-b[0]).slice(0,n).map(x=>x[1]); }
+const WORDCELL={}; Object.entries(WORDS).forEach(([w,h])=>WORDCELL[w]=nearestCells(hex2rgb(h))[0]);
+$('words').innerHTML=Object.keys(WORDS).sort().map(w=>`<option value="${w}">`).join('');
+let G;
+function newGame(){
+  G={score:[0,0,0], giver:0, round:0, rounds:6, marks:[], target:null, cues:[], phase:'idle', over:false};
+  $('log').innerHTML=''; $('over').style.display='none'; startRound();
+}
+function log(t){ $('log').innerHTML=`<div>${t}</div>`+$('log').innerHTML; }
+const cellName=i=>LET[i/COLS|0]+((i%COLS)+1);
+const cheb=(a,b)=>Math.max(Math.abs((a/COLS|0)-(b/COLS|0)),Math.abs(a%COLS-b%COLS));
+async function startRound(){
+  if(G.round>=G.rounds) return finish();
+  G.marks=[]; G.cues=[]; G.target=null; G.giver=G.round%3; G.round++;
+  if(G.giver===0){
+    // human gives clue: pick a random target cell
+    G.target=Math.random()*COLS*ROWS|0; G.phase='cue';
+    $('giver').style.display='block'; $('secret').style.background=cellColor(G.target%COLS,G.target/COLS|0);
+    $('cue').textContent='—'; status(`Round ${G.round}/${G.rounds}: <b>you</b> are the clue giver. Describe your colour with one word.`);
+  } else {
+    $('giver').style.display='none';
+    const words=Object.keys(WORDS); const w=words[Math.random()*words.length|0];
+    const near=nearestCells(hex2rgb(WORDS[w]),6); G.target=near[Math.random()*near.length|0];
+    G.cues=[w]; $('cue').textContent=w.toUpperCase(); G.phase='guess1';
+    status(`Round ${G.round}/${G.rounds}: ${PN[G.giver]} says <b>“${w}”</b>. Tap the colour you think it means.`);
+    await botsGuess(1);
+  }
+  render();
+}
+function status(t){ $('status').innerHTML=t; }
+function botGuessCell(p,cueWords,pass){
+  // average the colours of the known clue words, then add some noise
+  let base=null;
+  const known=cueWords.filter(w=>WORDS[w]);
+  if(known.length){ const rgbs=known.map(w=>hex2rgb(WORDS[w])); base=rgbs[0].map((_,k)=>rgbs.reduce((s,c)=>s+c[k],0)/rgbs.length); }
+  let cell = base? nearestCells(base,5)[Math.random()*(pass===1?5:3)|0] : Math.random()*COLS*ROWS|0;
+  const taken=new Set(G.marks.map(m=>m.cell));
+  let r=cell/COLS|0, c=cell%COLS, tries=0;
+  while(taken.has(r*COLS+c) && tries++<20){ r=Math.max(0,Math.min(ROWS-1,r+(Math.random()*3|0)-1)); c=(c+(Math.random()*3|0)-1+COLS)%COLS; }
+  return r*COLS+c;
+}
+async function botsGuess(pass){
+  for(const p of [1,2]){ if(p===G.giver) continue; await sleep(500); G.marks.push({p,cell:botGuessCell(p,G.cues,pass),pass}); render(); }
+  if(G.giver!==0) { status(`${PN[G.giver]} says <b>“${G.cues.join(' + ')}”</b>. ${pass===1?'Tap a colour to place your first marker.':'Second clue! Place your second marker.'}`); }
+}
+$('cueBtn').onclick=async()=>{
+  const w=$('cueIn').value.trim().toLowerCase().split(/\s+/)[0]; if(!w) return;
+  if(G.phase!=='cue'&&G.phase!=='cue2') return;
+  G.cues.push(w); $('cueIn').value=''; $('cue').textContent=G.cues.join(' + ').toUpperCase();
+  if(!WORDS[w]) log(`(Bots don't know “${w}” — they will guess wildly.)`);
+  const pass=G.phase==='cue'?1:2; G.phase='botwait'; render();
+  await botsGuess(pass);
+  if(pass===1){ G.phase='cue2'; status('Give a <b>second</b> one-word clue to help them get closer.'); }
+  else score();
+};
+function clickCell(i){
+  if(G.giver===0) return;
+  const mine=G.marks.filter(m=>m.p===0).length;
+  if(G.phase==='guess1' && mine===0){ G.marks.push({p:0,cell:i,pass:1}); render(); nextCue(); }
+  else if(G.phase==='guess2' && mine===1){ if(G.marks.some(m=>m.cell===i)) return; G.marks.push({p:0,cell:i,pass:2}); render(); score(); }
+}
+async function nextCue(){
+  // giver bot adds a second word closer to the target
+  G.phase='wait'; status(`${PN[G.giver]} is thinking of a second clue…`); await sleep(700);
+  const tr=CELLRGB[G.target]; let best=null,bd=1e9; Object.entries(WORDS).forEach(([w,h])=>{ if(G.cues.includes(w)) return; const d=dist(hex2rgb(h),tr); if(d<bd){bd=d;best=w;} });
+  G.cues.push(best); $('cue').textContent=G.cues.join(' + ').toUpperCase();
+  await botsGuess(2); G.phase='guess2';
+}
+function score(){
+  G.phase='reveal';
+  const gain=[0,0,0]; let inFrame=0;
+  G.marks.forEach(m=>{ const d=cheb(m.cell,G.target); const pts=d===0?3:d===1?2:d===2?1:0; gain[m.p]+=pts; if(d<=1) inFrame++; });
+  gain[G.giver]+=inFrame; gain.forEach((g,p)=>G.score[p]+=g);
+  log(`Round ${G.round}: target ${cellName(G.target)} — `+PN.map((n,p)=>`${n.split(' ')[0]} +${gain[p]}`).join(', '));
+  status(`The secret colour was <b>${cellName(G.target)}</b>. ${PN.map((n,p)=>`${n.split(' ')[0]} +${gain[p]}`).join(' · ')}`);
+  $('giver').style.display='none'; render(true);
+  setTimeout(()=>{ const b=document.createElement('button'); b.className='go'; b.textContent=G.round>=G.rounds?'See results':'Next round'; b.onclick=startRound; $('status').appendChild(document.createElement('br')); $('status').appendChild(b); },300);
+}
+function finish(){
+  const best=Math.max(...G.score), w=G.score.indexOf(best);
+  $('op').innerHTML=`<h2>${w===0?'🎉 You win!':PN[w]+' wins!'}</h2><p>${PN.map((n,p)=>`${n}: <b>${G.score[p]}</b>`).join('<br>')}</p><button class="go" onclick="document.getElementById('newBtn').click()">Play again</button>`;
+  $('over').style.display='flex';
+}
+function render(reveal){
+  const g=$('grid'); let h='<div></div>';
+  for(let c=0;c<COLS;c++) h+=`<div class="lab">${c+1}</div>`;
+  for(let r=0;r<ROWS;r++){ h+=`<div class="lab">${LET[r]}</div>`;
+    for(let c=0;c<COLS;c++){ const i=r*COLS+c; const showT=reveal||G.giver===0;
+      const cls=(showT&&i===G.target?' target':'')+(reveal&&cheb(i,G.target)===1?' frame':'');
+      h+=`<div class="c${cls}" data-i="${i}" style="background:${cellColor(c,r)}">${G.marks.filter(m=>m.cell===i).map(m=>`<div class="m ${m.pass===2?'two':''}" style="background:${PC[m.p]}"></div>`).join('')}</div>`; } }
+  g.innerHTML=h; g.querySelectorAll('.c').forEach(e=>e.onclick=()=>clickCell(+e.dataset.i));
+  $('players').innerHTML=PN.map((n,p)=>`<div class="pl ${p===G.giver?'on':''}"><span><span class="dot" style="background:${PC[p]}"></span>${n}${p===G.giver?' 💬':''}</span><b>${G.score[p]}</b></div>`).join('')+`<small style="opacity:.7">Round ${G.round} of ${G.rounds}</small>`;
+}
+$('newBtn').onclick=newGame;
+$('rulesBtn').onclick=()=>{ $('op').innerHTML=`<h2>How to play</h2><p style="text-align:left">Each round one player is the <b>clue giver</b>. They secretly get one colour from the big grid and describe it with a <b>one-word clue</b> — like “banana” or “ocean”.<br><br>Everyone else places a marker on the colour they think it is. Then the clue giver adds a <b>second word</b> and everyone places a second marker.<br><br><b>Scoring:</b> exact colour = 3 points, touching it = 2, two steps away = 1. The clue giver scores 1 point for every marker right next to (or on) the secret colour.<br><br>Everyone gives clues twice. Most points after 6 rounds wins!</p><button class="go" onclick="document.getElementById('over').style.display='none'">Got it</button>`; $('over').style.display='flex'; };
+newGame();
+}
+</script>
+</body>
+</html>

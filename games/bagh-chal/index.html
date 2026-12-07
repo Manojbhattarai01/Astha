@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bagh Chal — Tigers and Goats</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:#7a2e1d; color:#fff6e6; min-height:100vh; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:#4a1a10; flex-wrap:wrap; gap:8px; }
+  h1 { margin:0; font-size:20px; letter-spacing:1px; }
+  button, select { font:inherit; border:0; border-radius:8px; padding:8px 12px; cursor:pointer; background:#fff6e6; color:#4a1a10; font-weight:700; }
+  main { display:flex; gap:16px; padding:14px; justify-content:center; flex-wrap:wrap; align-items:flex-start; }
+  #wrap { width:min(94vw,560px); aspect-ratio:1; background:#e9c98f; border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,.4), inset 0 0 0 8px #b98546; padding:6%; }
+  svg { width:100%; height:100%; overflow:visible; }
+  .pt { cursor:pointer; }
+  aside { width:min(94vw,300px); display:flex; flex-direction:column; gap:10px; }
+  .box { background:rgba(0,0,0,.25); border-radius:12px; padding:12px; }
+  .stat { display:flex; justify-content:space-between; font-size:17px; margin:4px 0; }
+  #status { min-height:46px; font-size:15px; }
+  #over { position:fixed; inset:0; background:rgba(0,0,0,.6); display:none; align-items:center; justify-content:center; z-index:5; }
+  .panel { background:#fff6e6; color:#3a1209; border-radius:14px; padding:22px; max-width:440px; text-align:center; line-height:1.5; }
+  .panel button { background:#7a2e1d; color:#fff; }
+</style>
+</head>
+<body>
+<header><h1>🐯 BAGH CHAL</h1>
+<div>Play as <select id="side"><option value="G">Goats 🐐</option><option value="T">Tigers 🐯</option><option value="2">2 Players</option></select>
+<select id="lvl"><option value="1">Easy</option><option value="3" selected>Normal</option><option value="4">Hard</option></select>
+<button id="rulesBtn">Rules</button> <button id="newBtn">New game</button></div></header>
+<main>
+  <div id="wrap"><svg id="b" viewBox="-0.5 -0.5 5 5"></svg></div>
+  <aside>
+    <div class="box" id="status"></div>
+    <div class="box">
+      <div class="stat"><span>🐐 Goats to place</span><b id="toPlace">20</b></div>
+      <div class="stat"><span>🐐 Goats captured</span><b id="cap">0 / 5</b></div>
+      <div class="stat"><span>🐯 Tigers trapped</span><b id="trap">0 / 4</b></div>
+    </div>
+    <div class="box"><button id="undoBtn">↶ Undo</button></div>
+  </aside>
+</main>
+<div id="over"><div class="panel" id="op"></div></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const idx=(x,y)=>y*5+x;
+// adjacency: orthogonal everywhere, diagonals on points where x+y is even
+const ADJ=[], JUMP=[];
+for(let y=0;y<5;y++) for(let x=0;x<5;x++){
+  const dirs=[[1,0],[-1,0],[0,1],[0,-1]]; if((x+y)%2===0) dirs.push([1,1],[1,-1],[-1,1],[-1,-1]);
+  const a=[], j=[];
+  for(const [dx,dy] of dirs){ const nx=x+dx, ny=y+dy; if(nx<0||ny<0||nx>4||ny>4) continue; a.push(idx(nx,ny)); const jx=x+2*dx, jy=y+2*dy; if(jx>=0&&jy>=0&&jx<=4&&jy<=4) j.push([idx(nx,ny),idx(jx,jy)]); }
+  ADJ.push(a); JUMP.push(j);
+}
+let S, hist=[], sel=null, busy=false;
+function newGame(){
+  S={b:Array(25).fill(0), place:20, cap:0, turn:'G', moves:0}; // 0 empty, 1 goat, 2 tiger
+  [0,4,20,24].forEach(i=>S.b[i]=2);
+  hist=[]; sel=null; $('over').style.display='none'; render(); next();
+}
+const clone=s=>({b:s.b.slice(), place:s.place, cap:s.cap, turn:s.turn, moves:s.moves});
+function moves(s){
+  const m=[];
+  if(s.turn==='G'){
+    if(s.place>0){ for(let i=0;i<25;i++) if(!s.b[i]) m.push({to:i}); }
+    else for(let i=0;i<25;i++) if(s.b[i]===1) for(const t of ADJ[i]) if(!s.b[t]) m.push({from:i,to:t});
+  } else {
+    for(let i=0;i<25;i++) if(s.b[i]===2){
+      for(const t of ADJ[i]) if(!s.b[t]) m.push({from:i,to:t});
+      for(const [o,t] of JUMP[i]) if(s.b[o]===1&&!s.b[t]) m.push({from:i,to:t,cap:o});
+    }
+  }
+  return m;
+}
+function apply(s,mv){
+  const n=clone(s);
+  if(n.turn==='G'){ if(mv.from===undefined){ n.b[mv.to]=1; n.place--; } else { n.b[mv.from]=0; n.b[mv.to]=1; } n.turn='T'; }
+  else { n.b[mv.from]=0; n.b[mv.to]=2; if(mv.cap!==undefined){ n.b[mv.cap]=0; n.cap++; } n.turn='G'; }
+  n.moves++; return n;
+}
+function trapped(s){ let k=0; for(let i=0;i<25;i++) if(s.b[i]===2){ const free=ADJ[i].some(t=>!s.b[t])||JUMP[i].some(([o,t])=>s.b[o]===1&&!s.b[t]); if(!free) k++; } return k; }
+function winner(s){ if(s.cap>=5) return 'T'; if(trapped(s)===4) return 'G'; if(s.moves>=200) return 'D'; return null; }
+// evaluation from the tigers' point of view
+function evalT(s){
+  const w=winner(s); if(w==='T') return 10000; if(w==='G') return -10000;
+  let mob=0, threats=0;
+  for(let i=0;i<25;i++) if(s.b[i]===2){ for(const t of ADJ[i]) if(!s.b[t]) mob++; for(const [o,t] of JUMP[i]) if(s.b[o]===1&&!s.b[t]) threats++; }
+  return s.cap*120 + threats*25 + mob*4 - trapped(s)*60;
+}
+function search(s,d,a,b){
+  const w=winner(s); if(d===0||w) return evalT(s);
+  const ms=moves(s); if(!ms.length) return s.turn==='T'? -10000 : 10000;
+  if(s.turn==='T'){ let v=-1e9; for(const m of ms){ v=Math.max(v,search(apply(s,m),d-1,a,b)); a=Math.max(a,v); if(a>=b) break; } return v; }
+  let v=1e9; for(const m of ms){ v=Math.min(v,search(apply(s,m),d-1,a,b)); b=Math.min(b,v); if(a>=b) break; } return v;
+}
+function aiMove(){
+  const d=+$('lvl').value, ms=moves(S); const tiger=S.turn==='T';
+  let best=[], bv=tiger?-1e9:1e9;
+  for(const m of ms){ const v=search(apply(S,m),d-1,-1e9,1e9)+Math.random()*(d===1?40:3); if(tiger?v>bv:v<bv){ bv=v; best=m; } }
+  return best;
+}
+function human(){ const s=$('side').value; return s==='2' || s===S.turn; }
+function play(mv){ hist.push(clone(S)); S=apply(S,mv); sel=null; render(); next(); }
+function next(){
+  const w=winner(S), ms=moves(S);
+  if(w||!ms.length){ const win=w|| (S.turn==='T'?'G':'T'); const msg=win==='D'?'Draw — 200 moves played.':win==='G'?'🐐 The goats trapped every tiger!':'🐯 The tigers captured 5 goats!'; render(); $('op').innerHTML=`<h2>${msg}</h2><button onclick="document.getElementById('newBtn').click()">Play again</button>`; $('over').style.display='flex'; return; }
+  if(human()){ $('status').innerHTML = S.turn==='G' ? (S.place>0?'<b>Goats:</b> tap an empty point to place a goat.':'<b>Goats:</b> tap a goat, then a neighbouring point.') : '<b>Tigers:</b> tap a tiger, then move along a line or jump over a goat.'; return; }
+  busy=true; $('status').innerHTML=`${S.turn==='T'?'🐯 Tigers':'🐐 Goats'} are thinking…`;
+  setTimeout(()=>{ const m=aiMove(); busy=false; play(m); }, 450);
+}
+function click(i){
+  if(busy||!human()||winner(S)) return;
+  const ms=moves(S);
+  if(S.turn==='G'&&S.place>0){ const m=ms.find(m=>m.to===i); if(m) play(m); return; }
+  const mine=S.turn==='G'?1:2;
+  if(S.b[i]===mine){ sel=i; render(); return; }
+  if(sel!==null){ const m=ms.find(m=>m.from===sel&&m.to===i); if(m) play(m); }
+}
+function render(){
+  const ms=(human()&&!busy)?moves(S):[]; const targets=new Set(ms.filter(m=>sel===null? (S.turn==='G'&&S.place>0) : m.from===sel).map(m=>m.to));
+  let h='';
+  for(let i=0;i<5;i++){ h+=`<line x1="0" y1="${i}" x2="4" y2="${i}" stroke="#6b3b17" stroke-width=".045"/><line x1="${i}" y1="0" x2="${i}" y2="4" stroke="#6b3b17" stroke-width=".045"/>`; }
+  h+=`<line x1="0" y1="0" x2="4" y2="4" stroke="#6b3b17" stroke-width=".045"/><line x1="4" y1="0" x2="0" y2="4" stroke="#6b3b17" stroke-width=".045"/>`;
+  h+=`<polygon points="2,0 4,2 2,4 0,2" fill="none" stroke="#6b3b17" stroke-width=".045"/>`;
+  for(let i=0;i<25;i++){ const x=i%5, y=i/5|0; const p=S.b[i];
+    h+=`<g class="pt" data-i="${i}"><circle cx="${x}" cy="${y}" r=".34" fill="transparent"/>`;
+    if(targets.has(i)) h+=`<circle cx="${x}" cy="${y}" r=".16" fill="#2a9d8f" opacity=".8"/>`;
+    else if(!p) h+=`<circle cx="${x}" cy="${y}" r=".08" fill="#6b3b17"/>`;
+    if(p){ h+=`<circle cx="${x}" cy="${y}" r=".33" fill="${p===2?'#f4a261':'#fdfbf3'}" stroke="${sel===i?'#2a9d8f':'#4a1a10'}" stroke-width="${sel===i?.07:.035}"/><text x="${x}" y="${y+.13}" font-size=".38" text-anchor="middle">${p===2?'🐯':'🐐'}</text>`; }
+    h+='</g>'; }
+  $('b').innerHTML=h;
+  $('b').querySelectorAll('.pt').forEach(g=>g.onclick=()=>click(+g.dataset.i));
+  $('toPlace').textContent=S.place; $('cap').textContent=S.cap+' / 5'; $('trap').textContent=trapped(S)+' / 4';
+}
+$('newBtn').onclick=newGame; $('side').onchange=newGame;
+$('undoBtn').onclick=()=>{ if(busy||!hist.length) return; // undo back to the human's last turn
+  do { S=hist.pop(); } while(hist.length && !human()); sel=null; $('over').style.display='none'; render(); next(); };
+$('rulesBtn').onclick=()=>{ $('op').innerHTML=`<h2>How to play</h2><p style="text-align:left">Bagh Chal is Nepal's traditional game of <b>4 tigers against 20 goats</b>.<br><br>🐐 <b>Goats</b> first place all 20 goats one by one on empty points, then move them one step along a line. Goats win by <b>trapping all four tigers</b> so they cannot move.<br><br>🐯 <b>Tigers</b> move one step along a line, or <b>jump over a goat</b> to the empty point straight behind it to capture it. Tigers win by capturing <b>5 goats</b>.<br><br>Diagonal moves are only possible along the drawn diagonal lines.</p><button onclick="document.getElementById('over').style.display='none'">Got it</button>`; $('over').style.display='flex'; };
+newGame();
+}
+</script>
+</body>
+</html>

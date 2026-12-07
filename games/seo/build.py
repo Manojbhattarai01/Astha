@@ -45,7 +45,7 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--acc);font-size:14px}
 .prev{padding:4px 2px;font-size:15px}.prev h3{font-size:16px;margin:12px 0 4px}.prev ul{padding-left:20px;margin:4px 0}
 .empty{color:var(--mute);text-align:center;padding:30px}
 </style></head><body>
-<header><h1>Text for every game page</h1><p>36 games, each with the five admin fields. Tap <b>Copy</b> and paste into the matching box on boardgamess.com.</p></header>
+<header><h1>Text for every game page</h1><p>__N__ games, each with the five admin fields. Tap <b>Copy</b> and paste into the matching box on boardgamess.com.</p></header>
 <div class="bar"><input id="q" type="search" placeholder="Search a game…" aria-label="Search games"><select id="jump" aria-label="Jump to game"></select></div>
 <main id="list"></main>
 <script>
@@ -75,5 +75,5 @@ draw();
 }
 </script></body></html>"""
 out = os.path.join(os.path.dirname(__file__), 'index.html')
-open(out, 'w').write(page.replace('__DATA__', data))
+open(out, 'w').write(page.replace("__DATA__", data).replace("__N__", str(len(G))))
 print('wrote', out)

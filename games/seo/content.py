@@ -907,3 +907,220 @@ add("Rummy Tiles", "rummy-tiles", "Strategy, Family",
 </ul>
 <p>Play against 1 to 3 bots. Free on any device.</p>
 """)
+
+add("Bagh Chal", "bagh-chal", "Strategy, Classic",
+"Nepal's classic hunt game: 4 tigers against 20 goats. Trap every tiger or capture 5 goats to win.",
+"Bagh Chal — Play Tigers and Goats Online Free",
+"Play Bagh Chal online free, the traditional tigers and goats game from Nepal. Trap all four tigers or capture five goats. Play the AI or a friend.",
+"""
+<p><strong>Bagh Chal</strong> (“move the tiger”) is a traditional strategy game from Nepal, played for hundreds of years on a 5 × 5 grid of lines. One side has <strong>4 tigers</strong>, the other has <strong>20 goats</strong>. The two sides want very different things, which makes every game a tense hunt.</p>
+<h3>How to play</h3>
+<ul>
+<li>The four tigers start on the four corners. Goats start off the board.</li>
+<li><strong>Goats</strong> move first. In the first phase they place one goat per turn on any empty point. Once all 20 are placed, goats move one step along a line to an empty point.</li>
+<li><strong>Tigers</strong> move one step along a line, or <strong>jump over a goat</strong> to the empty point straight behind it, capturing that goat.</li>
+<li>Diagonal moves are only allowed along the drawn diagonal lines.</li>
+</ul>
+<h3>How to win</h3>
+<ul>
+<li><strong>Tigers win</strong> by capturing 5 goats.</li>
+<li><strong>Goats win</strong> by trapping all four tigers so none of them can move.</li>
+<li>If 200 moves pass without a winner, the game is a draw.</li>
+</ul>
+<h3>Game modes</h3>
+<ul>
+<li>Play as <strong>Goats</strong> or <strong>Tigers</strong> against the computer, or choose <strong>2 Players</strong> to play a friend on one device.</li>
+<li>Three AI levels: Easy, Normal and Hard. Use <strong>Undo</strong> to take back a move.</li>
+</ul>
+<h3>Tips to win</h3>
+<ul>
+<li>As goats, fill the edges and corners first and keep goats in solid groups. A goat with an empty point behind it can be jumped.</li>
+<li>As tigers, stay in the centre where you have the most lines, and spread out so the goats cannot block you all.</li>
+<li>Goats should never hurry: patience wins the long game.</li>
+</ul>
+<p>Free to play in your browser on mobile, tablet or desktop. No download needed.</p>
+""")
+
+add("Mahjong Solitaire", "mahjong", "Puzzle, Classic",
+"Match pairs of free tiles to clear the board. Three layouts, hints, undo and shuffle.",
+"Mahjong Solitaire — Free Tile Matching Puzzle Online",
+"Play Mahjong Solitaire free: match pairs of free tiles to clear the Pyramid, Fortress or Bridge layout. Every deal can be solved. Hints and undo.",
+"""
+<p><strong>Mahjong Solitaire</strong> is a relaxing tile matching puzzle. 108 tiles are stacked in layers, and your goal is to remove them all by matching pairs. Every deal is built to be solvable, so a clear board is always possible.</p>
+<h3>How to play</h3>
+<ul>
+<li>Tap a <strong>free tile</strong>, then tap a matching free tile to remove both.</li>
+<li>A tile is free when <strong>no tile lies on top of it</strong> and its <strong>left or right side is open</strong>. Blocked tiles look darker.</li>
+<li>Tiles match when they are exactly the same: dots, bamboo, characters, winds and dragons.</li>
+<li><strong>Flower</strong> tiles match any other flower, and <strong>season</strong> tiles match any other season.</li>
+<li>Clear every tile to win. Your time is shown at the top.</li>
+</ul>
+<h3>Helpful buttons</h3>
+<ul>
+<li><strong>Hint</strong> flashes a pair you can take.</li>
+<li><strong>Undo</strong> brings back your last pair.</li>
+<li><strong>Shuffle</strong> mixes the remaining tiles when you run out of moves.</li>
+<li>“Moves available” shows how many pairs you can take right now.</li>
+</ul>
+<h3>Layouts</h3>
+<ul>
+<li><strong>Pyramid</strong> — a tall stack in the middle.</li>
+<li><strong>Fortress</strong> — walls and towers around a centre.</li>
+<li><strong>Bridge</strong> — two wings joined by a raised path.</li>
+</ul>
+<h3>Tips to win</h3>
+<ul>
+<li>Free tiles from tall stacks and long rows first. They block the most tiles.</li>
+<li>When three or four identical tiles are free, think about which pair opens up more of the board.</li>
+<li>Don't rush the last tiles of a kind. Keep a pair for a tile that is still buried.</li>
+</ul>
+<p>Free to play on phone, tablet or computer. No download, no sign up.</p>
+""")
+
+add("Shade Guess", "shade-guess", "Party, Family",
+"Give a one-word clue for a secret colour and let the others find it on a grid of 288 shades.",
+"Shade Guess — Free Colour Clue Party Game Online",
+"Play Shade Guess free: describe a secret colour with one word and guess shades on a 288 colour grid. Score by landing close. Play vs 2 bots.",
+"""
+<p><strong>Shade Guess</strong> is a colourful party game about how people see colour. One player secretly gets a colour from a grid of <strong>288 shades</strong> and describes it with a single word. Everyone else tries to place a marker on that exact shade.</p>
+<h3>How to play</h3>
+<ul>
+<li>Each round one player is the <strong>clue giver</strong>. The role moves around the table each round.</li>
+<li>The clue giver sees a secret colour and types a <strong>one-word clue</strong>, such as “banana”, “ocean” or “olive”.</li>
+<li>Each other player taps the grid to place a marker on the colour they think it is.</li>
+<li>The clue giver then gives a <strong>second word</strong>, and everyone places a second marker.</li>
+<li>The secret colour is shown and points are scored. After 6 rounds, the most points wins.</li>
+</ul>
+<h3>Scoring</h3>
+<ul>
+<li>Marker on the exact square: <strong>3 points</strong>.</li>
+<li>Marker next to it (one square away): <strong>2 points</strong>.</li>
+<li>Marker two squares away: <strong>1 point</strong>.</li>
+<li>The clue giver scores <strong>1 point</strong> for every marker within one square, so good clues pay off.</li>
+</ul>
+<h3>Tips to win</h3>
+<ul>
+<li>Pick clues from everyday things: fruits, flowers, gemstones, the sea and the sky.</li>
+<li>Use the second word to fix the lightness, e.g. “mint” then “pale” or “dark”.</li>
+<li>When guessing, aim between two possible shades. Being close still scores.</li>
+</ul>
+<p>Play against two computer players who understand about 170 colour words. Free in your browser on any device.</p>
+""")
+
+add("Chai Stall", "chai-stall", "Strategy, Family",
+"Run a tea stall: gather spices, milk and sugar, then serve customers their perfect chai first to 18 points.",
+"Chai Stall — Free Tea Making Strategy Game Online",
+"Play Chai Stall free: collect lemon, mint, rose and spices from the market and serve customers perfect cups of chai. Reach 18 points to beat the bot.",
+"""
+<p><strong>Chai Stall</strong> is a cosy set collection game. You and a rival run tea stalls side by side in a busy market. Customers ask for cups of chai with special ingredients. Gather the right spices, serve them first and earn points and tips.</p>
+<h3>How to play</h3>
+<p>On your turn, take <strong>one</strong> action:</p>
+<ul>
+<li><strong>Market</strong> — pay 1 coin and take a whole <strong>row (➡)</strong> or <strong>column (⬇)</strong> of three spices from the 3 × 3 spice market: lemon, mint, rose, clove, cinnamon and cardamom.</li>
+<li><strong>Pantry</strong> — take one <strong>milk</strong> or <strong>sugar</strong> for free.</li>
+<li><strong>Serve</strong> — if your tray holds every ingredient a customer wants, serve them to score their points and collect a tip.</li>
+<li><strong>Rest</strong> — gain 2 coins.</li>
+</ul>
+<h3>Scoring</h3>
+<ul>
+<li>Orders with more ingredients are worth more: 2 items = 2 points, 3 items = 4 points, 4 items = 7 points.</li>
+<li>Orders <strong>without milk or sugar</strong> get +1 bonus point.</li>
+<li>Your tray holds only <strong>8 items</strong>, so plan which orders you are going for.</li>
+<li>The first player to reach <strong>18 points</strong> wins.</li>
+</ul>
+<h3>Tips to win</h3>
+<ul>
+<li>Look for a market row or column that fills two orders at once.</li>
+<li>Watch your rival's tray. If they are one spice from a big order, take that line first.</li>
+<li>Don't run out of coins. A well-timed rest keeps you buying.</li>
+</ul>
+<p>Play against a computer rival. Free in your browser on mobile or desktop.</p>
+""")
+
+add("Carrom", "carrom", "Sports, Classic",
+"Flick the striker and sink all your coins and the red Queen before the computer does.",
+"Carrom — Play Carrom Board Game Online Free",
+"Play Carrom online free: aim the striker, pocket your white coins and cover the red Queen. Real physics and three bot levels. No download needed.",
+"""
+<p><strong>Carrom</strong> is a much-loved table game from South Asia, played on a square wooden board with a pocket in each corner. Flick the striker to knock your coins into the pockets. This version has real physics, so every shot bounces and spins just like on a real board.</p>
+<h3>How to play</h3>
+<ul>
+<li>You play the <strong>white</strong> coins. The computer plays <strong>black</strong>.</li>
+<li>Move the <strong>slider</strong> to place the striker on your baseline.</li>
+<li>Press on the striker and <strong>drag back</strong> to aim, like a slingshot. The further you pull, the harder the shot. Let go to shoot.</li>
+<li>Pocket one of your coins and you <strong>shoot again</strong>. Otherwise it is the other player's turn.</li>
+</ul>
+<h3>The Queen</h3>
+<ul>
+<li>The red <strong>Queen</strong> can be pocketed after you have pocketed at least one of your own coins.</li>
+<li>After pocketing the Queen you must <strong>cover</strong> it by pocketing one of your coins in the same or the next shot. If you don't, the Queen goes back to the centre.</li>
+<li>The Queen must be pocketed and covered before your last coin goes in.</li>
+</ul>
+<h3>Fouls</h3>
+<ul>
+<li>Pocketing the striker is a <strong>foul</strong>: one of your pocketed coins returns to the centre and your turn ends.</li>
+</ul>
+<h3>How to win</h3>
+<p>Be the first to pocket all <strong>9 of your coins</strong> with the Queen gone. Choose Easy, Normal or Hard for the computer.</p>
+<h3>Tips</h3>
+<ul>
+<li>Soft shots are often better. A gentle hit keeps the striker out of the pockets.</li>
+<li>Line up a coin that sits close to a pocket, then aim at the side of the coin facing away from that pocket.</li>
+<li>Use the side cushions for bank shots when your coins are blocked.</li>
+</ul>
+<p>Free to play in your browser on phone, tablet or computer.</p>
+""")
+
+add("Tower Tumble", "tower-tumble", "Skill, Party",
+"Slide blocks out of a wobbly wooden tower and stack them on top. Don't be the one who knocks it over!",
+"Tower Tumble — Free Block Stacking Tower Game Online",
+"Play Tower Tumble free: slide wooden blocks out of a wobbly tower and stack them on top with real physics. Don't topple it! Play vs 1 to 3 bots.",
+"""
+<p><strong>Tower Tumble</strong> is a steady-hand stacking game with real physics. A tall tower of wooden blocks stands on the table. Players take turns pulling one block out and placing it on top. The tower grows taller and wobblier, until someone makes it fall.</p>
+<h3>How to play</h3>
+<ul>
+<li>The tower has 16 layers. Layers alternate between <strong>three short blocks</strong> and <strong>two long blocks</strong>, so each block rests across the ones below.</li>
+<li>On your turn, press on a block and <strong>drag it sideways</strong> slowly to slide it out of the tower.</li>
+<li>You may not take blocks from the top layer, or from the layer below it while the top layer is still unfinished.</li>
+<li>Once the block is out, <strong>tap the top of the tower</strong> to place it in a free spot.</li>
+<li>Then the next player takes a turn.</li>
+</ul>
+<h3>How to win</h3>
+<p>Whoever makes the tower <strong>fall loses</strong>. Everyone else wins! The game counts how many moves the tower survived.</p>
+<h3>Tips</h3>
+<ul>
+<li>The middle block of a full short layer is the safest pull: the blocks on either side still hold up the layer above.</li>
+<li>Edge blocks and long blocks carry more weight. Pull them out only near the top, where there is little weight above them.</li>
+<li>Go slowly. A fast pull can drag the whole tower with it.</li>
+</ul>
+<p>Play against 1, 2 or 3 computer players. Free in your browser on mobile or desktop.</p>
+""")
+
+add("Critter Stack", "critter-stack", "Skill, Kids",
+"Roll the die and stack cute critters on a tree stump. Place all of yours first, but don't let them topple!",
+"Critter Stack — Free Animal Stacking Game for Kids",
+"Play Critter Stack free: roll the die and stack sheep, penguins, turtles and more on a wobbly pile with real physics. Place all your critters first!",
+"""
+<p><strong>Critter Stack</strong> is a cheerful stacking game for all ages. Every player has the same seven critters: a sheep, penguin, turtle, hedgehog, frog, cat and snake. Take turns stacking them on a tree stump. The pile gets wobblier with every critter, and real physics decides what stays up!</p>
+<h3>How to play</h3>
+<ul>
+<li>Tap <strong>Roll</strong>. The die tells you to stack <strong>one</strong> or <strong>two</strong> critters this turn.</li>
+<li>Tap a critter in your hand, then slide your finger (or mouse) across the board to aim.</li>
+<li>Use the <strong>⟲ ⟳ Turn</strong> buttons to rotate it, then press <strong>Drop!</strong></li>
+<li>Wait for the stack to settle before the next critter.</li>
+</ul>
+<h3>When critters fall</h3>
+<ul>
+<li>If critters fall off the stump, the player who dropped takes back <strong>up to two</strong> of them.</li>
+<li>Any other fallen critters go into the box and are out of the game.</li>
+</ul>
+<h3>How to win</h3>
+<p>The first player to stack <strong>all of their critters</strong> wins.</p>
+<h3>Tips</h3>
+<ul>
+<li>Flat critters like the turtle and snake make great bases for the next player — or for you.</li>
+<li>Drop round critters like the sheep and hedgehog into gaps where they can't roll away.</li>
+<li>Rotate long critters to bridge two others. It makes the stack stronger.</li>
+</ul>
+<p>Play against 1 to 3 computer players. Great for kids and families. Free on any device.</p>
+""")

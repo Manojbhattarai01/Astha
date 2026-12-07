@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tower Tumble — pull, stack, don't topple</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:linear-gradient(#bde0fe,#e7f1ff); color:#1d2b3a; min-height:100vh; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:#1d3557; color:#fff; flex-wrap:wrap; gap:8px; }
+  h1 { margin:0; font-size:20px; letter-spacing:1px; }
+  button, select { font:inherit; border:0; border-radius:8px; padding:8px 12px; cursor:pointer; background:#fff; color:#1d3557; font-weight:700; }
+  main { display:flex; gap:14px; padding:12px; justify-content:center; flex-wrap:wrap; align-items:flex-start; }
+  canvas { width:min(94vw,520px); height:auto; display:block; border-radius:16px; background:linear-gradient(#e8f4ff,#cfe6ff); box-shadow:0 10px 26px rgba(29,53,87,.25); touch-action:none; }
+  aside { width:min(94vw,290px); display:flex; flex-direction:column; gap:10px; }
+  .box { background:#fff; border-radius:12px; padding:12px; box-shadow:0 2px 8px rgba(0,0,0,.08); }
+  #status { min-height:52px; font-size:15px; }
+  .pl { display:flex; justify-content:space-between; padding:5px 8px; border-radius:8px; }
+  .pl.on { background:#ffe8a3; }
+  #over { position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; align-items:center; justify-content:center; z-index:9; }
+  .panel { background:#fff; border-radius:14px; padding:22px; max-width:440px; text-align:center; line-height:1.5; }
+  .panel button { background:#1d3557; color:#fff; }
+</style>
+</head>
+<body>
+<header><h1>🧱 TOWER TUMBLE</h1><div>Bots <select id="nb"><option>1</option><option selected>2</option><option>3</option></select> <button id="rulesBtn">Rules</button> <button id="newBtn">New game</button></div></header>
+<main>
+  <canvas id="cv" width="520" height="720"></canvas>
+  <aside>
+    <div class="box" id="status"></div>
+    <div class="box" id="players"></div>
+    <div class="box" style="font-size:13px;line-height:1.5"><b>Tip:</b> press on a block and drag it <b>sideways</b> slowly to slide it out. Blocks that carry no weight slide easily; tight ones drag the tower with them!</div>
+  </aside>
+</main>
+<div id="over"><div class="panel" id="op"></div></div>
+<script src="matter.min.js"></script>
+<script>
+{
+const {Engine,Bodies,Body,Composite,Query}=Matter;
+const $=id=>document.getElementById(id);
+const cv=$('cv'), ctx=cv.getContext('2d');
+const W=520, H=720, BW=58, BH=22, GAP=1, LAYERS=16, CX=W/2, GROUND=H-40, SPAN=3*BW+2*GAP;
+const nSlots=l=>l%2?2:3, bw=l=>l%2?(SPAN-GAP)/2:BW;
+const NAMES=['You','Bram (bot)','Coco (bot)','Dex (bot)'];
+let engine, blocks, G, drag=null, hover=null;
+function slotX(s,l){ const w=bw(l); return CX-SPAN/2+w/2+s*(w+GAP); }
+function layerY(l){ return GROUND-BH/2-l*BH; }
+function addBlock(layer,slot,y){
+  const b=Bodies.rectangle(slotX(slot,layer),y??layerY(layer),bw(layer),BH+(Math.random()-.5)*0.9,{friction:0.55,frictionStatic:0.9,restitution:0,density:0.002,slop:0.02,collisionFilter:{group:-(layer+1)}});
+  b.layer=layer; b.slot=slot; b.w=bw(layer); b.restY=layerY(layer); b.shade=Math.random(); Composite.add(engine.world,b); blocks.push(b); return b;
+}
+function newGame(){
+  engine=Engine.create({positionIterations:20,velocityIterations:16,enableSleeping:true}); engine.gravity.y=1;
+  Composite.add(engine.world,Bodies.rectangle(CX,GROUND+40,W*3,80,{isStatic:true,friction:1}));
+  blocks=[]; for(let l=0;l<LAYERS;l++) for(let s=0;s<nSlots(l);s++) addBlock(l,s);
+  const n=1+(+$('nb').value);
+  G={n, turn:0, phase:'pull', held:null, over:false, settle:0, pulls:0};
+  $('over').style.display='none'; status('Your turn: drag a block sideways out of the tower.'); renderPlayers();
+}
+function status(t){ $('status').innerHTML=t; }
+function renderPlayers(){ $('players').innerHTML=NAMES.slice(0,G.n).map((n,i)=>`<div class="pl ${i===G.turn&&!G.over?'on':''}">${n}</div>`).join('')+`<small>Blocks moved: ${G.pulls}</small>`; }
+const topLayer=()=>Math.max(...blocks.map(b=>b.layer));
+function layerCount(l){ return blocks.filter(b=>b.layer===l).length; }
+function canPull(b){ const t=topLayer(); if(b.layer>=t) return false; if(b.layer===t-1 && layerCount(t)<nSlots(t)) return false; return true; }
+const range=n=>[...Array(n).keys()];
+function nextSlot(){ const t=topLayer(); if(layerCount(t)<nSlots(t)){ const used=blocks.filter(b=>b.layer===t).map(b=>b.slot); return {layer:t,free:range(nSlots(t)).filter(s=>!used.includes(s))}; } return {layer:t+1,free:range(nSlots(t+1))}; }
+function pos(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function blockAt(p){ return Query.point(blocks,p)[0]; }
+cv.addEventListener('pointerdown',e=>{
+  if(G.over||G.turn!==0) return; const p=pos(e);
+  if(G.phase==='pull'){ const b=blockAt(p); if(!b) return; if(!canPull(b)){ status('You can\'t take blocks from the top layers. Pick a lower block.'); return; } drag={b,ox:p.x-b.position.x,tx:p.x}; G.held=b; cv.setPointerCapture(e.pointerId); }
+  else if(G.phase==='place'){ const ns=nextSlot(); const s=ns.free.map(s=>[s,Math.abs(p.x-slotX(s,ns.layer))]).filter(([s])=>ns.free.includes(s)).sort((a,b)=>a[1]-b[1])[0]; if(s) placeTop(s[0]); }
+});
+cv.addEventListener('pointermove',e=>{ const p=pos(e); if(drag) drag.tx=p.x; hover=p; });
+cv.addEventListener('pointerup',()=>{ drag=null; });
+function placeTop(slot){
+  const ns=nextSlot(); const b=addBlock(ns.layer,slot,layerY(ns.layer)-6);
+  G.phase='settle'; G.settle=0; G.pulls++; status('Placing…'); renderPlayers();
+}
+function collapsed(){
+  return blocks.some(b=>b!==G.held && (b.position.y>b.restY+BH*0.85 || Math.abs(b.angle)>0.45 || Math.abs(b.position.x-slotX(b.slot,b.layer))>b.w*1.2));
+}
+function lose(){
+  G.over=true; renderPlayers();
+  $('op').innerHTML=`<h2>💥 CRASH!</h2><p>${G.turn===0?'You knocked the tower over.':NAMES[G.turn]+' knocked the tower over.'}<br>The tower survived ${G.pulls} moves.</p><button onclick="document.getElementById('newBtn').click()">Play again</button>`;
+  setTimeout(()=>$('over').style.display='flex',900);
+}
+function tick(){
+  // pulling: drive the held block toward the pointer sideways
+  if(G.phase==='pull' && G.held && !G.over){
+    const b=G.held; let tx=drag?drag.tx-drag.ox:null;
+    if(G.turn!==0) tx=G.botTarget;
+    if(tx!=null){ const vx=Math.max(-2.2,Math.min(2.2,(tx-b.position.x)*0.15)); Body.setVelocity(b,{x:vx,y:b.velocity.y}); Body.setAngularVelocity(b,b.angularVelocity*0.5); Matter.Sleeping.set(b,false); }
+    if(Math.abs(b.position.x-CX)>SPAN/2+b.w/2+6){ Composite.remove(engine.world,b); blocks.splice(blocks.indexOf(b),1); G.held=null; drag=null; G.phase='place';
+      if(G.turn===0) status('Nice! Now tap the top of the tower to place your block.'); else setTimeout(()=>{ const ns=nextSlot(); placeTop(ns.free[Math.random()*ns.free.length|0]); },600); }
+  }
+  Engine.update(engine,1000/60);
+  if(!G.over && collapsed()){ lose(); }
+  if(G.phase==='settle' && !G.over){ G.settle++; if(G.settle>75){ G.turn=(G.turn+1)%G.n; G.phase='pull'; renderPlayers(); if(G.turn===0) status('Your turn: drag a block sideways out of the tower.'); else botTurn(); } }
+  draw(); requestAnimationFrame(tick);
+}
+function botTurn(){
+  status(`${NAMES[G.turn]} is studying the tower…`);
+  setTimeout(()=>{ if(G.over) return;
+    const top=topLayer(); const cand=blocks.filter(canPull).map(b=>{ const n=layerCount(b.layer), above=top-b.layer; let s=Math.random()*3;
+      if(b.layer%2===0){ if(n===3&&b.slot===1) s+=8; else if(n===3) s+= above<4?4:-2; else if(n===2){ const other=blocks.find(o=>o.layer===b.layer&&o!==b); s+= other.slot===1?(above<4?3:-3):-8; } else s-=10; }
+      else { s+= n===2? (above<3?2:-5) : -10; }
+      s-=b.layer*0.05; return [s,b]; }).sort((a,b)=>b[0]-a[0]);
+    const b=cand[0][1]; G.held=b; const dir=b.slot===0?-1:b.slot===nSlots(b.layer)-1?1:(Math.random()<.5?-1:1); G.botTarget=b.position.x+dir*(BW*3); status(`${NAMES[G.turn]} pulls a block…`);
+  },900);
+}
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#8fbf7a'; ctx.fillRect(0,GROUND,W,H-GROUND); ctx.fillStyle='#6a9c58'; ctx.fillRect(0,GROUND,W,5);
+  ctx.fillStyle='#c9a26b'; ctx.fillRect(CX-BW*1.8,GROUND-2,BW*3.6,6);
+  const hb=G.phase==='pull'&&G.turn===0&&!drag&&hover?blockAt(hover):null;
+  blocks.forEach(b=>{
+    ctx.save(); ctx.translate(b.position.x,b.position.y); ctx.rotate(b.angle);
+    const w=b.w; const g=ctx.createLinearGradient(-w/2,0,w/2,0); const base=b.layer%2?[222,170,110]:[236,190,128]; const k=b.shade*14;
+    g.addColorStop(0,`rgb(${base[0]-k},${base[1]-k},${base[2]-k})`); g.addColorStop(1,`rgb(${base[0]-k-18},${base[1]-k-22},${base[2]-k-20})`);
+    ctx.fillStyle=g; ctx.fillRect(-w/2,-BH/2,w,BH);
+    ctx.strokeStyle=b===G.held?'#e63946':b===hb?(canPull(b)?'#2a9d8f':'#999'):'rgba(90,55,20,.55)'; ctx.lineWidth=b===G.held||b===hb?3:1.2; ctx.strokeRect(-w/2+.5,-BH/2+.5,w-1,BH-1);
+    ctx.strokeStyle='rgba(120,75,30,.25)'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(-w/2+6,-3); ctx.quadraticCurveTo(0,-6+b.shade*6,w/2-6,-2); ctx.stroke();
+    ctx.restore();
+  });
+  if(G.phase==='place'&&G.turn===0&&!G.over){ const ns=nextSlot(); const lw=bw(ns.layer); ns.free.forEach(s=>{ ctx.fillStyle='rgba(42,157,143,.35)'; ctx.strokeStyle='#2a9d8f'; ctx.setLineDash([5,4]); ctx.lineWidth=2; ctx.fillRect(slotX(s,ns.layer)-lw/2,layerY(ns.layer)-BH/2,lw,BH); ctx.strokeRect(slotX(s,ns.layer)-lw/2,layerY(ns.layer)-BH/2,lw,BH); ctx.setLineDash([]); }); }
+}
+$('newBtn').onclick=newGame; $('nb').onchange=newGame;
+$('rulesBtn').onclick=()=>{ $('op').innerHTML=`<h2>How to play</h2><p style="text-align:left">Take turns removing one block from the tower and stacking it on top. Layers alternate between three short blocks and two long ones, so each long block bridges the blocks below it.<br><br>• Press a block and drag it <b>sideways</b> to slide it out. You may not take blocks from the top layer (or the layer below it while the top is unfinished).<br>• Once it is out, tap the top of the tower to place it in a free spot.<br>• Loose blocks slide out easily. Blocks that carry weight drag the tower with them — go slowly!<br><br>Whoever makes the tower fall <b>loses</b>.</p><button onclick="document.getElementById('over').style.display='none'">Got it</button>`; $('over').style.display='flex'; };
+newGame(); tick();
+}
+</script>
+</body>
+</html>
