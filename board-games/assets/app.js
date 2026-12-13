@@ -282,11 +282,11 @@ function bgRestart() {
     btn.textContent = on ? '🔔 Notifications on' : btn.dataset.label;
   }
 
-  function subscribe() {
+  function subscribe(quiet) {
     // Must be asked straight from the tap.
     return Notification.requestPermission().then(function (p) {
       if (p !== 'granted') {
-        say(p === 'denied' ? 'Notifications are blocked for this site. Allow them in your browser\'s site settings, then try again.' : 'No problem — tap the bell any time.', 7000);
+        if (!quiet) say(p === 'denied' ? 'Notifications are blocked for this site. Allow them in your browser\'s site settings, then try again.' : 'No problem — tap the bell any time.', 7000);
         throw null;
       }
       btn.disabled = true;
@@ -315,6 +315,7 @@ function bgRestart() {
     return current().then(function (sub) {
       if (!sub) return;
       var endpoint = sub.endpoint;
+      ls.set('bg-push-off', '1'); // turned off on purpose: never sign up again by itself
       return sub.unsubscribe().then(function () { return post({ action: 'unsubscribe', endpoint: endpoint }); });
     }).then(function () { show(false); say('Notifications turned off.', 4000); }).catch(function () {});
   }
@@ -324,6 +325,7 @@ function bgRestart() {
       if (confirm('Turn off notifications from this site?')) unsubscribe();
     } else {
       ls.set('bg-push-invite', '1');
+      try { localStorage.removeItem('bg-push-off'); } catch (e) {}
       subscribe();
     }
   });
@@ -335,7 +337,31 @@ function bgRestart() {
     if (on && Date.now() - Number(ls.get('bg-push-sync') || 0) > 7 * 864e5) {
       post({ subscription: sub.toJSON() }).then(function (r) { if (r.ok) ls.set('bg-push-sync', String(Date.now())); }).catch(function () {});
     }
-    // A friendly invitation (once) before the browser's own question.
+    if (on || ls.get('bg-push-off')) return;
+    // Allowed before (e.g. the app was reinstalled): sign up again without asking.
+    if (Notification.permission === 'granted') { subscribe(true); return; }
+    // Installed app (home screen): ask on the very first tap, no button needed.
+    // Browsers only allow the question right after a tap, so it cannot be fully automatic.
+    if (standalone && body.dataset.pushAuto && Notification.permission === 'default') {
+      var asked = false;
+      document.addEventListener('click', function first(e) {
+        if (asked) return;
+        asked = true;
+        document.removeEventListener('click', first, true);
+        ls.set('bg-push-invite', '1');
+        if (btn.contains(e.target)) return; // the bell itself asks
+        var a = e.target.closest && e.target.closest('a[href]');
+        if (a && !a.target && a.origin === location.origin && !e.defaultPrevented) {
+          // Opening a page would hide the question: ask first, then go.
+          e.preventDefault();
+          subscribe(true).finally(function () { location.href = a.href; });
+        } else {
+          subscribe(true);
+        }
+      }, true);
+      return;
+    }
+    // In the browser: a friendly invitation (once) before the browser's own question.
     var text = body.dataset.pushInvite;
     if (!on && text && Notification.permission === 'default' && !ls.get('bg-push-invite')) {
       setTimeout(function invite() {

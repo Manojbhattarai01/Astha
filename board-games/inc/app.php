@@ -209,6 +209,7 @@ function default_settings(): array
             'invite_text' => 'Get a notification when we add new games?',
             'invite_wait' => 40,
             'auto_new'    => true,
+            'auto_app'    => true,
         ],
     ];
 }
@@ -873,7 +874,7 @@ function page_head(string $title, string $description = '', string $bodyClass = 
 <?php endforeach; ?>
 <?= $site['head_code'] /* AdSense auto-ads / verification code, entered by the admin */ ?>
 </head>
-<body class="<?= e($bodyClass) ?>" data-base="<?= e(base_url()) ?>" data-pwa="<?= !empty($site['pwa']) ? '1' : '0' ?>"<?php if (!empty($s['push']['enabled'])): ?> data-push="<?= e(base_url()) ?>push-subscribe.php"<?php if (!empty($s['push']['invite'])): ?> data-push-invite="<?= e($s['push']['invite_text']) ?>" data-push-wait="<?= (int) $s['push']['invite_wait'] ?>"<?php endif; endif; ?>>
+<body class="<?= e($bodyClass) ?>" data-base="<?= e(base_url()) ?>" data-pwa="<?= !empty($site['pwa']) ? '1' : '0' ?>"<?php if (!empty($s['push']['enabled'])): ?> data-push="<?= e(base_url()) ?>push-subscribe.php"<?php if (!empty($s['push']['auto_app'])): ?> data-push-auto="1"<?php endif; ?><?php if (!empty($s['push']['invite'])): ?> data-push-invite="<?= e($s['push']['invite_text']) ?>" data-push-wait="<?= (int) $s['push']['invite_wait'] ?>"<?php endif; endif; ?>>
 <?php
     $h = $s['header'];
     $logo = $site['logo'] ? base_url() . ltrim($site['logo'], '/') : '';

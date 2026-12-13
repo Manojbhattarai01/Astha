@@ -68,6 +68,7 @@ $SCHEMA = [
     'push' => [
         ['push.enabled', 'Let visitors sign up for notifications', 'bool', 'Adds a button to the menu. Visitors tap it once and allow notifications. Works on Chrome, Edge, Firefox, Android, Mac Safari, and on iPhone/iPad when the site is added to the home screen (iOS 16.4 or newer).'],
         ['push.button', 'Button text in the menu', 'text', ''],
+        ['push.auto_app', 'Installed app: ask everyone automatically on their first tap', 'bool', 'People who added the site to their home screen (or installed it) get the “Allow notifications?” question on their first tap — no button or pop-up needed. Phones and browsers do not allow notifications without the person tapping Allow once, so this is as automatic as it can be.'],
         ['push.invite', 'Also ask visitors with a small pop-up (once)', 'bool', 'A friendly question at the bottom of the screen. Visitors who say no are not asked again.'],
         ['push.invite_text', 'Pop-up question', 'text', ''],
         ['push.invite_wait', 'Show the pop-up after … seconds on the site', 'number', 'Asking after people have played a little works better than asking straight away.'],
