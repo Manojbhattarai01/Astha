@@ -97,7 +97,7 @@ $cfg = json_encode([
 const CFG = <?= $cfg ?>;
 const PRE = 'bg-pre-' + CFG.version;
 const RUN = 'bg-run';
-const SKIP = /\/(admin\/|contact\.php|rate\.php|sw\.php|sitemap|robots)/;
+const SKIP = /\/(admin\/|contact\.php|rate\.php|push-subscribe\.php|sw\.php|sitemap|robots)/;
 const ADS = <?= $AD_HOSTS ?>;
 
 // Safari refuses redirected responses for page loads, so store a clean copy.
@@ -123,31 +123,43 @@ async function saveAll(urls) {
   await Promise.all([worker(), worker(), worker(), worker()]);
 }
 
+// Install quickly (site pages only) so the app — and notifications — work at once;
+// the games are saved in the background right after (see saveGames).
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(PRE);
     for (const u of CFG.core) { try { await save(cache, u); } catch (e) {} }
     await saveAll(CFG.pages);
-    for (const files of CFG.games) await saveAll(files);
-    await saveAll(CFG.external);
     await self.skipWaiting();
   })());
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil((async () => {
-    const first = !(await caches.keys()).some((k) => k.startsWith('bg-pre-') && k !== PRE);
-    for (const k of await caches.keys()) {
-      if (k.startsWith('bg-pre-') && k !== PRE) await caches.delete(k);
-    }
-    await self.clients.claim();
-    for (const c of await self.clients.matchAll({ type: 'window' })) c.postMessage({ type: first ? 'offline-ready' : 'offline-updated' });
-  })());
+  event.waitUntil(self.clients.claim());
+  saveGames(); // the open page also asks for this ('save-all'), which keeps the worker awake
 });
 
-// Page asks: "save these now" (e.g. a game that was too big to save up front).
+// Save every game for offline use. The previous version's copy is kept until this finishes.
+let saving = null;
+function saveGames() {
+  if (!saving) {
+    saving = (async () => {
+      for (const files of CFG.games) await saveAll(files);
+      await saveAll(CFG.external);
+      for (const k of await caches.keys()) {
+        if (k.startsWith('bg-pre-') && k !== PRE) await caches.delete(k);
+      }
+      for (const c of await self.clients.matchAll({ type: 'window' })) c.postMessage({ type: 'offline-ready' });
+    })().finally(() => { saving = null; });
+  }
+  return saving;
+}
+
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'save' && Array.isArray(event.data.urls)) {
+  if (!event.data) return;
+  if (event.data.type === 'save-all') event.waitUntil(saveGames());
+  // Page asks: "save these now" (e.g. a game that was too big to save up front).
+  if (event.data.type === 'save' && Array.isArray(event.data.urls)) {
     event.waitUntil(saveAll(event.data.urls).then(() => event.source && event.source.postMessage({ type: 'saved' })));
   }
 });
@@ -225,5 +237,37 @@ self.addEventListener('fetch', (event) => {
     }).catch(() => null);
     if (hit) { event.waitUntil(net); return hit; }
     return (await net) || new Response('Offline', { status: 504, statusText: 'Offline' });
+  })());
+});
+
+// Notifications sent from the admin panel.
+self.addEventListener('push', (event) => {
+  let msg = {};
+  try { msg = event.data ? event.data.json() : {}; } catch (e) { msg = { body: event.data ? event.data.text() : '' }; }
+  const opts = {
+    body: msg.body || '',
+    icon: msg.icon || CFG.base + 'assets/icons/icon-192.png',
+    badge: msg.badge || CFG.base + 'assets/icons/icon-192.png',
+    tag: msg.tag || 'bg-news',
+    data: { url: msg.url || CFG.base },
+  };
+  if (msg.image) opts.image = msg.image;
+  event.waitUntil(self.registration.showNotification(msg.title || CFG.name, opts));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = new URL((event.notification.data && event.notification.data.url) || CFG.base, self.location.origin).href;
+  event.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const w of wins) {
+      if (w.url === target && 'focus' in w) return w.focus();
+    }
+    for (const w of wins) {
+      if ('navigate' in w && new URL(w.url).origin === self.location.origin) {
+        try { await w.navigate(target); return w.focus(); } catch (e) {}
+      }
+    }
+    return self.clients.openWindow(target);
   })());
 });

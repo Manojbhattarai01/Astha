@@ -94,3 +94,11 @@ and messages are kept. Your old contact and disclaimer text moves onto the new C
 - `inc/app.php` settings, storage, header/footer layout
 - `admin/` admin panel · `assets/` CSS and JS
 - `data/` settings, games list, admin login, messages (created automatically, blocked from the web)
+
+## Push notifications
+
+Admin → **🔔 Notifications**. Visitors tap **🔔 Get updates** in the menu (or say yes to the small pop-up) and allow notifications.
+You then send a title, message and link to every subscribed device, or tick **Notify subscribers** when adding a game.
+Standard Web Push with VAPID keys made automatically in `data/push_keys.php` — no Firebase needed. Needs PHP OpenSSL + cURL and HTTPS.
+Works on Chrome, Edge, Firefox, Android, Mac Safari, and iPhone/iPad when the site is added to the home screen (iOS 16.4+).
+Keep `data/push_keys.php` when moving servers, or visitors have to sign up again.

@@ -92,7 +92,7 @@ function store_save(string $name, $data): void
         return;
     }
     // Keep the previous version and one copy per day (last 30 days) of the important files.
-    if (in_array($name, ['games', 'pages', 'settings', 'admin'], true) && store_read($file) !== null) {
+    if (in_array($name, ['games', 'pages', 'settings', 'admin', 'push_keys', 'push_subs'], true) && store_read($file) !== null) {
         @copy($file, DATA_DIR . "/$base.bak.php");
         $dir = store_backup_dir();
         if (!is_dir($dir)) {
@@ -201,6 +201,14 @@ function default_settings(): array
             'play_side'         => '',
             'play_bottom'       => '',
             'show_placeholders' => true,
+        ],
+        'push' => [
+            'enabled'     => true,
+            'button'      => '🔔 Get updates',
+            'invite'      => true,
+            'invite_text' => 'Get a notification when we add new games?',
+            'invite_wait' => 40,
+            'auto_new'    => true,
         ],
     ];
 }
@@ -865,7 +873,7 @@ function page_head(string $title, string $description = '', string $bodyClass = 
 <?php endforeach; ?>
 <?= $site['head_code'] /* AdSense auto-ads / verification code, entered by the admin */ ?>
 </head>
-<body class="<?= e($bodyClass) ?>" data-base="<?= e(base_url()) ?>" data-pwa="<?= !empty($site['pwa']) ? '1' : '0' ?>">
+<body class="<?= e($bodyClass) ?>" data-base="<?= e(base_url()) ?>" data-pwa="<?= !empty($site['pwa']) ? '1' : '0' ?>"<?php if (!empty($s['push']['enabled'])): ?> data-push="<?= e(base_url()) ?>push-subscribe.php"<?php if (!empty($s['push']['invite'])): ?> data-push-invite="<?= e($s['push']['invite_text']) ?>" data-push-wait="<?= (int) $s['push']['invite_wait'] ?>"<?php endif; endif; ?>>
 <?php
     $h = $s['header'];
     $logo = $site['logo'] ? base_url() . ltrim($site['logo'], '/') : '';
@@ -892,6 +900,7 @@ function page_head(string $title, string $description = '', string $bodyClass = 
         <a href="<?= e(link_url($n['url'])) ?>"><?= e($n['label']) ?></a>
       <?php endforeach; ?>
       <button type="button" class="install-btn" id="install-btn" hidden>📲 Install app</button>
+      <?php if (!empty($s['push']['enabled'])): ?><button type="button" class="install-btn push-btn" id="push-btn" hidden data-label="<?= e($s['push']['button']) ?>"><?= e($s['push']['button']) ?></button><?php endif; ?>
     </nav>
   </div>
 </header>

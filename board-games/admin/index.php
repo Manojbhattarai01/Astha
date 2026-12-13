@@ -65,6 +65,14 @@ $SCHEMA = [
         ['ads.play_side', 'Game page — sidebar', 'code', 'Recommended: 300×250 or 300×600.'],
         ['ads.play_bottom', 'Game page — below the game', 'code', ''],
     ],
+    'push' => [
+        ['push.enabled', 'Let visitors sign up for notifications', 'bool', 'Adds a button to the menu. Visitors tap it once and allow notifications. Works on Chrome, Edge, Firefox, Android, Mac Safari, and on iPhone/iPad when the site is added to the home screen (iOS 16.4 or newer).'],
+        ['push.button', 'Button text in the menu', 'text', ''],
+        ['push.invite', 'Also ask visitors with a small pop-up (once)', 'bool', 'A friendly question at the bottom of the screen. Visitors who say no are not asked again.'],
+        ['push.invite_text', 'Pop-up question', 'text', ''],
+        ['push.invite_wait', 'Show the pop-up after … seconds on the site', 'number', 'Asking after people have played a little works better than asking straight away.'],
+        ['push.auto_new', 'When I add a new game, tick “Notify subscribers” for me', 'bool', 'You can still untick it on the game form before publishing.'],
+    ],
 ];
 
 function get_path(array $arr, string $path)
@@ -227,6 +235,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $games[$idx] = $game;
                 }
                 games_save($games);
+                if (!empty($_POST['notify']) && !empty($game['enabled']) && push_supported() && push_subs()) {
+                    try {
+                        $r = push_notify(($isNew ? 'New game: ' : 'Updated: ') . $game['title'],
+                            $game['description'] !== '' ? $game['description'] : 'Play it free now.', game_url($slug), thumb_url($game));
+                        $msg .= ' Notification sent to ' . $r['sent'] . ' device' . ($r['sent'] === 1 ? '' : 's') . '.'
+                            . ($r['errors'] ? ' Some failed: ' . implode(' · ', $r['errors']) : '');
+                    } catch (Throwable $e) {
+                        $msg .= ' (The notification could not be sent: ' . $e->getMessage() . ')';
+                    }
+                }
                 flash($msg);
                 redirect('?tab=games');
 
@@ -242,6 +260,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 games_save($games);
                 flash($n . ' game(s) restored and live again. Open each one with Edit to set its category, description and picture.');
                 redirect('?tab=games');
+
+            case 'push_send':
+                if (!push_supported()) {
+                    throw new RuntimeException('This web server cannot send notifications (PHP needs the OpenSSL and cURL extensions).');
+                }
+                $link = (string) ($_POST['link'] ?? '');
+                $url = base_url();
+                $image = '';
+                if (str_starts_with($link, 'game:') && ($lg = game_find(substr($link, 5)))) {
+                    $url = game_url($lg['slug']);
+                    $image = !empty($_POST['with_image']) ? thumb_url($lg) : '';
+                } elseif ($link === 'custom') {
+                    $url = trim((string) ($_POST['custom_url'] ?? ''));
+                    if (!preg_match('#^(https?://|/)#', $url)) {
+                        throw new RuntimeException('The custom link must start with https:// or /');
+                    }
+                }
+                if (!push_subs()) {
+                    throw new RuntimeException('Nobody has signed up for notifications yet.');
+                }
+                $_SESSION['push_form'] = $_POST;
+                $r = push_notify((string) ($_POST['title'] ?? ''), (string) ($_POST['body'] ?? ''), $url, $image);
+                unset($_SESSION['push_form']);
+                flash('Notification sent to ' . $r['sent'] . ' device' . ($r['sent'] === 1 ? '' : 's') . '.'
+                    . ($r['removed'] ? ' ' . $r['removed'] . ' device(s) that turned notifications off were removed.' : '')
+                    . ($r['errors'] ? ' Some failed: ' . implode(' · ', $r['errors']) : ''), $r['sent'] || !$r['failed'] ? 'ok' : 'err');
+                redirect('?tab=push');
+
+            case 'push_log_clear':
+                store_save('push_log', []);
+                flash('History cleared.');
+                redirect('?tab=push');
 
             case 'games_texts':
                 $n = game_texts_store(true);
@@ -422,6 +472,7 @@ $TABS = [
     'contact'   => ['✉️', 'Contact details'],
     'seo'       => ['🔎', 'Google / SEO'],
     'footer'    => ['🔚', 'Footer'],
+    'push'      => ['🔔', 'Notifications'],
     'messages'  => ['💬', 'Messages'],
     'account'   => ['🔐', 'Login & Password'],
 ];
@@ -605,6 +656,10 @@ $siteUrl = '../';
             <p class="help" style="margin-top:-8px">Shown under the game together with real visitor ratings. Set “Starting ratings” to 0 to show only real ones.</p>
             <div class="field"><label class="switch"><input type="checkbox" name="enabled" value="1" <?= !empty($g['enabled']) ? 'checked' : '' ?>><span></span>Live on website</label></div>
             <div class="field"><label class="switch"><input type="checkbox" name="featured" value="1" <?= !empty($g['featured']) ? 'checked' : '' ?>><span></span>Show “Featured” badge</label></div>
+            <?php if (!empty($s['push']['enabled'])): $subsN = count(push_subs()); ?>
+            <div class="field"><label class="switch"><input type="checkbox" name="notify" value="1" <?= !$editing && !empty($s['push']['auto_new']) && $subsN ? 'checked' : '' ?>><span></span>🔔 Notify subscribers about this game</label>
+              <p class="help"><?= $subsN ? 'Sends “' . ($editing ? 'Updated' : 'New game') . ': <i>title</i>” with the short description and picture to ' . $subsN . ' device' . ($subsN === 1 ? '' : 's') . ' when you save.' : 'Nobody has signed up for <a href="?tab=push">notifications</a> yet.' ?></p></div>
+            <?php endif; ?>
           </div>
           <div>
             <div class="field drop">
@@ -706,6 +761,66 @@ $siteUrl = '../';
     <?php } ?>
 
 <?php elseif (isset($SCHEMA[$tab])): ?>
+    <?php if ($tab === 'push'):
+        $subs = push_subs();
+        $log = store_load('push_log', []);
+        $pf = $_SESSION['push_form'] ?? [];
+        unset($_SESSION['push_form']);
+        $devices = array_count_values(array_map(fn($x) => explode(' · ', $x['device'] ?? 'Other')[0], $subs));
+        arsort($devices);
+        $week = count(array_filter($subs, fn($x) => strtotime($x['created']) > time() - 7 * 86400));
+        ?>
+      <?php if (!push_supported()): ?>
+        <div class="alert err">This web server is missing what PHP needs to send notifications (the <b>OpenSSL</b> and <b>cURL</b> extensions). Ask your hosting company to turn them on.</div>
+      <?php elseif (empty($s['push']['enabled'])): ?>
+        <div class="alert info">Notifications are switched off. Turn on “Let visitors sign up for notifications” below.</div>
+      <?php endif; ?>
+      <div class="stats">
+        <div class="stat"><b><?= count($subs) ?></b><span>Subscribed devices</span></div>
+        <div class="stat"><b><?= $week ?></b><span>New this week</span></div>
+        <div class="stat"><b><?= count($log) ?></b><span>Notifications sent</span></div>
+        <div class="stat"><b><?= $devices ? e(array_key_first($devices)) : '—' ?></b><span>Most common device</span></div>
+      </div>
+      <section class="card">
+        <h2>Send a notification</h2>
+        <form method="post" class="form" onsubmit="return confirm('Send this notification to <?= count($subs) ?> device(s) now?')">
+          <?= csrf_field() ?><input type="hidden" name="action" value="push_send">
+          <div class="field"><label class="lbl">Title *</label><input name="title" maxlength="80" required value="<?= e($pf['title'] ?? '') ?>" placeholder="e.g. New game: Chess 🎉"></div>
+          <div class="field"><label class="lbl">Message</label><textarea name="body" rows="2" maxlength="240" placeholder="e.g. Can you beat the computer? Play free now."><?= e($pf['body'] ?? '') ?></textarea><p class="help">Keep it short: phones show about 2 lines.</p></div>
+          <div class="row3">
+            <div class="field"><label class="lbl">When tapped, open</label>
+              <select name="link" onchange="this.form.custom_url.parentNode.hidden = this.value !== 'custom'">
+                <option value="">Homepage</option>
+                <?php foreach ($games as $g): if (empty($g['enabled'])) continue; ?>
+                  <option value="game:<?= e($g['slug']) ?>" <?= ($pf['link'] ?? '') === 'game:' . $g['slug'] ? 'selected' : '' ?>>Game: <?= e($g['title']) ?></option>
+                <?php endforeach; ?>
+                <option value="custom" <?= ($pf['link'] ?? '') === 'custom' ? 'selected' : '' ?>>Other link…</option>
+              </select></div>
+            <div class="field" <?= ($pf['link'] ?? '') === 'custom' ? '' : 'hidden' ?>><label class="lbl">Link</label><input name="custom_url" value="<?= e($pf['custom_url'] ?? '') ?>" placeholder="https://… or /about-us"></div>
+          </div>
+          <div class="field"><label class="switch"><input type="checkbox" name="with_image" value="1" <?= empty($pf) || !empty($pf['with_image']) ? 'checked' : '' ?>><span></span>Show the game's picture (when a game is chosen)</label><p class="help">Large pictures show on Android and Windows; iPhone shows the icon only.</p></div>
+          <div class="actions"><button class="btn primary" type="submit" <?= $subs && push_supported() ? '' : 'disabled' ?>>🔔 Send to <?= count($subs) ?> device<?= count($subs) === 1 ? '' : 's' ?></button></div>
+          <?php if (!$subs): ?><p class="help">Nobody has signed up yet. Open your website, tap <b><?= e($s['push']['button']) ?></b> in the menu and allow notifications to try it on your own phone.</p><?php endif; ?>
+        </form>
+      </section>
+      <?php if ($log): ?>
+      <section class="card flush">
+        <table class="table">
+          <thead><tr><th>Sent</th><th>Notification</th><th>Delivered</th></tr></thead>
+          <tbody>
+          <?php foreach ($log as $l): ?>
+            <tr><td class="small muted"><?= e(date('d M Y, H:i', strtotime($l['date']))) ?></td>
+              <td><b><?= e($l['title']) ?></b><br><small class="muted"><?= e(mb_strimwidth($l['body'], 0, 90, '…')) ?></small></td>
+              <td><?= (int) $l['sent'] ?><?= $l['failed'] ? ' <small class="muted">(' . (int) $l['failed'] . ' failed)</small>' : '' ?></td></tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+      </section>
+      <form method="post" class="inline" onsubmit="return confirm('Clear the history?')"><?= csrf_field() ?><input type="hidden" name="action" value="push_log_clear"><button class="btn sm">Clear history</button></form>
+      <?php endif; ?>
+      <?php if ($devices): ?><p class="help">Devices: <?= e(implode(' · ', array_map(fn($k, $v) => "$k $v", array_keys($devices), $devices))) ?>. Devices that turn notifications off are removed automatically the next time you send.</p><?php endif; ?>
+      <h2 style="margin-top:28px">Settings</h2>
+    <?php endif; ?>
     <?php if ($tab === 'ads'): ?>
       <div class="alert info">Paste the full ad unit code from Google AdSense (the <code>&lt;script&gt;…&lt;ins class="adsbygoogle"…&gt;…&lt;/script&gt;</code> block) into any slot below. Leave a slot empty to hide it.</div>
     <?php endif; ?>

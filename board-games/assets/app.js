@@ -99,6 +99,8 @@ function bgRestart() {
 
   window.addEventListener('load', function () {
     navigator.serviceWorker.register(base + 'sw.php', { scope: base }).catch(function () {});
+    // Save (or finish saving) the games in the background.
+    navigator.serviceWorker.ready.then(function (reg) { if (reg.active) reg.active.postMessage({ type: 'save-all' }); });
   });
   navigator.serviceWorker.addEventListener('message', function (e) {
     if (e.data && e.data.type === 'offline-ready' && !store.get('bg-offline-told')) {
@@ -212,4 +214,140 @@ function bgRestart() {
         .catch(function () { label.textContent = 'Thanks! (connect to the internet to send your rating)'; });
     });
   });
+})();
+
+/* ---------- Push notifications: "🔔 Get updates" ---------- */
+(function () {
+  var body = document.body, api = body.dataset.push, btn = document.getElementById('push-btn');
+  if (!api || !btn) return;
+  var base = body.dataset.base || '/';
+  var ls = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+             set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var standalone = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
+  var supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+
+  function say(html, ms, actions) {
+    var old = document.querySelector('.app-toast.push-toast');
+    if (old) old.remove();
+    var t = document.createElement('div');
+    t.className = 'app-toast push-toast';
+    t.setAttribute('role', 'status');
+    t.innerHTML = '<span>' + html + (actions ? '<span class="toast-actions"></span>' : '') + '</span><button type="button" aria-label="Close">✕</button>';
+    t.lastChild.onclick = function () { t.remove(); if (actions && actions.close) actions.close(); };
+    if (actions) {
+      var row = t.querySelector('.toast-actions');
+      actions.buttons.forEach(function (b) {
+        var el = document.createElement('button');
+        el.type = 'button'; el.textContent = b[0]; if (b[2]) el.className = b[2];
+        el.onclick = function () { t.remove(); b[1](); };
+        row.appendChild(el);
+      });
+    }
+    document.body.appendChild(t);
+    if (ms) setTimeout(function () { t.remove(); }, ms);
+  }
+
+  if (!supported) {
+    // iPhone/iPad: notifications only work in the app added to the home screen (iOS 16.4+).
+    if (ios && !standalone) {
+      btn.hidden = false;
+      btn.onclick = function () {
+        say('🔔 On iPhone and iPad: tap <b>Share</b> then <b>Add to Home Screen</b>. Open Board Games from your home screen and tap this button there to get notifications.');
+      };
+    }
+    return;
+  }
+
+  function keyBytes(s) {
+    var b = atob((s + '==='.slice((s.length + 3) % 4)).replace(/-/g, '+').replace(/_/g, '/'));
+    var a = new Uint8Array(b.length);
+    for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+    return a;
+  }
+  function post(data) {
+    return fetch(api, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+      .then(function (r) { return r.json(); });
+  }
+  function ready() {
+    return navigator.serviceWorker.register(base + 'sw.php', { scope: base }).then(function () { return navigator.serviceWorker.ready; });
+  }
+  function current() {
+    return navigator.serviceWorker.getRegistration(base).then(function (r) { return r ? r.pushManager.getSubscription() : null; });
+  }
+  function show(on) {
+    btn.hidden = false;
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.textContent = on ? '🔔 Notifications on' : btn.dataset.label;
+  }
+
+  function subscribe() {
+    // Must be asked straight from the tap.
+    return Notification.requestPermission().then(function (p) {
+      if (p !== 'granted') {
+        say(p === 'denied' ? 'Notifications are blocked for this site. Allow them in your browser\'s site settings, then try again.' : 'No problem — tap the bell any time.', 7000);
+        throw null;
+      }
+      btn.disabled = true;
+      return Promise.all([ready(), fetch(api, { credentials: 'same-origin' }).then(function (r) { return r.json(); })]);
+    }).then(function (r) {
+      if (!r[1].ok) throw new Error('off');
+      var opts = { userVisibleOnly: true, applicationServerKey: keyBytes(r[1].key) };
+      return r[0].pushManager.subscribe(opts).catch(function () {
+        // Subscribed earlier with an old key: start again.
+        return r[0].pushManager.getSubscription().then(function (old) { return old && old.unsubscribe(); })
+          .then(function () { return r[0].pushManager.subscribe(opts); });
+      });
+    }).then(function (sub) {
+      return post({ subscription: sub.toJSON() });
+    }).then(function (res) {
+      if (!res.ok) throw new Error('server');
+      ls.set('bg-push-sync', String(Date.now()));
+      show(true);
+      say('✓ You\'re in! We\'ll let you know when new games arrive.', 6000);
+    }).catch(function (e) {
+      if (e) say('Sorry, notifications could not be turned on right now. Please try again later.', 7000);
+    }).finally(function () { btn.disabled = false; });
+  }
+
+  function unsubscribe() {
+    return current().then(function (sub) {
+      if (!sub) return;
+      var endpoint = sub.endpoint;
+      return sub.unsubscribe().then(function () { return post({ action: 'unsubscribe', endpoint: endpoint }); });
+    }).then(function () { show(false); say('Notifications turned off.', 4000); }).catch(function () {});
+  }
+
+  btn.addEventListener('click', function () {
+    if (btn.classList.contains('on')) {
+      if (confirm('Turn off notifications from this site?')) unsubscribe();
+    } else {
+      ls.set('bg-push-invite', '1');
+      subscribe();
+    }
+  });
+
+  current().then(function (sub) {
+    var on = !!sub && Notification.permission === 'granted';
+    show(on);
+    // Re-send now and then, so the site still knows this device after a server move.
+    if (on && Date.now() - Number(ls.get('bg-push-sync') || 0) > 7 * 864e5) {
+      post({ subscription: sub.toJSON() }).then(function (r) { if (r.ok) ls.set('bg-push-sync', String(Date.now())); }).catch(function () {});
+    }
+    // A friendly invitation (once) before the browser's own question.
+    var text = body.dataset.pushInvite;
+    if (!on && text && Notification.permission === 'default' && !ls.get('bg-push-invite')) {
+      setTimeout(function invite() {
+        if (btn.classList.contains('on') || ls.get('bg-push-invite')) return;
+        if (document.querySelector('.app-toast')) { setTimeout(invite, 5000); return; } // wait for the other message to go
+        var esc = document.createElement('i'); esc.textContent = text;
+        say('🔔 ' + esc.innerHTML, 0, {
+          buttons: [['Yes, notify me', function () { ls.set('bg-push-invite', '1'); subscribe(); }, 'yes'],
+                    ['No thanks', function () { ls.set('bg-push-invite', '1'); }]],
+          close: function () { ls.set('bg-push-invite', '1'); }
+        });
+      }, Math.max(5, Number(body.dataset.pushWait) || 40) * 1000);
+    }
+  }).catch(function () { show(false); });
 })();

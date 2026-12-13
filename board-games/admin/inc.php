@@ -1,5 +1,6 @@
 <?php
 require dirname(__DIR__) . '/inc/app.php';
+require dirname(__DIR__) . '/inc/push.php';
 
 header('X-Frame-Options: SAMEORIGIN');
 header('X-Robots-Tag: noindex, nofollow');
